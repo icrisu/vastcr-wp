@@ -1,0 +1,31 @@
+import { LayoutGrid, Settings2, LayoutTemplate } from "lucide-react";
+import { boot } from "../bootstrap";
+import { BackToWp } from "./Home";
+
+export function HomeNav({ active }: { active: "projects" | "templates" | "settings" }) {
+  const b = boot();
+  return (
+    <nav className="st-home__nav" aria-label="VASTCR">
+      <a className="st-logo" href="#/">
+        VAST<b>CR</b>
+      </a>
+      <a className="st-navlink" href="#/" aria-current={active === "projects" ? "page" : undefined}>
+        <LayoutGrid /> Projects
+      </a>
+      <a className="st-navlink" href="#/templates" aria-current={active === "templates" ? "page" : undefined}>
+        <LayoutTemplate /> Templates
+      </a>
+      {b.user.canManage && (
+        <a className="st-navlink" href="#/settings" aria-current={active === "settings" ? "page" : undefined}>
+          <Settings2 /> Settings
+        </a>
+      )}
+      <div className="st-home__navfoot">
+        <BackToWp />
+        <span className="st-hint" style={{ padding: "6px 10px" }}>
+          VASTCR {b.version}
+        </span>
+      </div>
+    </nav>
+  );
+}

@@ -1,0 +1,74 @@
+<?php
+/**
+ * Studio support endpoints (catalog).
+ *
+ * @package Vastcr
+ */
+
+namespace Vastcr\Controllers\Rest;
+
+use Vastcr\Services\WooCatalog;
+use WP_REST_Request;
+use WP_REST_Server;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Product search for the Studio Products panel.
+ */
+class StudioController extends BaseRestController {
+
+	/**
+	 * Registers routes.
+	 */
+	public static function register_routes(): void {
+		$can_edit = static fn() => current_user_can( 'edit_posts' ) ? true : self::forbidden( 'edit_posts' );
+
+		register_rest_route(
+			self::NS,
+			'/products',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'permission_callback' => $can_edit,
+				'callback'            => static fn( WP_REST_Request $r ) => self::ok(
+					array(
+						'available' => WooCatalog::available(),
+						'items'     => WooCatalog::search(
+							array(
+								'search'   => $r->get_param( 'search' ),
+								'category' => $r->get_param( 'category' ),
+								'limit'    => $r->get_param( 'limit' ) ?? 24,
+							)
+						),
+					)
+				),
+				'args'                => array(
+					'search'   => array(
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'category' => array(
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_title',
+					),
+					'limit'    => array(
+						'type'              => 'integer',
+						'sanitize_callback' => 'absint',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NS,
+			'/products/categories',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'permission_callback' => $can_edit,
+				'callback'            => static fn() => self::ok( WooCatalog::categories() ),
+			)
+		);
+	}
+}

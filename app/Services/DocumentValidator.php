@@ -1,0 +1,163 @@
+<?php
+/**
+ * Document validation + sanitisation.
+ *
+ * @package Vastcr
+ */
+
+namespace Vastcr\Services;
+
+use WP_Error;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Every document saved by Studio, VASTCR Cloud or a template import passes here.
+ * The plugin never relies on the client or the Cloud to have validated it.
+ */
+class DocumentValidator {
+
+	public const MAX_BYTES = 4194304; // 4 MB of JSON per document.
+
+	/**
+	 * Cached decoded schema.
+	 *
+	 * @var array<string,mixed>|null
+	 */
+	private static ?array $schema = null;
+
+	/**
+	 * Loads the generated JSON schema.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function schema(): array {
+		if ( null === self::$schema ) {
+			$raw          = file_get_contents( VASTCR_PATH . 'app/Schema/document.schema.json' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local plugin file.
+			$decoded      = is_string( $raw ) ? json_decode( $raw, true ) : null;
+			self::$schema = is_array( $decoded ) ? $decoded : array();
+		}
+		return self::$schema;
+	}
+
+	/**
+	 * Validates and sanitises a decoded document.
+	 *
+	 * @param mixed $doc Decoded document.
+	 * @return array<string,mixed>|WP_Error Sanitised document or error.
+	 */
+	public static function validate( $doc ) {
+		if ( ! is_array( $doc ) ) {
+			return new WP_Error( 'vastcr_invalid_document', __( 'The project document is not a JSON object.', 'vastcr' ), array( 'status' => 422 ) );
+		}
+		$size = strlen( (string) wp_json_encode( $doc ) );
+		if ( $size > self::MAX_BYTES ) {
+			return new WP_Error( 'vastcr_document_too_large', __( 'The project document is too large.', 'vastcr' ), array( 'status' => 413 ) );
+		}
+		$errors = ( new SchemaValidator( self::schema() ) )->validate( $doc );
+		if ( $errors ) {
+			return new WP_Error(
+				'vastcr_invalid_document',
+				__( 'The project document is invalid.', 'vastcr' ),
+				array(
+					'status' => 422,
+					'issues' => $errors,
+				)
+			);
+		}
+		$semantic = self::semantic_errors( $doc );
+		if ( $semantic ) {
+			return new WP_Error(
+				'vastcr_invalid_document',
+				__( 'The project document is inconsistent.', 'vastcr' ),
+				array(
+					'status' => 422,
+					'issues' => $semantic,
+				)
+			);
+		}
+		return self::sanitize( $doc );
+	}
+
+	/**
+	 * Duplicate ids and missing assets.
+	 *
+	 * @param array<string,mixed> $doc Document.
+	 * @return string[]
+	 */
+	private static function semantic_errors( array $doc ): array {
+		$errors = array();
+		$seen   = array();
+		$assets = is_array( $doc['assets'] ?? null ) ? $doc['assets'] : array();
+		$walk   = function ( array $layers ) use ( &$walk, &$seen, &$errors, $assets ) {
+			foreach ( $layers as $layer ) {
+				$id = (string) ( $layer['id'] ?? '' );
+				if ( isset( $seen[ $id ] ) ) {
+					$errors[] = "duplicate layer id $id";
+				}
+				$seen[ $id ] = true;
+				foreach ( array( 'assetId', 'posterAssetId' ) as $key ) {
+					if ( isset( $layer[ $key ] ) && ! isset( $assets[ $layer[ $key ] ] ) ) {
+						$errors[] = "missing asset {$layer[ $key ]}";
+					}
+				}
+				foreach ( (array) ( $layer['assetIds'] ?? array() ) as $asset_id ) {
+					if ( ! isset( $assets[ $asset_id ] ) ) {
+						$errors[] = "missing asset $asset_id";
+					}
+				}
+				if ( 'group' === ( $layer['type'] ?? '' ) && is_array( $layer['children'] ?? null ) ) {
+					$walk( $layer['children'] );
+				}
+			}
+		};
+		foreach ( (array) $doc['scenes'] as $scene ) {
+			$walk( (array) ( $scene['layers'] ?? array() ) );
+		}
+		foreach ( $assets as $key => $asset ) {
+			if ( ( $asset['id'] ?? null ) !== $key ) {
+				$errors[] = "asset key $key does not match its id";
+			}
+		}
+		return array_slice( $errors, 0, 25 );
+	}
+
+	/**
+	 * Strips markup from every text value and normalises URLs. Text is always rendered
+	 * escaped, but sanitising at rest keeps stored documents clean for every consumer.
+	 *
+	 * @param mixed  $value Value.
+	 * @param string $key   Key of this value in its parent.
+	 * @return mixed
+	 */
+	public static function sanitize( $value, string $key = '' ) {
+		if ( is_array( $value ) ) {
+			$out = array();
+			foreach ( $value as $k => $v ) {
+				$out[ $k ] = self::sanitize( $v, is_string( $k ) ? $k : $key );
+			}
+			return $out;
+		}
+		if ( ! is_string( $value ) ) {
+			return $value;
+		}
+		if ( in_array( $key, array( 'href', 'url' ), true ) ) {
+			if ( 0 === strpos( $value, '#' ) || 0 === strpos( $value, '/' ) ) {
+				return sanitize_text_field( $value );
+			}
+			return esc_url_raw( $value, array( 'http', 'https', 'mailto', 'tel' ) );
+		}
+		if ( 'src' === $key ) {
+			return esc_url_raw( $value, array( 'http', 'https' ) );
+		}
+		if ( 'path' === $key ) {
+			return preg_replace( '/[^MmLlHhVvCcSsQqTtAaZz0-9.,\s-]/', '', $value );
+		}
+		if ( 'text' === $key ) {
+			return wp_strip_all_tags( $value );
+		}
+		return wp_strip_all_tags( $value );
+	}
+}

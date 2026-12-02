@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "vastcr/project",
+  "title": "VASTCR Project",
+  "category": "media",
+  "icon": "format-gallery",
+  "description": "Embed a published VASTCR lookbook, landing section, slider or creative.",
+  "keywords": ["lookbook", "slider", "animation", "vastcr"],
+  "textdomain": "vastcr",
+  "attributes": { "id": { "type": "number", "default": 0 } },
+  "supports": { "html": false, "align": ["wide", "full"] }
+}

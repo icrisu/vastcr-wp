@@ -1,0 +1,23 @@
+import { Home } from "./home/Home";
+import { Editor } from "./editor/Editor";
+import { Toast } from "./ui/Toast";
+import { Settings } from "./home/Settings";
+import { Templates } from "./home/Templates";
+
+/**
+ * Single bundle on purpose: WordPress appends ?ver= to script-module URLs, so a lazily
+ * imported chunk that imports the entry back would load a second copy of React.
+ */
+export function navigate(path: string) {
+  window.location.hash = path;
+}
+
+export function App({ route }: { route: string }) {
+  const project = /^\/project\/(\d+)/.exec(route);
+  return (
+    <>
+      {project ? <Editor key={project[1]} projectId={Number(project[1])} /> : route.startsWith("/settings") ? <Settings route={route} /> : route.startsWith("/templates") ? <Templates /> : <Home route={route} />}
+      <Toast />
+    </>
+  );
+}

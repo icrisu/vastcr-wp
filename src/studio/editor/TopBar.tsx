@@ -1,0 +1,170 @@
+import { useEffect, useState } from "react";
+import { ArrowLeft, Check, CloudOff, Eye, Loader2, Monitor, Redo2, Smartphone, Square, Tablet, Undo2, Upload, AlertTriangle, RectangleVertical, RectangleHorizontal, Pause, Play, Download } from "lucide-react";
+import { useEditor, currentArtboard } from "../store";
+import { navigate } from "../App";
+import type { Mode } from "../store";
+import { Seg } from "../ui/fields";
+import { ExportDialog } from "./ExportDialog";
+
+const ARTBOARD_ICON: Record<string, typeof Monitor> = { desktop: Monitor, tablet: Tablet, mobile: Smartphone, square: Square, portrait: RectangleVertical, story: Smartphone, landscape: RectangleHorizontal, custom: Square };
+
+export function TopBar() {
+  const doc = useEditor((s) => s.doc)!;
+  const project = useEditor((s) => s.project)!;
+  const mode = useEditor((s) => s.mode);
+  const setMode = useEditor((s) => s.setMode);
+  const artboard = useEditor(currentArtboard)!;
+  const setArtboard = useEditor((s) => s.setArtboard);
+  const canUndo = useEditor((s) => s.past.length > 0);
+  const canRedo = useEditor((s) => s.future.length > 0);
+  const undo = useEditor((s) => s.undo);
+  const redo = useEditor((s) => s.redo);
+  const dispatch = useEditor((s) => s.dispatch);
+  const publish = useEditor((s) => s.publish);
+  const playing = useEditor((s) => s.playing);
+  const setPlaying = useEditor((s) => s.setPlaying);
+  const [title, setTitle] = useState(doc.meta.title);
+  const [publishing, setPublishing] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  useEffect(() => setTitle(doc.meta.title), [doc.meta.title]);
+
+  const modes: { value: Mode; label: string }[] = [
+    { value: "design", label: "Design" },
+    { value: "animate", label: "Animate" },
+    { value: "audio", label: "Audio" },
+    { value: "responsive", label: "Responsive" },
+  ];
+
+  return (
+    <header className="st-top">
+      <div className="st-top__group">
+        <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => navigate("/")} aria-label="Back to projects" title="Back to projects">
+          <ArrowLeft />
+        </button>
+        <a className="st-logo" href="#/" style={{ marginRight: 6 }}>
+          VAST<b>CR</b>
+        </a>
+        <div className="st-top__title">
+          <input
+            aria-label="Project name"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={() => title.trim() && title !== doc.meta.title && dispatch([{ op: "updateMeta", patch: { title: title.trim() } }], "Rename")}
+            onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+          />
+          <small>
+            <SaveIndicator />
+          </small>
+        </div>
+      </div>
+
+      <div className="st-top__center">
+        {mode === "preview" ? (
+          <Seg
+            label="Preview"
+            value="preview"
+            options={[{ value: "preview", label: "Preview" }]}
+            onChange={() => {}}
+          />
+        ) : (
+          <Seg label="Workspace mode" value={mode} options={modes} onChange={setMode} />
+        )}
+        <div className="st-vsep" />
+        <Seg
+          label="Artboard"
+          value={artboard.id}
+          onChange={setArtboard}
+          options={doc.artboards.map((a) => {
+            const Icon = ARTBOARD_ICON[a.preset] ?? Square;
+            return { value: a.id, label: <Icon />, title: `${a.name} · ${a.width}×${a.height}` };
+          })}
+        />
+      </div>
+
+      <div className="st-top__right">
+        <button className="st-btn st-btn--ghost st-icon-btn" onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo (⌘Z)">
+          <Undo2 />
+        </button>
+        <button className="st-btn st-btn--ghost st-icon-btn" onClick={redo} disabled={!canRedo} aria-label="Redo" title="Redo (⇧⌘Z)">
+          <Redo2 />
+        </button>
+        <div className="st-vsep" />
+        {mode === "preview" ? (
+          <>
+            <button className="st-btn" onClick={() => setPlaying(!playing)}>
+              {playing ? <Pause /> : <Play />} {playing ? "Pause" : "Play"}
+            </button>
+            <button className="st-btn" onClick={() => setMode("design")}>
+              Exit preview
+            </button>
+          </>
+        ) : (
+          <button
+            className="st-btn"
+            onClick={() => {
+              setMode("preview");
+              setPlaying(true);
+            }}
+            title="Preview"
+          >
+            <Eye /> Preview
+          </button>
+        )}
+        <button className="st-btn" onClick={() => setExporting(true)} title="Export">
+          <Download /> Export
+        </button>
+        <button
+          className="st-btn st-btn--primary"
+          disabled={!project.canPublish || publishing}
+          title={project.canPublish ? "Publish to the website" : "Your WordPress role cannot publish"}
+          onClick={async () => {
+            setPublishing(true);
+            await publish();
+            setPublishing(false);
+          }}
+        >
+          <Upload /> {project.status === "published" && !project.hasUnpublished ? "Published" : "Publish"}
+        </button>
+      </div>
+      {exporting && <ExportDialog onClose={() => setExporting(false)} />}
+    </header>
+  );
+}
+
+function SaveIndicator() {
+  const state = useEditor((s) => s.saveState);
+  const err = useEditor((s) => s.saveError);
+  const save = useEditor((s) => s.save);
+  const project = useEditor((s) => s.project);
+  if (state === "saving")
+    return (
+      <span className="st-save" data-state={state}>
+        <Loader2 size={11} className="st-spin" /> Saving…
+      </span>
+    );
+  if (state === "conflict")
+    return (
+      <span className="st-save" data-state={state} title={err ?? ""}>
+        <AlertTriangle size={11} /> Changed elsewhere —{" "}
+        <button className="st-btn st-btn--ghost" style={{ height: 18, padding: "0 4px", color: "inherit" }} onClick={() => window.location.reload()}>
+          reload
+        </button>
+      </span>
+    );
+  if (state === "error")
+    return (
+      <span className="st-save" data-state={state} title={err ?? ""}>
+        <CloudOff size={11} />{" "}
+        <button className="st-btn st-btn--ghost" style={{ height: 18, padding: "0 4px", color: "inherit" }} onClick={() => save()}>
+          Retry save
+        </button>
+      </span>
+    );
+  if (state === "dirty") return <span className="st-save">Unsaved changes</span>;
+  return (
+    <span className="st-save">
+      <Check size={11} /> Saved · {project?.status === "published" ? (project.hasUnpublished ? "unpublished changes" : "live") : "draft"}
+    </span>
+  );
+}

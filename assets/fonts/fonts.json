@@ -1,0 +1,144 @@
+[
+  {
+    "family": "Inter",
+    "category": "sans",
+    "faces": [
+      {
+        "file": "inter-latin-wght-normal.woff2",
+        "weight": "100 900",
+        "style": "normal"
+      },
+      {
+        "file": "inter-latin-wght-italic.woff2",
+        "weight": "100 900",
+        "style": "italic"
+      }
+    ]
+  },
+  {
+    "family": "Manrope",
+    "category": "sans",
+    "faces": [
+      {
+        "file": "manrope-latin-wght-normal.woff2",
+        "weight": "200 800",
+        "style": "normal"
+      }
+    ]
+  },
+  {
+    "family": "Space Grotesk",
+    "category": "sans",
+    "faces": [
+      {
+        "file": "space-grotesk-latin-wght-normal.woff2",
+        "weight": "300 700",
+        "style": "normal"
+      }
+    ]
+  },
+  {
+    "family": "Fraunces",
+    "category": "serif",
+    "faces": [
+      {
+        "file": "fraunces-latin-wght-normal.woff2",
+        "weight": "100 900",
+        "style": "normal"
+      },
+      {
+        "file": "fraunces-latin-wght-italic.woff2",
+        "weight": "100 900",
+        "style": "italic"
+      }
+    ]
+  },
+  {
+    "family": "Playfair Display",
+    "category": "serif",
+    "faces": [
+      {
+        "file": "playfair-display-latin-wght-normal.woff2",
+        "weight": "400 900",
+        "style": "normal"
+      },
+      {
+        "file": "playfair-display-latin-wght-italic.woff2",
+        "weight": "400 900",
+        "style": "italic"
+      }
+    ]
+  },
+  {
+    "family": "Cormorant Garamond",
+    "category": "serif",
+    "faces": [
+      {
+        "file": "cormorant-garamond-latin-300-normal.woff2",
+        "weight": "300",
+        "style": "normal"
+      },
+      {
+        "file": "cormorant-garamond-latin-300-italic.woff2",
+        "weight": "300",
+        "style": "italic"
+      },
+      {
+        "file": "cormorant-garamond-latin-400-normal.woff2",
+        "weight": "400",
+        "style": "normal"
+      },
+      {
+        "file": "cormorant-garamond-latin-400-italic.woff2",
+        "weight": "400",
+        "style": "italic"
+      },
+      {
+        "file": "cormorant-garamond-latin-500-normal.woff2",
+        "weight": "500",
+        "style": "normal"
+      },
+      {
+        "file": "cormorant-garamond-latin-500-italic.woff2",
+        "weight": "500",
+        "style": "italic"
+      },
+      {
+        "file": "cormorant-garamond-latin-600-normal.woff2",
+        "weight": "600",
+        "style": "normal"
+      },
+      {
+        "file": "cormorant-garamond-latin-600-italic.woff2",
+        "weight": "600",
+        "style": "italic"
+      },
+      {
+        "file": "cormorant-garamond-latin-700-normal.woff2",
+        "weight": "700",
+        "style": "normal"
+      },
+      {
+        "file": "cormorant-garamond-latin-700-italic.woff2",
+        "weight": "700",
+        "style": "italic"
+      }
+    ]
+  },
+  {
+    "family": "DM Serif Display",
+    "category": "display",
+    "faces": [
+      {
+        "file": "dm-serif-display-latin-400-normal.woff2",
+        "weight": "400",
+        "style": "normal"
+      },
+      {
+        "file": "dm-serif-display-latin-400-italic.woff2",
+        "weight": "400",
+        "style": "italic"
+      }
+    ]
+  }
+]

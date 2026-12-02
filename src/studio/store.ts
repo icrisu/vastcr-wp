@@ -1,0 +1,208 @@
+import { create } from "zustand";
+import type { VDocument, VLayer } from "@vastcr/engine/core";
+import { findLayer } from "@vastcr/engine/core";
+import { applyOperations, type VOperation } from "@vastcr/engine/ops";
+import { api, ApiError, type ProjectFull } from "./api";
+
+export type Mode = "design" | "animate" | "audio" | "responsive" | "preview";
+export type LeftPanel = "layers" | "add" | "assets" | "products" | "ai";
+export type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
+
+type HistoryEntry = { label: string; forward: VOperation[]; inverse: VOperation[]; key?: string; at: number };
+
+type EditorState = {
+  project: Omit<ProjectFull, "doc"> | null;
+  doc: VDocument | null;
+  revision: number;
+  past: HistoryEntry[];
+  future: HistoryEntry[];
+  selection: string[];
+  sceneId: string | null;
+  artboardId: string | null;
+  mode: Mode;
+  panel: LeftPanel;
+  zoom: number | "fit";
+  playhead: number;
+  playing: boolean;
+  timelineOpen: boolean;
+  editingTextId: string | null;
+  saveState: SaveState;
+  saveError: string | null;
+  notice: { kind: "info" | "error" | "success"; text: string } | null;
+
+  load: (p: ProjectFull) => void;
+  dispatch: (ops: VOperation[], label: string, opts?: { coalesce?: string }) => boolean;
+  undo: () => void;
+  redo: () => void;
+  select: (ids: string[]) => void;
+  setScene: (id: string) => void;
+  setArtboard: (id: string) => void;
+  setMode: (m: Mode) => void;
+  setPanel: (p: LeftPanel) => void;
+  setZoom: (z: number | "fit") => void;
+  setPlayhead: (ms: number) => void;
+  setPlaying: (p: boolean) => void;
+  toggleTimeline: () => void;
+  setEditingText: (id: string | null) => void;
+  save: () => Promise<void>;
+  publish: () => Promise<void>;
+  notify: (kind: "info" | "error" | "success", text: string) => void;
+};
+
+const COALESCE_MS = 800;
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+
+export const useEditor = create<EditorState>((set, get) => ({
+  project: null,
+  doc: null,
+  revision: 0,
+  past: [],
+  future: [],
+  selection: [],
+  sceneId: null,
+  artboardId: null,
+  mode: "design",
+  panel: "layers",
+  zoom: "fit",
+  playhead: 0,
+  playing: false,
+  timelineOpen: true,
+  editingTextId: null,
+  saveState: "saved",
+  saveError: null,
+  notice: null,
+
+  load: (p) => {
+    const { doc, ...project } = p;
+    set({
+      project,
+      doc,
+      revision: p.revision,
+      past: [],
+      future: [],
+      selection: [],
+      sceneId: doc.scenes[0]?.id ?? null,
+      artboardId: doc.artboards[0]?.id ?? null,
+      playhead: 0,
+      playing: false,
+      saveState: "saved",
+      saveError: null,
+    });
+  },
+
+  dispatch: (ops, label, opts) => {
+    const { doc, past } = get();
+    if (!doc || !ops.length) return false;
+    try {
+      const { doc: next, inverse } = applyOperations(doc, ops);
+      const last = past[past.length - 1];
+      const now = Date.now();
+      let nextPast: HistoryEntry[];
+      if (opts?.coalesce && last && last.key === opts.coalesce && now - last.at < COALESCE_MS) {
+        // Continuous gesture (drag, slider): keep the first inverse, extend forward.
+        nextPast = [...past.slice(0, -1), { ...last, forward: [...last.forward, ...ops], at: now }];
+      } else {
+        nextPast = [...past, { label, forward: ops, inverse, key: opts?.coalesce, at: now }].slice(-200);
+      }
+      // Keep selection valid after deletes.
+      const selection = get().selection.filter((id) => findLayer(next, id));
+      set({ doc: next, past: nextPast, future: [], selection, saveState: "dirty" });
+      scheduleSave(get);
+      return true;
+    } catch (err) {
+      get().notify("error", err instanceof Error ? err.message : String(err));
+      return false;
+    }
+  },
+
+  undo: () => {
+    const { doc, past, future } = get();
+    const entry = past[past.length - 1];
+    if (!doc || !entry) return;
+    // Recompute the inverse of the coalesced forward ops against the earliest state.
+    const { doc: prev } = applyOperations(doc, entry.inverse);
+    set({ doc: prev, past: past.slice(0, -1), future: [...future, entry], saveState: "dirty", selection: get().selection.filter((id) => findLayer(prev, id)) });
+    scheduleSave(get);
+  },
+
+  redo: () => {
+    const { doc, past, future } = get();
+    const entry = future[future.length - 1];
+    if (!doc || !entry) return;
+    const { doc: next, inverse } = applyOperations(doc, entry.forward);
+    set({ doc: next, past: [...past, { ...entry, inverse }], future: future.slice(0, -1), saveState: "dirty" });
+    scheduleSave(get);
+  },
+
+  select: (ids) => set({ selection: ids, editingTextId: null }),
+  setScene: (id) => set({ sceneId: id, selection: [], playhead: 0, editingTextId: null }),
+  setArtboard: (id) => set({ artboardId: id }),
+  setMode: (m) => set({ mode: m, playing: false, editingTextId: null, ...(m === "preview" ? { selection: [] } : {}) }),
+  setPanel: (p) => set({ panel: p }),
+  setZoom: (z) => set({ zoom: z }),
+  setPlayhead: (ms) => set({ playhead: Math.max(0, ms) }),
+  setPlaying: (p) => set({ playing: p }),
+  toggleTimeline: () => set((s) => ({ timelineOpen: !s.timelineOpen })),
+  setEditingText: (id) => set({ editingTextId: id }),
+
+  save: async () => {
+    const { project, doc, revision, saveState } = get();
+    if (!project || !doc || saveState === "saving" || saveState === "conflict") return;
+    set({ saveState: "saving" });
+    const sent = doc;
+    try {
+      const res = await api.saveProject(project.id, sent, revision);
+      const stillSame = get().doc === sent;
+      set({ revision: res.revision, saveState: stillSame ? "saved" : "dirty", saveError: null, project: { ...project, revision: res.revision, hasUnpublished: project.publishedRevision !== null } });
+      if (!stillSame) scheduleSave(get);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        set({ saveState: "conflict", saveError: err.message });
+      } else {
+        set({ saveState: "error", saveError: err instanceof Error ? err.message : "Save failed" });
+        scheduleSave(get, 5000);
+      }
+    }
+  },
+
+  publish: async () => {
+    const { project } = get();
+    if (!project) return;
+    await get().save();
+    if (get().saveState !== "saved") return;
+    try {
+      const res = await api.publishProject(project.id);
+      set({ project: { ...project, status: "published", publishedRevision: res.publishedRevision, hasUnpublished: false } });
+      get().notify("success", "Published. Embed it with the VASTCR block or " + res.shortcode);
+    } catch (err) {
+      get().notify("error", err instanceof Error ? err.message : "Publish failed");
+    }
+  },
+
+  notify: (kind, text) => {
+    set({ notice: { kind, text } });
+    setTimeout(() => {
+      if (get().notice?.text === text) set({ notice: null });
+    }, kind === "error" ? 6000 : 3500);
+  },
+}));
+
+function scheduleSave(get: () => EditorState, delay = 1200) {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => void get().save(), delay);
+}
+
+/** Convenience selectors. */
+export function useDoc() {
+  return useEditor((s) => s.doc);
+}
+export function currentScene(s: Pick<EditorState, "doc" | "sceneId">) {
+  return s.doc?.scenes.find((x) => x.id === s.sceneId) ?? s.doc?.scenes[0] ?? null;
+}
+export function currentArtboard(s: Pick<EditorState, "doc" | "artboardId">) {
+  return s.doc?.artboards.find((a) => a.id === s.artboardId) ?? s.doc?.artboards[0] ?? null;
+}
+export function selectedLayers(s: Pick<EditorState, "doc" | "selection">): VLayer[] {
+  if (!s.doc) return [];
+  return s.selection.map((id) => findLayer(s.doc!, id)?.layer).filter(Boolean) as VLayer[];
+}

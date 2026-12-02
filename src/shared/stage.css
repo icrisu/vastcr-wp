@@ -1,0 +1,51 @@
+/* VASTCR stage — shared by Studio's canvas and the website renderer/player.
+   Layout units are container-query widths (cqw) of .vx-root (see src/shared/layout.ts). */
+.vx-root { container-type: inline-size; container-name: vx; position: relative; width: 100%; margin-inline: auto; }
+.vx-stage { position: relative; width: 100%; overflow: hidden; isolation: isolate; }
+.vx-bg { position: absolute; inset: 0; z-index: 0; }
+.vx-bg video, .vx-bg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vx-layer { position: absolute; box-sizing: border-box; transform-origin: 50% 50%; }
+.vx-a { position: absolute; inset: 0; transform-origin: 50% 50%; }
+.vx-text { margin: 0; width: 100%; height: 100%; display: flex; flex-direction: column; overflow-wrap: break-word; font-kerning: normal; text-rendering: optimizeLegibility; }
+.vx-text[data-valign="middle"] { justify-content: center; }
+.vx-text[data-valign="bottom"] { justify-content: flex-end; }
+.vx-text > span { display: block; min-height: 1em; }
+.vx-text a { color: inherit; }
+.vx-img, .vx-video { width: 100%; height: 100%; display: block; }
+.vx-shape { width: 100%; height: 100%; display: block; }
+.vx-btn { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; text-decoration: none; cursor: pointer; transition: filter .2s, transform .2s; white-space: nowrap; }
+.vx-btn:hover { filter: brightness(1.08); }
+.vx-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.vx-hotspot { position: relative; width: 100%; height: 100%; display: block; }
+.vx-hotspot__dot { position: absolute; inset: 0; border-radius: 50%; display: block; box-shadow: 0 0 0 0 rgba(255,255,255,.55); animation: vx-ping 2.2s cubic-bezier(.22,1,.36,1) infinite; }
+.vx-hotspot__tip { position: absolute; left: 50%; bottom: calc(100% + 0.8cqw); transform: translate(-50%, 4px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; background: #fff; color: #111; border-radius: 0.6cqw; padding: 0.7cqw 1cqw; white-space: nowrap; font: 500 max(12px, 0.95cqw)/1.3 Inter, ui-sans-serif, system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+.vx-hotspot__tip b { display: block; font-weight: 650; }
+.vx-hotspot:hover .vx-hotspot__tip, .vx-hotspot:focus-visible .vx-hotspot__tip { opacity: 1; transform: translate(-50%, 0); }
+@keyframes vx-ping { 70% { box-shadow: 0 0 0 1.2cqw rgba(255,255,255,0); } 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } }
+.vx-card { width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; text-decoration: none; color: inherit; }
+.vx-card__img { flex: 1; min-height: 0; overflow: hidden; }
+.vx-card__img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s cubic-bezier(.22,1,.36,1); }
+.vx-card:hover .vx-card__img img { transform: scale(1.04); }
+.vx-card__body { padding: 1.1em 1.2em 1.2em; display: flex; flex-direction: column; gap: .35em; }
+.vx-card__title { font-weight: 600; line-height: 1.25; }
+.vx-card__price { opacity: .8; font-variant-numeric: tabular-nums; }
+.vx-card__price del { opacity: .55; margin-right: .5em; }
+.vx-card__cta { margin-top: .4em; align-self: flex-start; font-weight: 600; font-size: .85em; letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid currentColor; padding-bottom: .15em; }
+.vx-gallery { width: 100%; height: 100%; display: grid; }
+.vx-gallery img { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 0; }
+.vx-gallery[data-layout="strip"] { grid-auto-flow: column; grid-auto-columns: 1fr; }
+.vx-group { position: absolute; inset: 0; }
+.vx-group[data-clip="true"] { overflow: hidden; }
+.vx-link { position: absolute; inset: 0; z-index: 1; }
+.vx-sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (prefers-reduced-motion: reduce) { .vx-hotspot__dot { animation: none; } }
+
+/* Themes style links globally; projects own their typography. */
+/* !important: theme link rules (e.g. .entry-content a) must not restyle the embed. */
+.vx-root a, .vx-root a:hover, .vx-root a:focus, .vx-root a:visited { text-decoration: none !important; box-shadow: none; border-bottom: 0; }
+.vx-root .vx-text a { text-decoration: underline !important; text-underline-offset: 0.15em; color: inherit; }
+.vx-root .vx-card__cta { border-bottom: 1px solid currentColor; }
+.vx-root img { max-width: none; height: 100%; border-radius: 0; box-shadow: none; }
+.vx-root .vx-card__img img, .vx-root .vx-gallery img, .vx-root .vx-img { height: 100%; }
+.vx-root h1, .vx-root h2, .vx-root h3, .vx-root h4, .vx-root p, .vx-root blockquote { margin: 0; padding: 0; border: 0; quotes: none; background: none; }
+.vx-root .vx-text { padding: 0; }

@@ -1,0 +1,106 @@
+{
+  "schema": "vastcr.doc/1",
+  "id": "p_fixture",
+  "type": "lookbook",
+  "meta": {
+    "title": "Fixture lookbook"
+  },
+  "artboards": [
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "preset": "desktop",
+      "width": 1440,
+      "height": 810
+    },
+    {
+      "id": "tablet",
+      "name": "Tablet",
+      "preset": "tablet",
+      "width": 834,
+      "height": 1112,
+      "maxContainerWidth": 1023
+    },
+    {
+      "id": "mobile",
+      "name": "Mobile",
+      "preset": "mobile",
+      "width": 390,
+      "height": 780,
+      "maxContainerWidth": 599
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s_d6m6f1hp1pns",
+      "name": "Scene 1",
+      "duration": 4000,
+      "background": {
+        "type": "solid",
+        "color": "#ffffff"
+      },
+      "trigger": "enter",
+      "layers": [
+        {
+          "id": "l_title",
+          "name": "Title",
+          "frame": {
+            "x": 120,
+            "y": 300,
+            "w": 800,
+            "h": 160,
+            "rotation": 0,
+            "opacity": 1
+          },
+          "animations": [
+            {
+              "id": "a1",
+              "kind": "in",
+              "preset": "slideUp",
+              "intensity": 1,
+              "start": 0,
+              "duration": 900,
+              "easing": "easeOutCubic"
+            }
+          ],
+          "type": "text",
+          "tag": "h1",
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Autumn <b>Edit</b>"
+                }
+              ]
+            }
+          ],
+          "style": {
+            "fontFamily": "Inter",
+            "fontSize": 96,
+            "fontWeight": 700,
+            "lineHeight": 1,
+            "letterSpacing": -0.02,
+            "color": "#111111",
+            "align": "left",
+            "verticalAlign": "top",
+            "transform": "none",
+            "italic": false
+          }
+        }
+      ]
+    }
+  ],
+  "assets": {},
+  "audio": {
+    "tracks": []
+  },
+  "settings": {
+    "presentation": "scroll",
+    "autoplay": true,
+    "loop": true,
+    "controls": true,
+    "maxWidth": 0,
+    "reducedMotion": "respect"
+  },
+  "fonts": []
+}

@@ -1,0 +1,799 @@
+import { useShallow } from "zustand/react/shallow";
+import { useMemo } from "react";
+import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, AlignLeft, AlignCenter, AlignRight, Trash2, Copy, Plus, X, RotateCcw, ArrowUpToLine, ArrowDownToLine, Image as ImageIcon } from "lucide-react";
+import type { VAnimation, VDocument, VEasing, VFill, VFrame, VLayer, VPreset, VScene } from "@vastcr/engine/core";
+import { baseArtboard, resolveFrame, resolveFontSize, PRESETS_BY_KIND, newId, ARTBOARD_PRESETS, sceneHeight } from "@vastcr/engine/core";
+
+function artboardOf(doc: VDocument, id?: string) {
+  return doc.artboards.find((a) => a.id === id) ?? doc.artboards[0];
+}
+import type { VOperation } from "@vastcr/engine/ops";
+import { adaptSceneToArtboard } from "@vastcr/engine/build";
+import { useEditor, currentArtboard, currentScene, selectedLayers } from "../store";
+import { NumField, ColorField, Seg, Field } from "../ui/fields";
+import { FONTS } from "../../shared/fonts";
+import { pickMedia } from "../media";
+import { layerIcon } from "./LeftPanel";
+
+const EASINGS: VEasing[] = ["easeOutCubic", "easeOutQuart", "easeOutExpo", "easeInOutCubic", "easeInOutExpo", "easeOutBack", "spring", "easeOut", "easeIn", "easeInOut", "linear"];
+const PRESET_LABEL: Record<VPreset, string> = {
+  fadeIn: "Fade in",
+  fadeOut: "Fade out",
+  slideUp: "Slide up",
+  slideDown: "Slide down",
+  slideLeft: "Slide left",
+  slideRight: "Slide right",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  blurIn: "Blur in",
+  revealLeft: "Mask reveal →",
+  revealUp: "Mask reveal ↑",
+  rotateIn: "Rotate in",
+  kenBurns: "Ken Burns",
+  float: "Float",
+  pulse: "Pulse",
+};
+
+export function Inspector() {
+  const layers = useEditor(useShallow(selectedLayers));
+  const mode = useEditor((s) => s.mode);
+  return (
+    <aside className="st-right" aria-label="Inspector">
+      <div className="st-scroll">{layers.length === 0 ? <SceneInspector /> : layers.length > 1 ? <MultiInspector layers={layers} /> : <LayerInspector layer={layers[0]} motionFirst={mode === "animate"} />}</div>
+    </aside>
+  );
+}
+
+/* ───────── helpers ───────── */
+function useUpdate() {
+  const dispatch = useEditor((s) => s.dispatch);
+  const artboard = useEditor(currentArtboard)!;
+  const doc = useEditor((s) => s.doc)!;
+  const ab = artboard.id !== doc.artboards[0].id ? artboard.id : undefined;
+  return {
+    /** Frame edits go to the current artboard (override on non-base artboards). */
+    frame: (layerId: string, patch: Partial<VFrame>, live = false) =>
+      dispatch([{ op: "updateLayer", layerId, artboardId: ab, patch: { frame: patch } }], "Edit frame", live ? { coalesce: `frame-${layerId}-${Object.keys(patch).join()}` } : undefined),
+    /** Shared (all artboards) property edits. */
+    patch: (layerId: string, patch: Record<string, unknown>, label = "Edit", live = false) =>
+      dispatch([{ op: "updateLayer", layerId, patch }], label, live ? { coalesce: `patch-${layerId}-${Object.keys(patch).join()}` } : undefined),
+    dispatch,
+    ab,
+  };
+}
+
+function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <section className="st-section">
+      <div className="st-section__head">
+        <span className="st-section__title">{title}</span>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/* ───────── single layer ───────── */
+function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: boolean }) {
+  const doc = useEditor((s) => s.doc)!;
+  const artboard = useEditor(currentArtboard)!;
+  const scene = useEditor(currentScene)!;
+  const u = useUpdate();
+  const base = baseArtboard(doc);
+  const f = resolveFrame(layer, base, artboard);
+  const Icon = layerIcon(layer);
+  const hasOverride = !!(u.ab && layer.overrides?.[u.ab]);
+  const H = sceneHeight(scene, artboard);
+
+  const align = (kind: "l" | "c" | "r" | "t" | "m" | "b") => {
+    const p: Partial<VFrame> = {};
+    if (kind === "l") p.x = 0;
+    if (kind === "c") p.x = Math.round((artboard.width - f.w) / 2);
+    if (kind === "r") p.x = Math.round(artboard.width - f.w);
+    if (kind === "t") p.y = 0;
+    if (kind === "m") p.y = Math.round((H - f.h) / 2);
+    if (kind === "b") p.y = Math.round(H - f.h);
+    u.frame(layer.id, p);
+  };
+
+  const motion = <MotionSection layer={layer} scene={scene} />;
+  return (
+    <>
+      <div className="st-section" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <span className="st-layer__icon" style={{ background: "var(--st-raised)", borderRadius: 7, width: 28, height: 28 }}>
+          <Icon size={14} />
+        </span>
+        <input className="st-input" aria-label="Layer name" value={layer.name} onChange={(e) => u.patch(layer.id, { name: e.target.value.slice(0, 300) }, "Rename", true)} />
+        <button className="st-btn st-btn--ghost st-icon-btn" aria-label="Duplicate layer" title="Duplicate (⌘D)" onClick={() => u.dispatch([{ op: "duplicateLayer", layerId: layer.id, newId: newId("l") }], "Duplicate")}>
+          <Copy size={15} />
+        </button>
+        <button className="st-btn st-btn--ghost st-icon-btn st-btn--danger" aria-label="Delete layer" title="Delete" onClick={() => u.dispatch([{ op: "deleteLayer", layerId: layer.id }], "Delete layer")}>
+          <Trash2 size={15} />
+        </button>
+      </div>
+      {motionFirst && motion}
+      <Section
+        title={u.ab ? `Layout · ${artboard.name}` : "Layout"}
+        action={
+          hasOverride ? (
+            <button className="st-btn st-btn--ghost" style={{ height: 22, padding: "0 6px", fontSize: 11 }} title="Use the scaled desktop layout on this artboard" onClick={() => u.patch(layer.id, { overrides: { [u.ab!]: null } }, "Reset artboard layout")}>
+              <RotateCcw size={12} /> Reset
+            </button>
+          ) : undefined
+        }
+      >
+        <div className="st-row">
+          <NumField label="X" value={f.x} onChange={(v, c) => u.frame(layer.id, { x: v }, !c)} />
+          <NumField label="Y" value={f.y} onChange={(v, c) => u.frame(layer.id, { y: v }, !c)} />
+        </div>
+        <div className="st-row">
+          <NumField label="W" value={f.w} min={1} onChange={(v, c) => u.frame(layer.id, { w: v }, !c)} />
+          <NumField label="H" value={f.h} min={1} onChange={(v, c) => u.frame(layer.id, { h: v }, !c)} />
+        </div>
+        <div className="st-row">
+          <NumField label="↻" title="Rotation" value={f.rotation} min={-360} max={360} precision={1} onChange={(v, c) => u.frame(layer.id, { rotation: v }, !c)} />
+          <NumField label="α" title="Opacity %" value={Math.round(f.opacity * 100)} min={0} max={100} onChange={(v, c) => u.frame(layer.id, { opacity: v / 100 }, !c)} />
+        </div>
+        <div className="st-inline" style={{ justifyContent: "space-between", marginTop: 4 }}>
+          <div className="st-seg" role="group" aria-label="Align horizontally">
+            <button title="Align left" aria-label="Align left" onClick={() => align("l")}>
+              <AlignStartVertical />
+            </button>
+            <button title="Align centre" aria-label="Align centre" onClick={() => align("c")}>
+              <AlignCenterVertical />
+            </button>
+            <button title="Align right" aria-label="Align right" onClick={() => align("r")}>
+              <AlignEndVertical />
+            </button>
+          </div>
+          <div className="st-seg" role="group" aria-label="Align vertically">
+            <button title="Align top" aria-label="Align top" onClick={() => align("t")}>
+              <AlignStartHorizontal />
+            </button>
+            <button title="Align middle" aria-label="Align middle" onClick={() => align("m")}>
+              <AlignCenterHorizontal />
+            </button>
+            <button title="Align bottom" aria-label="Align bottom" onClick={() => align("b")}>
+              <AlignEndHorizontal />
+            </button>
+          </div>
+        </div>
+        <div className="st-inline" style={{ marginTop: 8 }}>
+          <button className="st-btn" style={{ flex: 1 }} onClick={() => u.dispatch([{ op: "reorderLayer", layerId: layer.id, index: 999 }], "Bring to front")}>
+            <ArrowUpToLine /> Front
+          </button>
+          <button className="st-btn" style={{ flex: 1 }} onClick={() => u.dispatch([{ op: "reorderLayer", layerId: layer.id, index: 0 }], "Send to back")}>
+            <ArrowDownToLine /> Back
+          </button>
+        </div>
+        {u.ab && (
+          <label className="st-inline" style={{ marginTop: 10 }}>
+            <input
+              type="checkbox"
+              checked={!!layer.hiddenOn?.includes(u.ab)}
+              onChange={(e) => {
+                const set = new Set(layer.hiddenOn ?? []);
+                if (e.target.checked) set.add(u.ab!);
+                else set.delete(u.ab!);
+                u.patch(layer.id, { hiddenOn: [...set] }, "Responsive visibility");
+              }}
+            />
+            Hide on {artboard.name}
+          </label>
+        )}
+      </Section>
+
+      <TypeSection layer={layer} doc={doc} />
+      <AppearanceSection layer={layer} />
+      {!motionFirst && motion}
+      {layer.type !== "button" && layer.type !== "product-card" && layer.type !== "hotspot" && (
+        <Section title="Link">
+          <input
+            className="st-input"
+            placeholder="https://… or /page"
+            aria-label="Link URL"
+            defaultValue={layer.link?.href ?? ""}
+            key={layer.id + (layer.link?.href ?? "")}
+            onBlur={(e) => {
+              const v = e.target.value.trim();
+              if (v === (layer.link?.href ?? "")) return;
+              if (!v) u.patch(layer.id, { link: null }, "Remove link");
+              else if (/^(https?:\/\/|\/|#|mailto:|tel:)/.test(v)) u.patch(layer.id, { link: { href: v } }, "Set link");
+              else useEditor.getState().notify("error", "Links must start with https://, /, #, mailto: or tel:");
+            }}
+          />
+        </Section>
+      )}
+      <Section title="Accessibility">
+        {layer.type === "image" ? (
+          <Field label="Alternative text">
+            <textarea className="st-textarea" rows={2} defaultValue={layer.alt ?? ""} key={layer.id} onBlur={(e) => u.patch(layer.id, { alt: e.target.value.slice(0, 500) }, "Alt text")} />
+          </Field>
+        ) : (
+          <Field label="Label for screen readers">
+            <input className="st-input" defaultValue={layer.a11y?.label ?? ""} key={layer.id} onBlur={(e) => u.patch(layer.id, { a11y: { label: e.target.value.slice(0, 300) } }, "Accessible label")} />
+          </Field>
+        )}
+        <label className="st-inline" style={{ marginTop: 8 }}>
+          <input type="checkbox" checked={!!layer.a11y?.decorative} onChange={(e) => u.patch(layer.id, { a11y: { decorative: e.target.checked } }, "Decorative")} />
+          Decorative (hidden from assistive technology)
+        </label>
+      </Section>
+    </>
+  );
+}
+
+function TypeSection({ layer, doc }: { layer: VLayer; doc: VDocument }) {
+  const u = useUpdate();
+  switch (layer.type) {
+    case "text": {
+      const s = layer.style;
+      const set = (p: Partial<typeof s>, live = false) => u.patch(layer.id, { style: p }, "Text style", live);
+      return (
+        <Section title="Text">
+          <Field label="Font">
+            <select className="st-select" value={s.fontFamily} onChange={(e) => set({ fontFamily: e.target.value })}>
+              {FONTS.map((f) => (
+                <option key={f.family} value={f.family}>
+                  {f.family}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <div className="st-row" style={{ marginTop: 8 }}>
+            <NumField
+              label="Size"
+              title={u.ab ? "Font size on this artboard" : "Font size"}
+              value={Math.round(resolveFontSize(layer, s.fontSize, baseArtboard(doc), artboardOf(doc, u.ab)) * 10) / 10}
+              min={4}
+              max={800}
+              precision={1}
+              onChange={(v, c) => (u.ab ? u.dispatch([{ op: "updateLayer", layerId: layer.id, artboardId: u.ab, patch: { style: { fontSize: v } } }], "Font size", !c ? { coalesce: `fs-${layer.id}` } : undefined) : set({ fontSize: v }, !c))}
+            />
+            <select className="st-select" aria-label="Weight" value={s.fontWeight} onChange={(e) => set({ fontWeight: Number(e.target.value) })}>
+              {[300, 400, 500, 600, 700, 800, 900].map((w) => (
+                <option key={w} value={w}>
+                  {w === 300 ? "Light" : w === 400 ? "Regular" : w === 500 ? "Medium" : w === 600 ? "Semibold" : w === 700 ? "Bold" : w === 800 ? "Extra bold" : "Black"}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="st-row">
+            <NumField label="LH" title="Line height" value={s.lineHeight} min={0.5} max={4} step={0.05} precision={2} onChange={(v, c) => set({ lineHeight: v }, !c)} />
+            <NumField label="LS" title="Letter spacing (em)" value={s.letterSpacing} min={-0.5} max={2} step={0.005} precision={3} onChange={(v, c) => set({ letterSpacing: v }, !c)} />
+          </div>
+          <Field label="Colour">
+            <ColorField label="Text colour" value={s.color} onChange={(c) => set({ color: c })} />
+          </Field>
+          <div className="st-inline" style={{ marginTop: 10, justifyContent: "space-between" }}>
+            <Seg label="Alignment" value={s.align} onChange={(v) => set({ align: v })} options={[{ value: "left", label: <AlignLeft />, title: "Left" }, { value: "center", label: <AlignCenter />, title: "Centre" }, { value: "right", label: <AlignRight />, title: "Right" }]} />
+            <Seg label="Vertical alignment" value={s.verticalAlign} onChange={(v) => set({ verticalAlign: v })} options={[{ value: "top", label: "T" }, { value: "middle", label: "M" }, { value: "bottom", label: "B" }]} />
+          </div>
+          <div className="st-row" style={{ marginTop: 10 }}>
+            <Field label="Case">
+              <select className="st-select" value={s.transform} onChange={(e) => set({ transform: e.target.value as typeof s.transform })}>
+                <option value="none">As typed</option>
+                <option value="uppercase">UPPERCASE</option>
+                <option value="lowercase">lowercase</option>
+                <option value="capitalize">Capitalize</option>
+              </select>
+            </Field>
+            <Field label="HTML tag">
+              <select className="st-select" value={layer.tag} onChange={(e) => u.patch(layer.id, { tag: e.target.value }, "Tag")}>
+                {["h1", "h2", "h3", "h4", "p", "blockquote", "span"].map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <label className="st-inline" style={{ marginTop: 6 }}>
+            <input type="checkbox" checked={s.italic} onChange={(e) => set({ italic: e.target.checked })} /> Italic
+          </label>
+          <p className="st-hint" style={{ marginTop: 8 }}>
+            Double-click the text on the canvas to edit it.
+          </p>
+        </Section>
+      );
+    }
+    case "image":
+      return (
+        <Section title="Image">
+          <div className="st-inline" style={{ marginBottom: 8 }}>
+            <img src={doc.assets[layer.assetId]?.src} alt="" style={{ width: 56, height: 56, objectFit: "cover", borderRadius: 8, border: "1px solid var(--st-border)" }} />
+            <button
+              className="st-btn"
+              onClick={async () => {
+                const [a] = await pickMedia({ type: "image", title: "Replace image" });
+                if (a) u.dispatch([...(doc.assets[a.id] ? [] : [{ op: "addAsset", asset: a } as VOperation]), { op: "updateLayer", layerId: layer.id, patch: { assetId: a.id } }], "Replace image");
+              }}
+            >
+              <ImageIcon /> Replace
+            </button>
+          </div>
+          <Seg label="Fit" value={layer.fit} onChange={(v) => u.patch(layer.id, { fit: v }, "Fit")} options={[{ value: "cover", label: "Fill" }, { value: "contain", label: "Fit" }]} />
+          <div className="st-row" style={{ marginTop: 8 }}>
+            <NumField label="FX" title="Focal point X %" value={Math.round(layer.focalX * 100)} min={0} max={100} onChange={(v, c) => u.patch(layer.id, { focalX: v / 100 }, "Focal point", !c)} />
+            <NumField label="FY" title="Focal point Y %" value={Math.round(layer.focalY * 100)} min={0} max={100} onChange={(v, c) => u.patch(layer.id, { focalY: v / 100 }, "Focal point", !c)} />
+          </div>
+          <span className="st-label">Adjustments</span>
+          {(
+            [
+              ["brightness", "Brightness", 0, 2],
+              ["contrast", "Contrast", 0, 2],
+              ["saturate", "Saturation", 0, 2],
+              ["grayscale", "Mono", 0, 1],
+            ] as const
+          ).map(([k, label, min, max]) => (
+            <label key={k} className="st-inline" style={{ marginBottom: 4 }}>
+              <span className="st-hint" style={{ width: 70 }}>
+                {label}
+              </span>
+              <input
+                type="range"
+                className="st-range"
+                min={min}
+                max={max}
+                step={0.01}
+                value={layer.filter?.[k] ?? (k === "grayscale" ? 0 : 1)}
+                onChange={(e) => u.patch(layer.id, { filter: { brightness: 1, contrast: 1, saturate: 1, grayscale: 0, blur: 0, ...(layer.filter ?? {}), [k]: Number(e.target.value) } }, "Adjust", true)}
+              />
+            </label>
+          ))}
+        </Section>
+      );
+    case "shape":
+      return (
+        <Section title="Shape">
+          <FillEditor fill={layer.fill} onChange={(fill) => u.patch(layer.id, { fill }, "Fill")} allowNone />
+          <div className="st-row" style={{ marginTop: 8 }}>
+            <NumField label="SW" title="Stroke width" value={layer.stroke?.width ?? 0} min={0} max={200} onChange={(v) => u.patch(layer.id, { stroke: { color: layer.stroke?.color ?? "#111111", width: v } }, "Stroke")} />
+            <ColorField label="Stroke colour" value={layer.stroke?.color ?? "#111111"} onChange={(c) => u.patch(layer.id, { stroke: { width: layer.stroke?.width ?? 1, color: c } }, "Stroke")} />
+          </div>
+        </Section>
+      );
+    case "button":
+      return (
+        <Section title="Button">
+          <Field label="Label">
+            <input className="st-input" value={layer.label} onChange={(e) => u.patch(layer.id, { label: e.target.value.slice(0, 120) || " " }, "Label", true)} />
+          </Field>
+          <div style={{ height: 8 }} />
+          <Field label="Link">
+            <input
+              className="st-input"
+              defaultValue={layer.href}
+              key={layer.id}
+              onBlur={(e) => /^(https?:\/\/|\/|#|mailto:|tel:)/.test(e.target.value.trim()) && u.patch(layer.id, { href: e.target.value.trim() }, "Button link")}
+            />
+          </Field>
+          <div style={{ height: 8 }} />
+          <Seg label="Style" value={layer.variant} onChange={(v) => u.patch(layer.id, { variant: v }, "Button style")} options={[{ value: "solid", label: "Solid" }, { value: "outline", label: "Outline" }, { value: "ghost", label: "Ghost" }, { value: "link", label: "Link" }]} />
+          <div className="st-row" style={{ marginTop: 8 }}>
+            <ColorField label="Button colour" value={layer.background} onChange={(c) => u.patch(layer.id, { background: c }, "Button colour")} />
+            <ColorField label="Text colour" value={layer.color} onChange={(c) => u.patch(layer.id, { color: c }, "Button text colour")} />
+          </div>
+          <NumField label="Size" title="Font size" value={layer.style?.fontSize ?? 18} min={8} max={200} onChange={(v, c) => u.patch(layer.id, { style: { fontSize: v } }, "Font size", !c)} />
+        </Section>
+      );
+    case "product-card":
+      return (
+        <Section title="Product">
+          <p style={{ margin: "0 0 8px", fontWeight: 600 }}>{layer.product.snapshot?.title ?? `#${layer.product.productId}`}</p>
+          {(["image", "title", "price", "button"] as const).map((k) => (
+            <label key={k} className="st-inline" style={{ marginBottom: 4 }}>
+              <input type="checkbox" checked={layer.show[k]} onChange={(e) => u.patch(layer.id, { show: { [k]: e.target.checked } }, "Product card")} /> Show {k}
+            </label>
+          ))}
+          <Field label="Button label">
+            <input className="st-input" value={layer.buttonLabel} onChange={(e) => u.patch(layer.id, { buttonLabel: e.target.value.slice(0, 60) }, "Button label", true)} />
+          </Field>
+          <div className="st-row" style={{ marginTop: 8 }}>
+            <ColorField label="Card colour" value={layer.theme.background} onChange={(c) => u.patch(layer.id, { theme: { background: c } }, "Card colour")} />
+            <ColorField label="Text colour" value={layer.theme.color} onChange={(c) => u.patch(layer.id, { theme: { color: c } }, "Card text")} />
+          </div>
+        </Section>
+      );
+    case "hotspot":
+      return (
+        <Section title="Hotspot">
+          <p className="st-hint" style={{ marginBottom: 8 }}>{layer.product?.snapshot?.title ? `Product: ${layer.product.snapshot.title}` : "Not linked to a product — add one from the Shop tab."}</p>
+          <Field label="Tooltip text">
+            <input className="st-input" value={layer.label ?? ""} onChange={(e) => u.patch(layer.id, { label: e.target.value.slice(0, 200) }, "Hotspot label", true)} />
+          </Field>
+          <div style={{ height: 8 }} />
+          <ColorField label="Dot colour" value={layer.dotColor} onChange={(c) => u.patch(layer.id, { dotColor: c }, "Hotspot colour")} />
+        </Section>
+      );
+    default:
+      return null;
+  }
+}
+
+function AppearanceSection({ layer }: { layer: VLayer }) {
+  const u = useUpdate();
+  return (
+    <Section title="Appearance">
+      <div className="st-row">
+        <NumField label="R" title="Corner radius" value={layer.radius ?? 0} min={0} max={2000} onChange={(v, c) => u.patch(layer.id, { radius: v }, "Radius", !c)} />
+        <select className="st-select" aria-label="Blend mode" value={layer.blendMode ?? "normal"} onChange={(e) => u.patch(layer.id, { blendMode: e.target.value }, "Blend mode")}>
+          {["normal", "multiply", "screen", "overlay", "soft-light", "difference"].map((b) => (
+            <option key={b}>{b}</option>
+          ))}
+        </select>
+      </div>
+      <label className="st-inline">
+        <input
+          type="checkbox"
+          checked={!!layer.shadow}
+          onChange={(e) => u.patch(layer.id, { shadow: e.target.checked ? { x: 0, y: 24, blur: 60, spread: -12, color: "#00000040" } : null }, "Shadow")}
+        />
+        Soft shadow
+      </label>
+    </Section>
+  );
+}
+
+export function FillEditor({ fill, onChange, allowNone }: { fill: VFill; onChange: (f: VFill) => void; allowNone?: boolean }) {
+  const kinds = [...(allowNone ? [{ value: "none" as const, label: "None" }] : []), { value: "solid" as const, label: "Solid" }, { value: "gradient" as const, label: "Gradient" }, { value: "image" as const, label: "Image" }];
+  const setKind = async (k: VFill["type"]) => {
+    if (k === "none") onChange({ type: "none" });
+    if (k === "solid") onChange({ type: "solid", color: fill.type === "gradient" ? fill.stops[0].color : "#f3efe9" });
+    if (k === "gradient") onChange({ type: "gradient", kind: "linear", angle: 180, stops: [{ color: fill.type === "solid" ? fill.color : "#1a1626", at: 0 }, { color: "#000000", at: 1 }] });
+    if (k === "image") {
+      const [a] = await pickMedia({ type: "image", title: "Background image" });
+      if (a) {
+        const s = useEditor.getState();
+        if (!s.doc!.assets[a.id]) s.dispatch([{ op: "addAsset", asset: a }], "Add media");
+        onChange({ type: "image", assetId: a.id, fit: "cover", focalX: 0.5, focalY: 0.5 });
+      }
+    }
+  };
+  return (
+    <div>
+      <Seg label="Fill type" value={fill.type === "video" ? "image" : fill.type} onChange={(k) => void setKind(k)} options={kinds} />
+      <div style={{ marginTop: 8 }}>
+        {fill.type === "solid" && <ColorField label="Fill colour" value={fill.color} onChange={(c) => onChange({ ...fill, color: c })} />}
+        {fill.type === "gradient" && (
+          <>
+            {fill.stops.map((st, i) => (
+              <div key={i} style={{ marginBottom: 6 }}>
+                <ColorField label={`Stop ${i + 1}`} value={st.color} onChange={(c) => onChange({ ...fill, stops: fill.stops.map((x, j) => (j === i ? { ...x, color: c } : x)) })} />
+              </div>
+            ))}
+            <div className="st-row">
+              <NumField label="∠" title="Angle" value={fill.angle} min={0} max={360} onChange={(v) => onChange({ ...fill, angle: v })} />
+              <Seg label="Gradient kind" value={fill.kind} onChange={(v) => onChange({ ...fill, kind: v })} options={[{ value: "linear", label: "Linear" }, { value: "radial", label: "Radial" }]} />
+            </div>
+          </>
+        )}
+        {fill.type === "image" && (
+          <>
+            <Field label="Overlay (for legible text)">
+              <ColorField label="Overlay colour" value={fill.overlay ?? "#00000000"} onChange={(c) => onChange({ ...fill, overlay: c })} />
+            </Field>
+            <div className="st-row" style={{ marginTop: 6 }}>
+              <NumField label="FX" title="Focal X %" value={Math.round(fill.focalX * 100)} min={0} max={100} onChange={(v) => onChange({ ...fill, focalX: v / 100 })} />
+              <NumField label="FY" title="Focal Y %" value={Math.round(fill.focalY * 100)} min={0} max={100} onChange={(v) => onChange({ ...fill, focalY: v / 100 })} />
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ───────── motion ───────── */
+function MotionSection({ layer, scene }: { layer: VLayer; scene: VScene }) {
+  const dispatch = useEditor((s) => s.dispatch);
+  const selectedAnim = useEditor((s) => s.playhead);
+  void selectedAnim;
+  const add = (kind: VAnimation["kind"]) => {
+    const preset = kind === "in" ? "slideUp" : kind === "out" ? "fadeOut" : kind === "loop" ? "float" : "pulse";
+    const start = kind === "out" ? Math.max(0, scene.duration - 700) : kind === "in" ? Math.min(400 + (layer.animations?.length ?? 0) * 150, scene.duration - 900) : 0;
+    const animation: VAnimation = { id: newId("a"), kind, preset, intensity: 1, start: Math.max(0, start), duration: kind === "loop" ? 4000 : kind === "out" ? 600 : 1000, easing: kind === "loop" ? "easeInOut" : "easeOutExpo" };
+    dispatch([{ op: "setAnimation", layerId: layer.id, animation }], "Add animation");
+  };
+  const set = (a: VAnimation, patch: Partial<VAnimation>, live = false) => dispatch([{ op: "setAnimation", layerId: layer.id, animation: { ...a, ...patch } }], "Edit animation", live ? { coalesce: `anim-${a.id}` } : undefined);
+  return (
+    <Section
+      title="Motion"
+      action={
+        <div className="st-inline" style={{ gap: 4 }}>
+          {(["in", "loop", "out"] as const).map((k) => (
+            <button key={k} className="st-btn st-btn--ghost" style={{ height: 22, padding: "0 6px", fontSize: 11 }} onClick={() => add(k)}>
+              <Plus size={11} /> {k === "in" ? "In" : k === "out" ? "Out" : "Loop"}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      {(layer.animations ?? []).length === 0 && <p className="st-hint">No animation. Add an entrance to bring this layer in with intent.</p>}
+      {(layer.animations ?? []).map((a) => (
+        <div key={a.id} style={{ border: "1px solid var(--st-border)", borderRadius: 9, padding: 10, marginBottom: 8, background: "var(--st-bg)" }}>
+          <div className="st-inline" style={{ marginBottom: 8 }}>
+            <span className={`st-badge ${a.kind === "in" ? "st-badge--accent" : ""}`}>{a.kind}</span>
+            <select className="st-select" aria-label="Preset" value={a.tracks?.length ? "custom" : a.preset ?? ""} onChange={(e) => set(a, { preset: e.target.value as VPreset, tracks: undefined })}>
+              {a.tracks?.length ? <option value="custom">Custom keyframes</option> : null}
+              {PRESETS_BY_KIND[a.kind].map((p) => (
+                <option key={p} value={p}>
+                  {PRESET_LABEL[p]}
+                </option>
+              ))}
+            </select>
+            <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label="Remove animation" onClick={() => dispatch([{ op: "removeAnimation", layerId: layer.id, animationId: a.id }], "Remove animation")}>
+              <X size={13} />
+            </button>
+          </div>
+          <div className="st-row">
+            <NumField label="▸" title="Start (ms)" value={a.start} min={0} step={50} onChange={(v, c) => set(a, { start: v }, !c)} />
+            <NumField label="⟷" title="Duration (ms)" value={a.duration} min={16} step={50} onChange={(v, c) => set(a, { duration: v }, !c)} />
+          </div>
+          <div className="st-row">
+            <select className="st-select" aria-label="Easing" value={a.easing} onChange={(e) => set(a, { easing: e.target.value as VEasing })}>
+              {EASINGS.map((e) => (
+                <option key={e}>{e}</option>
+              ))}
+            </select>
+            <NumField label="✦" title="Intensity" value={a.intensity} min={0} max={5} step={0.1} precision={1} onChange={(v, c) => set(a, { intensity: v }, !c)} />
+          </div>
+        </div>
+      ))}
+    </Section>
+  );
+}
+
+/* ───────── multi selection ───────── */
+function MultiInspector({ layers }: { layers: VLayer[] }) {
+  const doc = useEditor((s) => s.doc)!;
+  const artboard = useEditor(currentArtboard)!;
+  const u = useUpdate();
+  const base = baseArtboard(doc);
+  const frames = layers.map((l) => ({ l, f: resolveFrame(l, base, artboard) }));
+  const alignAll = (kind: "l" | "c" | "r" | "t" | "m" | "b") => {
+    const minX = Math.min(...frames.map((x) => x.f.x));
+    const maxR = Math.max(...frames.map((x) => x.f.x + x.f.w));
+    const minY = Math.min(...frames.map((x) => x.f.y));
+    const maxB = Math.max(...frames.map((x) => x.f.y + x.f.h));
+    const ops: VOperation[] = frames.map(({ l, f }) => {
+      const p: Partial<VFrame> = {};
+      if (kind === "l") p.x = minX;
+      if (kind === "r") p.x = maxR - f.w;
+      if (kind === "c") p.x = Math.round((minX + maxR) / 2 - f.w / 2);
+      if (kind === "t") p.y = minY;
+      if (kind === "b") p.y = maxB - f.h;
+      if (kind === "m") p.y = Math.round((minY + maxB) / 2 - f.h / 2);
+      return { op: "updateLayer", layerId: l.id, artboardId: u.ab, patch: { frame: p } };
+    });
+    u.dispatch(ops, "Align");
+  };
+  const distribute = (axis: "x" | "y") => {
+    const sorted = [...frames].sort((a, b) => a.f[axis] - b.f[axis]);
+    const size = axis === "x" ? "w" : "h";
+    const total = sorted.reduce((s, x) => s + x.f[size], 0);
+    const start = sorted[0].f[axis];
+    const end = sorted[sorted.length - 1].f[axis] + sorted[sorted.length - 1].f[size];
+    const gap = (end - start - total) / (sorted.length - 1);
+    let cursor = start;
+    const ops: VOperation[] = sorted.map(({ l, f }) => {
+      const op: VOperation = { op: "updateLayer", layerId: l.id, artboardId: u.ab, patch: { frame: { [axis]: Math.round(cursor) } } };
+      cursor += f[size] + gap;
+      return op;
+    });
+    u.dispatch(ops, "Distribute");
+  };
+  const stagger = () => {
+    const ordered = [...frames].sort((a, b) => a.f.y - b.f.y || a.f.x - b.f.x);
+    const ops: VOperation[] = ordered.map(({ l }, i) => {
+      const existing = l.animations?.find((a) => a.kind === "in");
+      const anim: VAnimation = existing ? { ...existing, start: 200 + i * 140 } : { id: newId("a"), kind: "in", preset: "slideUp", intensity: 0.7, start: 200 + i * 140, duration: 1000, easing: "easeOutExpo" };
+      return { op: "setAnimation", layerId: l.id, animation: anim };
+    });
+    u.dispatch(ops, "Stagger entrances");
+  };
+  return (
+    <>
+      <Section title={`${layers.length} layers`}>
+        <span className="st-label">Align</span>
+        <div className="st-inline" style={{ justifyContent: "space-between", marginBottom: 10 }}>
+          <div className="st-seg">
+            <button aria-label="Align left edges" onClick={() => alignAll("l")}>
+              <AlignStartVertical />
+            </button>
+            <button aria-label="Align centres" onClick={() => alignAll("c")}>
+              <AlignCenterVertical />
+            </button>
+            <button aria-label="Align right edges" onClick={() => alignAll("r")}>
+              <AlignEndVertical />
+            </button>
+          </div>
+          <div className="st-seg">
+            <button aria-label="Align tops" onClick={() => alignAll("t")}>
+              <AlignStartHorizontal />
+            </button>
+            <button aria-label="Align middles" onClick={() => alignAll("m")}>
+              <AlignCenterHorizontal />
+            </button>
+            <button aria-label="Align bottoms" onClick={() => alignAll("b")}>
+              <AlignEndHorizontal />
+            </button>
+          </div>
+        </div>
+        {layers.length > 2 && (
+          <div className="st-inline" style={{ marginBottom: 10 }}>
+            <button className="st-btn" style={{ flex: 1 }} onClick={() => distribute("x")}>
+              Distribute ↔
+            </button>
+            <button className="st-btn" style={{ flex: 1 }} onClick={() => distribute("y")}>
+              Distribute ↕
+            </button>
+          </div>
+        )}
+        <button className="st-btn" style={{ width: "100%" }} onClick={stagger}>
+          Stagger entrances
+        </button>
+      </Section>
+    </>
+  );
+}
+
+/* ───────── scene / project ───────── */
+function SceneInspector() {
+  const doc = useEditor((s) => s.doc)!;
+  const scene = useEditor(currentScene)!;
+  const artboard = useEditor(currentArtboard)!;
+  const dispatch = useEditor((s) => s.dispatch);
+  const setArtboard = useEditor((s) => s.setArtboard);
+  const upd = (patch: Record<string, unknown>, label = "Scene", live = false) => dispatch([{ op: "updateScene", sceneId: scene.id, patch }], label, live ? { coalesce: `scene-${Object.keys(patch).join()}` } : undefined);
+  const H = sceneHeight(scene, artboard);
+  const missingPresets = useMemo(() => Object.keys(ARTBOARD_PRESETS).filter((k) => !doc.artboards.some((a) => a.id === k)), [doc.artboards]);
+  return (
+    <>
+      <Section title="Scene">
+        <Field label="Name">
+          <input className="st-input" value={scene.name} onChange={(e) => upd({ name: e.target.value.slice(0, 300) || " " }, "Rename scene", true)} />
+        </Field>
+        <div className="st-row" style={{ marginTop: 8 }}>
+          <NumField label="⏱" title="Duration (ms)" value={scene.duration} min={500} step={250} onChange={(v, c) => upd({ duration: v }, "Scene duration", !c)} />
+          <NumField label="H" title={`Height on ${artboard.name}`} value={H} min={100} step={10} onChange={(v, c) => upd({ heights: { [artboard.id]: v } }, "Scene height", !c)} />
+        </div>
+        <span className="st-label">Background</span>
+        <FillEditor fill={scene.background} onChange={(fill) => upd({ background: fill }, "Background")} />
+        {doc.settings.presentation === "scroll" && (
+          <div style={{ marginTop: 10 }}>
+            <Field label="Animations start">
+              <select className="st-select" value={scene.trigger} onChange={(e) => upd({ trigger: e.target.value }, "Trigger")}>
+                <option value="enter">When the section enters the screen</option>
+                <option value="scroll">Linked to scroll position</option>
+              </select>
+            </Field>
+          </div>
+        )}
+        {(doc.settings.presentation === "slider" || doc.settings.presentation === "video") && (
+          <div className="st-row" style={{ marginTop: 10 }}>
+            <Field label="Transition in">
+              <select className="st-select" value={scene.transition?.type ?? "fade"} onChange={(e) => upd({ transition: { type: e.target.value, duration: scene.transition?.duration ?? 700, easing: "easeInOutCubic" } }, "Transition")}>
+                {["none", "fade", "slide", "zoom", "wipe", "blur"].map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Length (ms)">
+              <NumField label="⟷" value={scene.transition?.duration ?? 700} min={0} max={10000} step={50} onChange={(v) => upd({ transition: { type: scene.transition?.type ?? "fade", duration: v, easing: "easeInOutCubic" } }, "Transition")} />
+            </Field>
+          </div>
+        )}
+      </Section>
+
+      {artboard.id !== doc.artboards[0].id && (
+        <Section title={`${artboard.name} layout`}>
+          <p className="st-hint" style={{ marginBottom: 8 }}>
+            Re-flow this scene for {artboard.name}: stack content in reading order with comfortable margins and {artboard.width <= 600 ? "mobile" : "tablet"} type sizes. Undo restores the previous layout.
+          </p>
+          <button className="st-btn" style={{ width: "100%" }} onClick={() => dispatch(adaptSceneToArtboard(doc, scene.id, artboard.id), `Auto-layout for ${artboard.name}`)}>
+            Auto-layout for {artboard.name}
+          </button>
+        </Section>
+      )}
+
+      <Section title="Project">
+        <Field label="Presentation on the website">
+          <select className="st-select" value={doc.settings.presentation} onChange={(e) => dispatch([{ op: "updateSettings", patch: { presentation: e.target.value as VDocument["settings"]["presentation"] } }], "Presentation")}>
+            <option value="scroll">Scroll story (sections)</option>
+            <option value="slider">Slider</option>
+            <option value="single">Single scene</option>
+            <option value="video">Video (timeline)</option>
+          </select>
+        </Field>
+        {doc.settings.presentation === "slider" && (
+          <div style={{ marginTop: 8, display: "grid", gap: 4 }}>
+            {(["autoplay", "loop", "controls"] as const).map((k) => (
+              <label key={k} className="st-inline">
+                <input type="checkbox" checked={doc.settings[k]} onChange={(e) => dispatch([{ op: "updateSettings", patch: { [k]: e.target.checked } }], "Settings")} /> {k === "controls" ? "Show arrows and dots" : k[0].toUpperCase() + k.slice(1)}
+              </label>
+            ))}
+          </div>
+        )}
+        <div style={{ marginTop: 8 }}>
+          <NumField label="↔" title="Maximum width on the website in px (0 = full width)" value={doc.settings.maxWidth} min={0} max={8000} step={10} onChange={(v) => dispatch([{ op: "updateSettings", patch: { maxWidth: v } }], "Max width")} />
+        </div>
+      </Section>
+
+      <Section title="Brand">
+        {doc.brand ? (
+          <>
+            <Field label="Primary colour">
+              <ColorField label="Primary colour" value={doc.brand.colors.primary} onChange={(c) => dispatch([{ op: "setBrand", brand: { ...doc.brand!, colors: { ...doc.brand!.colors, primary: c } } }], "Brand colour")} />
+            </Field>
+            <div className="st-row" style={{ marginTop: 8 }}>
+              {(["heading", "body"] as const).map((k) => (
+                <Field key={k} label={k === "heading" ? "Heading font" : "Body font"}>
+                  <select className="st-select" value={doc.brand!.fonts[k]} onChange={(e) => dispatch([{ op: "setBrand", brand: { ...doc.brand!, fonts: { ...doc.brand!.fonts, [k]: e.target.value } } }], "Brand font")}>
+                    {FONTS.map((f) => (
+                      <option key={f.family}>{f.family}</option>
+                    ))}
+                  </select>
+                </Field>
+              ))}
+            </div>
+            <p className="st-hint" style={{ marginTop: 8 }}>
+              New elements use these brand settings.
+            </p>
+          </>
+        ) : (
+          <button className="st-btn" onClick={() => dispatch([{ op: "setBrand", brand: { colors: { primary: "#111111", text: "#111111", background: "#ffffff" }, fonts: { heading: "Fraunces", body: "Inter" } } }], "Add brand")}>
+            <Plus /> Add brand settings
+          </button>
+        )}
+      </Section>
+
+      <Section title="Artboards">
+        {doc.artboards.map((a, i) => (
+          <div key={a.id} className="st-layer" aria-selected={a.id === artboard.id} onClick={() => setArtboard(a.id)}>
+            <span className="st-layer__name">
+              {a.name} <span className="st-hint">{a.width}×{a.height}</span>
+            </span>
+            {i === 0 ? (
+              <span className="st-badge">Base</span>
+            ) : (
+              <button
+                className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm"
+                aria-label={`Remove ${a.name} artboard`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (artboard.id === a.id) setArtboard(doc.artboards[0].id);
+                  dispatch([{ op: "removeArtboard", artboardId: a.id }], "Remove artboard");
+                }}
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+        ))}
+        {missingPresets.length > 0 && (
+          <select
+            className="st-select"
+            style={{ marginTop: 8 }}
+            value=""
+            aria-label="Add artboard"
+            onChange={(e) => {
+              const key = e.target.value;
+              const p = ARTBOARD_PRESETS[key];
+              if (!p) return;
+              const isWebBreakpoint = p.maxContainerWidth && (doc.settings.presentation === "scroll" || doc.settings.presentation === "slider");
+              dispatch([{ op: "setArtboard", artboard: { id: key, name: p.name, preset: key as "desktop", width: p.width, height: p.height, ...(isWebBreakpoint ? { maxContainerWidth: p.maxContainerWidth } : {}) } }], "Add artboard");
+              setArtboard(key);
+            }}
+          >
+            <option value="">+ Add artboard…</option>
+            {missingPresets.map((k) => (
+              <option key={k} value={k}>
+                {ARTBOARD_PRESETS[k].name} · {ARTBOARD_PRESETS[k].width}×{ARTBOARD_PRESETS[k].height}
+              </option>
+            ))}
+          </select>
+        )}
+      </Section>
+    </>
+  );
+}

@@ -1,0 +1,9 @@
+/node_modules/
+/vendor/
+/assets/build/
+/dist/
+/composer.phar
+.DS_Store
+*.log
+/.phpcs-cache
+/test-results/

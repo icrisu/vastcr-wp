@@ -1,0 +1,57 @@
+import type { VDocument, VLayer, VScene } from "../schema/document";
+
+/** Depth-first walk over every layer of a scene (groups included). */
+export function* walkLayers(layers: VLayer[], parent: VLayer | null = null): Generator<{ layer: VLayer; parent: VLayer | null; siblings: VLayer[]; index: number }> {
+  for (let i = 0; i < layers.length; i++) {
+    const layer = layers[i];
+    yield { layer, parent, siblings: layers, index: i };
+    if (layer.type === "group") yield* walkLayers(layer.children, layer);
+  }
+}
+
+export function findLayer(doc: Pick<VDocument, "scenes">, layerId: string): { scene: VScene; layer: VLayer; siblings: VLayer[]; index: number; parent: VLayer | null } | null {
+  for (const scene of doc.scenes) {
+    for (const hit of walkLayers(scene.layers)) {
+      if (hit.layer.id === layerId) return { scene, ...hit };
+    }
+  }
+  return null;
+}
+
+export function allLayers(doc: Pick<VDocument, "scenes">): { scene: VScene; layer: VLayer }[] {
+  const out: { scene: VScene; layer: VLayer }[] = [];
+  for (const scene of doc.scenes) for (const { layer } of walkLayers(scene.layers)) out.push({ scene, layer });
+  return out;
+}
+
+/** Asset ids referenced anywhere in the document. */
+export function referencedAssetIds(doc: VDocument): Set<string> {
+  const ids = new Set<string>();
+  const fill = (f: unknown) => {
+    const x = f as { type?: string; assetId?: string; posterAssetId?: string } | undefined;
+    if (x?.assetId) ids.add(x.assetId);
+    if (x?.posterAssetId) ids.add(x.posterAssetId);
+  };
+  for (const scene of doc.scenes) {
+    fill(scene.background);
+    for (const { layer } of walkLayers(scene.layers)) {
+      if (layer.type === "image" || layer.type === "video") ids.add(layer.assetId);
+      if (layer.type === "video" && layer.posterAssetId) ids.add(layer.posterAssetId);
+      if (layer.type === "gallery") layer.assetIds.forEach((a) => ids.add(a));
+      if (layer.type === "text") fill(layer.background);
+      if (layer.type === "shape") fill(layer.fill);
+      if ((layer.type === "product-card" || layer.type === "hotspot") && layer.product?.snapshot?.imageAssetId) ids.add(layer.product.snapshot.imageAssetId);
+    }
+  }
+  for (const t of doc.audio?.tracks ?? []) ids.add(t.assetId);
+  if (doc.brand?.logoAssetId) ids.add(doc.brand.logoAssetId);
+  return ids;
+}
+
+let counter = 0;
+/** Short, URL-safe unique id (not crypto). */
+export function newId(prefix = "l"): string {
+  counter = (counter + 1) % 1679616;
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `${prefix}_${Date.now().toString(36).slice(-5)}${counter.toString(36)}${rand}`.slice(0, 40);
+}
