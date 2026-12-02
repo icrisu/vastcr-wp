@@ -4,6 +4,7 @@ import { App } from "./App";
 import { boot } from "./bootstrap";
 import { fontFaceCss } from "../shared/fonts";
 import "../shared/stage.css";
+import "../shared/flow.css";
 import "./studio.css";
 
 function injectFonts() {

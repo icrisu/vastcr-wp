@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Copy, ExternalLink, FolderOpen, MoreHorizontal, Plus, Search, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, ExternalLink, FolderOpen, MoreHorizontal, Plus, Search, Sparkles, Trash2, PanelsTopLeft } from "lucide-react";
 import type { VDocument } from "@vastcr/engine/core";
 import { api, type ProjectSummary } from "../api";
 import { boot } from "../bootstrap";
@@ -7,7 +7,8 @@ import { navigate } from "../App";
 import { useEditor } from "../store";
 import { PROJECT_TYPES, typeMeta } from "../projectTypes";
 import { StageView } from "../editor/StageView";
-import { CreateProjectDialog } from "./CreateProjectDialog";
+import { NewWizard } from "./NewWizard";
+import { flowCss, renderFlowSection } from "@vastcr/engine/render";
 import { HomeNav } from "./HomeNav";
 
 export function Home({ route }: { route: string }) {
@@ -94,7 +95,7 @@ export function Home({ route }: { route: string }) {
         </div>
       </main>
       {creating && (
-        <CreateProjectDialog
+        <NewWizard
           onClose={() => {
             setCreating(false);
             if (route === "/new") navigate("/");
@@ -144,17 +145,44 @@ function ProjectCard({ project, onChanged }: { project: ProjectSummary; onChange
             <button className="st-btn st-btn--ghost" style={{ width: "100%", justifyContent: "flex-start" }} onClick={() => navigate(`/project/${project.id}`)}>
               <FolderOpen /> Open
             </button>
-            <button
-              className="st-btn st-btn--ghost"
-              style={{ width: "100%", justifyContent: "flex-start" }}
-              onClick={async () => {
-                await navigator.clipboard.writeText(project.shortcode);
-                notify("success", "Shortcode copied");
-                setMenu(false);
-              }}
-            >
-              <Copy /> Copy shortcode
-            </button>
+            {project.isPage ? (
+              project.status === "published" &&
+              project.url && (
+                <a className="st-btn st-btn--ghost" style={{ width: "100%", justifyContent: "flex-start" }} href={project.url} target="_blank" rel="noreferrer">
+                  <ExternalLink /> View page
+                </a>
+              )
+            ) : (
+              <button
+                className="st-btn st-btn--ghost"
+                style={{ width: "100%", justifyContent: "flex-start" }}
+                onClick={async () => {
+                  await navigator.clipboard.writeText(project.shortcode);
+                  notify("success", "Shortcode copied");
+                  setMenu(false);
+                }}
+              >
+                <Copy /> Copy shortcode
+              </button>
+            )}
+            {!project.isPage && ["landing", "campaign"].includes(project.type) && (
+              <button
+                className="st-btn st-btn--ghost"
+                style={{ width: "100%", justifyContent: "flex-start" }}
+                title="Creates a page with its own URL from this project (the original stays)"
+                onClick={async () => {
+                  try {
+                    const page = await api.convertToPage(project.id);
+                    notify("success", "Page created — its motion sections stay editable.");
+                    navigate(`/project/${page.id}`);
+                  } catch (e) {
+                    notify("error", (e as Error).message);
+                  }
+                }}
+              >
+                <PanelsTopLeft /> Convert to page
+              </button>
+            )}
             <button
               className="st-btn st-btn--ghost st-btn--danger"
               style={{ width: "100%", justifyContent: "flex-start" }}
@@ -180,6 +208,7 @@ function ProjectCard({ project, onChanged }: { project: ProjectSummary; onChange
 
 function Thumb({ doc }: { doc: VDocument | null }) {
   if (!doc || !doc.scenes[0]) return null;
+  if (doc.scenes[0].layout === "flow") return <FlowThumb doc={doc} />;
   const ab = doc.artboards[0];
   // Fit the artboard into the 16:10 thumbnail.
   const ratio = ab.width / ab.height;
@@ -187,6 +216,19 @@ function Thumb({ doc }: { doc: VDocument | null }) {
   return (
     <div style={{ ...style, maxHeight: "100%", overflow: "hidden" }}>
       <StageView doc={doc} scene={doc.scenes[0]} artboard={ab} time={null} />
+    </div>
+  );
+}
+
+function FlowThumb({ doc }: { doc: VDocument }) {
+  const scope = `vx-th${doc.id.replace(/[^a-z0-9]/gi, "")}`;
+  const { css, html } = useMemo(() => ({ css: flowCss(doc, scope), html: renderFlowSection(doc.scenes[0], { doc, scope }) }), [doc, scope]);
+  return (
+    <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: doc.tokens?.color?.background ?? "#fff" }}>
+      <div className={`vx-root vx-page ${scope}`} style={{ width: 1280, transform: "scale(0.25)", transformOrigin: "0 0", pointerEvents: "none" }}>
+        <style>{css}</style>
+        <div dangerouslySetInnerHTML={{ __html: html }} />
+      </div>
     </div>
   );
 }

@@ -112,6 +112,12 @@ function initRoot(root: HTMLElement) {
   if (payload.audio.length) {
     void import("./audio").then((m) => m.mountSound(root, payload));
   }
+  if (root.querySelector(".vx-flow")) {
+    void import("./flow").then((m) => m.startFlow(root, payload, staticMotion));
+  }
+  if (root.dataset.vxExp) {
+    void import("./ab").then((m) => m.trackExperiment(root));
+  }
 }
 
 function startScroll(stages: HTMLElement[], payload: Payload, motions: Map<HTMLElement, SceneMotion>) {

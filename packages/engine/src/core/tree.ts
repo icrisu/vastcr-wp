@@ -1,4 +1,5 @@
 import type { VDocument, VLayer, VScene } from "../schema/document";
+import { walkNodes } from "./flow";
 
 /** Depth-first walk over every layer of a scene (groups included). */
 export function* walkLayers(layers: VLayer[], parent: VLayer | null = null): Generator<{ layer: VLayer; parent: VLayer | null; siblings: VLayer[]; index: number }> {
@@ -41,6 +42,20 @@ export function referencedAssetIds(doc: VDocument): Set<string> {
       if (layer.type === "text") fill(layer.background);
       if (layer.type === "shape") fill(layer.fill);
       if ((layer.type === "product-card" || layer.type === "hotspot") && layer.product?.snapshot?.imageAssetId) ids.add(layer.product.snapshot.imageAssetId);
+    }
+    if (scene.flow) {
+      fill(scene.flow.style?.background);
+      for (const o of Object.values(scene.flow.overrides ?? {})) fill(o.background);
+      for (const { node } of walkNodes(scene.flow.children)) {
+        fill(node.style?.background);
+        for (const o of Object.values(node.overrides ?? {})) fill(o.background);
+        if ((node.type === "image" || node.type === "video") && node.assetId) ids.add(node.assetId);
+        if (node.type === "video" && node.posterAssetId) ids.add(node.posterAssetId);
+        if (node.type === "gallery") node.assetIds.forEach((a) => ids.add(a));
+        if (node.type === "testimonial" && node.avatarAssetId) ids.add(node.avatarAssetId);
+        if ((node.type === "product-card" || node.type === "add-to-cart") && node.product.snapshot?.imageAssetId) ids.add(node.product.snapshot.imageAssetId);
+        if (node.type === "pricing") for (const t of node.tiers) if (t.product?.snapshot?.imageAssetId) ids.add(t.product.snapshot.imageAssetId);
+      }
     }
   }
   for (const t of doc.audio?.tracks ?? []) ids.add(t.assetId);

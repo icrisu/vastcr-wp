@@ -1,8 +1,8 @@
-import { LayoutGrid, Settings2, LayoutTemplate } from "lucide-react";
+import { LayoutGrid, Settings2, LayoutTemplate, Paintbrush } from "lucide-react";
 import { boot } from "../bootstrap";
 import { BackToWp } from "./Home";
 
-export function HomeNav({ active }: { active: "projects" | "templates" | "settings" }) {
+export function HomeNav({ active }: { active: "projects" | "templates" | "settings" | "theme" }) {
   const b = boot();
   return (
     <nav className="st-home__nav" aria-label="VASTCR">
@@ -15,6 +15,11 @@ export function HomeNav({ active }: { active: "projects" | "templates" | "settin
       <a className="st-navlink" href="#/templates" aria-current={active === "templates" ? "page" : undefined}>
         <LayoutTemplate /> Templates
       </a>
+      {b.user.canManage && (
+        <a className="st-navlink" href="#/theme" aria-current={active === "theme" ? "page" : undefined}>
+          <Paintbrush /> Theme
+        </a>
+      )}
       {b.user.canManage && (
         <a className="st-navlink" href="#/settings" aria-current={active === "settings" ? "page" : undefined}>
           <Settings2 /> Settings

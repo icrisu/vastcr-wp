@@ -1,4 +1,4 @@
-import type { VDocument } from "@vastcr/engine/core";
+import type { VBrand, VDocument } from "@vastcr/engine/core";
 import { boot } from "./bootstrap";
 
 export class ApiError extends Error {
@@ -41,6 +41,9 @@ export type ProjectSummary = {
   shortcode: string;
   scenes: number;
   preview?: VDocument | null;
+  isPage?: boolean;
+  url?: string | null;
+  slug?: string | null;
 };
 export type ProjectFull = ProjectSummary & { doc: VDocument; publishedAt: string | null; canPublish: boolean };
 
@@ -58,6 +61,30 @@ export type Product = {
   shortDescription: string;
 };
 
+export type PageSettings = {
+  layout: "canvas" | "theme";
+  productId: number;
+  seo: { title: string; description: string; image: string; noindex: boolean };
+  slug: string;
+  url: string;
+  frontPage: boolean;
+  base: string;
+};
+export type ExperimentGoal = { id: string; type: "click" | "form" | "scroll" | "add_to_cart" | "purchase"; label: string; nodeId?: string; depth?: number };
+export type Experiment = {
+  id: string;
+  name: string;
+  status: "draft" | "running" | "paused" | "completed";
+  variants: { id: string; name: string; docId: number; weight: number }[];
+  goals: ExperimentGoal[];
+  primaryGoal: string;
+  createdAt: string;
+  startedAt: string | null;
+  endedAt: string | null;
+  winner: string | null;
+};
+export type ExperimentStats = { totals: Record<string, Record<string, number>>; daily: { variant: string; day: string; metric: string; count: number }[] };
+
 export const api = {
   request: <T,>(method: string, path: string, body?: unknown) => request<T>(method, path, body),
   listProjects: (q: { search?: string; type?: string } = {}) =>
@@ -72,6 +99,20 @@ export const api = {
   revision: (id: number, rev: number) => request<{ doc: VDocument }>("GET", `projects/${id}/revisions/${rev}`),
   products: (q: { search?: string; category?: string; limit?: number }) =>
     request<{ available: boolean; items: Product[] }>("GET", `products?${new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]))}`),
+  pageSettings: (id: number) => request<PageSettings>("GET", `pages/${id}/settings`),
+  savePageSettings: (id: number, patch: Partial<PageSettings>) => request<PageSettings>("PUT", `pages/${id}/settings`, patch),
+  convertToPage: (id: number) => request<ProjectFull>("POST", `projects/${id}/convert-to-page`),
+  previewLink: (id: number) => request<{ url: string; expires: string }>("POST", `projects/${id}/preview-link`),
+  submissions: (id: number) => request<{ id: number; date: string; form: string; fields: Record<string, string> }[]>("GET", `pages/${id}/submissions`),
+  experiment: (id: number) => request<{ experiment: Experiment | null; stats: ExperimentStats | null }>("GET", `pages/${id}/experiment`),
+  createExperiment: (id: number, body: { name?: string; goals?: Partial<ExperimentGoal>[] }) => request<Experiment>("POST", `pages/${id}/experiment`, body),
+  updateExperiment: (id: number, body: Record<string, unknown>) => request<Experiment>("PATCH", `pages/${id}/experiment`, body),
+  addVariant: (id: number, from = "a") => request<Experiment>("POST", `pages/${id}/experiment/variants`, { from }),
+  experimentAction: (id: number, action: "start" | "pause") => request<Experiment>("POST", `pages/${id}/experiment/${action}`),
+  declareWinner: (id: number, variant: string) => request<Experiment>("POST", `pages/${id}/experiment/winner`, { variant }),
+  deleteExperiment: (id: number) => request<{ deleted: boolean }>("DELETE", `pages/${id}/experiment`),
+  brand: () => request<{ brand: VBrand | null; suggested: unknown }>("GET", "brand"),
+  saveBrand: (brand: VBrand) => request<VBrand>("PUT", "brand", { brand }),
   connection: () => request<Record<string, unknown>>("GET", "connection"),
   startConnection: () => request<{ authorizeUrl: string }>("POST", "connection/start"),
   disconnect: () => request<{ disconnected: boolean }>("POST", "connection/disconnect"),

@@ -7,6 +7,7 @@
 
 namespace Vastcr\Controllers\Rest;
 
+use Vastcr\Services\BrandVault;
 use Vastcr\Services\WooCatalog;
 use WP_REST_Request;
 use WP_REST_Server;
@@ -57,6 +58,28 @@ class StudioController extends BaseRestController {
 						'type'              => 'integer',
 						'sanitize_callback' => 'absint',
 					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NS,
+			'/brand',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'permission_callback' => $can_edit,
+					'callback'            => static fn() => self::ok(
+						array(
+							'brand'     => BrandVault::get(),
+							'suggested' => BrandVault::analyze(),
+						)
+					),
+				),
+				array(
+					'methods'             => WP_REST_Server::EDITABLE,
+					'permission_callback' => static fn() => current_user_can( 'manage_options' ) ? true : self::forbidden( 'manage_options' ),
+					'callback'            => static fn( WP_REST_Request $r ) => self::ok( BrandVault::set( (array) ( $r->get_json_params()['brand'] ?? array() ) ) ),
 				),
 			)
 		);

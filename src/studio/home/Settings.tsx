@@ -12,6 +12,7 @@ export function Settings({ route }: { route: string }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const [deleteOnUninstall, setDeleteOnUninstall] = useState<boolean | null>(null);
+  const [general, setGeneral] = useState<{ pageBase: string; formWebhook: string } | null>(null);
   const completing = useRef(false);
 
   useEffect(() => {
@@ -36,7 +37,13 @@ export function Settings({ route }: { route: string }) {
     }
     if (q.get("vastcr_cancelled")) notify("info", "Connection cancelled");
     api.connection().then((s) => setStatus(s as Status)).catch((e) => notify("error", e.message));
-    api.request<{ deleteOnUninstall: boolean }>("GET", "settings").then((r) => setDeleteOnUninstall(r.deleteOnUninstall)).catch(() => {});
+    api
+      .request<{ deleteOnUninstall: boolean; pageBase: string; formWebhook: string }>("GET", "settings")
+      .then((r) => {
+        setDeleteOnUninstall(r.deleteOnUninstall);
+        setGeneral({ pageBase: r.pageBase, formWebhook: r.formWebhook });
+      })
+      .catch(() => {});
   }, [route, notify]);
 
   const connect = async () => {
@@ -128,6 +135,38 @@ export function Settings({ route }: { route: string }) {
                 <p className="st-hint" style={{ marginTop: 10 }}>
                   You’ll sign in to VASTCR to approve. Connecting sends this site’s URL and basic technical details to VASTCR Cloud.
                 </p>
+              </>
+            )}
+          </section>
+
+          <h2 className="st-section-title">Pages</h2>
+          <section className="st-panel-card">
+            {general && (
+              <>
+                <label className="st-label">Page address prefix</label>
+                <div className="st-urlfield" style={{ maxWidth: 480, marginBottom: 6 }}>
+                  <span>{boot().siteUrl.replace(/\/$/, "")}/</span>
+                  <input className="st-input" value={general.pageBase} onChange={(e) => setGeneral({ ...general, pageBase: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} />
+                  <span>/my-page</span>
+                </div>
+                <p className="st-hint" style={{ marginBottom: 14 }}>Changing it moves every page's address (old links stop working).</p>
+                <label className="st-label">Form webhook (optional)</label>
+                <input className="st-input" style={{ maxWidth: 480, marginBottom: 6 }} placeholder="https://hooks.zapier.com/…" value={general.formWebhook} onChange={(e) => setGeneral({ ...general, formWebhook: e.target.value })} />
+                <p className="st-hint" style={{ marginBottom: 14 }}>Every page form submission is also sent here as JSON (Zapier, Make, your CRM).</p>
+                <button
+                  className="st-btn"
+                  onClick={async () => {
+                    try {
+                      const r = await api.request<{ pageBase: string; formWebhook: string }>("POST", "settings", general);
+                      setGeneral({ pageBase: r.pageBase, formWebhook: r.formWebhook });
+                      notify("success", "Saved");
+                    } catch (err) {
+                      notify("error", (err as Error).message);
+                    }
+                  }}
+                >
+                  Save
+                </button>
               </>
             )}
           </section>

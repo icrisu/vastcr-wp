@@ -37,7 +37,7 @@ class ActionShortcode implements IHook {
 	public static function render( $atts ): string {
 		$atts = shortcode_atts( array( 'id' => 0 ), (array) $atts, 'vastcr' );
 		$id   = absint( $atts['id'] );
-		if ( ! $id || Project::POST_TYPE !== get_post_type( $id ) ) {
+		if ( ! $id || ! Project::is_document_post( $id ) ) { // Projects, and pages used as synced sections (theme header/footer).
 			return '';
 		}
 		$preview = isset( $_GET['vastcr_preview'] ) && current_user_can( 'edit_post', $id ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only preview flag, capability checked.

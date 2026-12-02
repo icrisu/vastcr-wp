@@ -8,6 +8,7 @@
 namespace Vastcr\Repositories;
 
 use Vastcr\Database\Schema;
+use Vastcr\Models\Page;
 use Vastcr\Models\Project;
 use Vastcr\Utils\Json;
 use WP_Error;
@@ -35,7 +36,7 @@ class DocumentRepository {
 	public static function create( array $doc, string $source = 'studio' ) {
 		$post_id = wp_insert_post(
 			array(
-				'post_type'   => Project::POST_TYPE,
+				'post_type'   => 'page' === ( $doc['type'] ?? '' ) ? Page::POST_TYPE : Project::POST_TYPE,
 				'post_status' => 'draft',
 				'post_title'  => sanitize_text_field( (string) ( $doc['meta']['title'] ?? __( 'Untitled project', 'vastcr' ) ) ),
 				'post_author' => get_current_user_id(),
@@ -46,6 +47,18 @@ class DocumentRepository {
 			return $post_id;
 		}
 		update_post_meta( $post_id, '_vastcr_type', sanitize_key( (string) ( $doc['type'] ?? 'landing' ) ) );
+		self::insert_row( $post_id, $doc, $source );
+		return $post_id;
+	}
+
+	/**
+	 * Inserts the first document row of a post (project, page or experiment variant).
+	 *
+	 * @param int                 $post_id Post (or variant) id.
+	 * @param array<string,mixed> $doc     Validated document.
+	 * @param string              $source  Source.
+	 */
+	public static function insert_row( int $post_id, array $doc, string $source = 'studio' ): void {
 		global $wpdb;
 		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- custom table.
 			Schema::table( 'documents' ),
@@ -60,7 +73,6 @@ class DocumentRepository {
 			array( '%d', '%d', '%s', '%s', '%d', '%s' )
 		);
 		self::add_revision( $post_id, 1, $doc, $source );
-		return $post_id;
 	}
 
 	/**

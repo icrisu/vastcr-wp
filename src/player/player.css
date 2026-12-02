@@ -1,10 +1,11 @@
 @import "../shared/stage.css";
+@import "../shared/flow.css";
 
 /* Without JavaScript (or before the player starts) entrance-animated layers are hidden
    briefly and then revealed by CSS alone, so content never stays invisible. */
-.vx-root:not(.vx-ready) .vx-has-in { animation: vx-fallback-reveal 0.6s ease 1.2s both; }
+.vx-root:not(.vx-ready) .vx-has-in, .vx-root:not(.vx-ready) .vx-f-in { animation: vx-fallback-reveal 0.6s ease 1.2s both; }
 @keyframes vx-fallback-reveal { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .vx-root:not(.vx-ready) .vx-has-in { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .vx-root:not(.vx-ready) .vx-has-in, .vx-root:not(.vx-ready) .vx-f-in { animation: none; } }
 
 /* Slider / video presentations: slides stack in one grid cell. */
 .vx-slides { display: grid; position: relative; }

@@ -23,7 +23,7 @@ $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LI
 if ( is_array( $vastcr_settings ) && ! empty( $vastcr_settings['delete_on_uninstall'] ) ) {
 	$vastcr_ids = get_posts(
 		array(
-			'post_type'      => 'vastcr_project',
+			'post_type'      => array( 'vastcr_project', 'vastcr_page', 'vastcr_submission' ),
 			'post_status'    => 'any',
 			'posts_per_page' => -1,
 			'fields'         => 'ids',
@@ -32,7 +32,7 @@ if ( is_array( $vastcr_settings ) && ! empty( $vastcr_settings['delete_on_uninst
 	foreach ( $vastcr_ids as $vastcr_id ) {
 		wp_delete_post( $vastcr_id, true );
 	}
-	foreach ( array( 'vastcr_documents', 'vastcr_revisions', 'vastcr_receipts' /* legacy */, 'vastcr_templates' ) as $vastcr_table ) {
+	foreach ( array( 'vastcr_documents', 'vastcr_revisions', 'vastcr_receipts' /* legacy */, 'vastcr_templates', 'vastcr_stats' ) as $vastcr_table ) {
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . esc_sql( $wpdb->prefix . $vastcr_table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- table name built from the prefix, no user input.
 	}
 	delete_option( 'vastcr_settings' );

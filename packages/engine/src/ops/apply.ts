@@ -1,5 +1,6 @@
-import type { VDocument, VLayer, VScene } from "../schema/document";
+import type { VDocument, VFlowBox, VFlowNode, VLayer, VNodeStyle, VScene } from "../schema/document";
 import { findLayer, newId, walkLayers } from "../core/tree";
+import { findNode, isBox, walkNodes, type NodeHit } from "../core/flow";
 import type { VOperation } from "./operations";
 
 export class OpError extends Error {
@@ -40,10 +41,82 @@ function layerHit(doc: VDocument, layerId: string, i: number) {
   return hit;
 }
 
-function assertUniqueLayerIds(doc: VDocument, layer: VLayer, i: number) {
+/** Ids of every layer and flow node (they share one id space). */
+function existingIds(doc: VDocument): Set<string> {
   const existing = new Set<string>();
-  for (const s of doc.scenes) for (const { layer: l } of walkLayers(s.layers)) existing.add(l.id);
+  for (const s of doc.scenes) {
+    for (const { layer: l } of walkLayers(s.layers)) existing.add(l.id);
+    if (s.flow) for (const { node } of walkNodes(s.flow.children)) existing.add(node.id);
+  }
+  return existing;
+}
+
+function assertUniqueLayerIds(doc: VDocument, layer: VLayer, i: number) {
+  const existing = existingIds(doc);
   for (const { layer: l } of walkLayers([layer])) if (existing.has(l.id)) throw new OpError(i, `layer id "${l.id}" already exists`);
+}
+
+function assertUniqueNodeIds(doc: VDocument, nodes: VFlowNode[], i: number) {
+  const existing = existingIds(doc);
+  for (const { node } of walkNodes(nodes)) {
+    if (existing.has(node.id)) throw new OpError(i, `node id "${node.id}" already exists`);
+    existing.add(node.id);
+  }
+}
+
+function nodeHit(doc: VDocument, nodeId: string, i: number): NodeHit {
+  const hit = findNode(doc, nodeId);
+  if (!hit) throw new OpError(i, `node "${nodeId}" not found`);
+  return hit;
+}
+
+function flowSceneById(doc: VDocument, sceneId: string, i: number): VScene & { flow: NonNullable<VScene["flow"]> } {
+  const scene = sceneById(doc, sceneId, i);
+  if (scene.layout !== "flow" || !scene.flow) throw new OpError(i, `scene "${sceneId}" is not a flow section`);
+  return scene as VScene & { flow: NonNullable<VScene["flow"]> };
+}
+
+/** The children array a node can be inserted into: the section root or a box. */
+function childList(doc: VDocument, scene: VScene & { flow: NonNullable<VScene["flow"]> }, parentId: string | null | undefined, i: number): VFlowNode[] {
+  if (!parentId) return scene.flow.children;
+  const hit = nodeHit(doc, parentId, i);
+  if (hit.scene.id !== scene.id) throw new OpError(i, `parent "${parentId}" is not in scene "${scene.id}"`);
+  if (!isBox(hit.node)) throw new OpError(i, `parent "${parentId}" is not a container, stack or grid`);
+  return hit.node.children;
+}
+
+const MAX_FLOW_DEPTH = 8;
+function depthOf(node: VFlowNode): number {
+  let max = 1;
+  if (isBox(node)) for (const { depth } of walkNodes(node.children, null, 2)) max = Math.max(max, depth);
+  return max;
+}
+function assertDepth(parentDepth: number, node: VFlowNode, i: number) {
+  if (parentDepth + depthOf(node) > MAX_FLOW_DEPTH) throw new OpError(i, `flow nesting is limited to ${MAX_FLOW_DEPTH} levels`);
+}
+
+function reIdNode(node: VFlowNode): VFlowNode {
+  const copy = clone(node);
+  (copy as { id: string }).id = newId("n");
+  if (isBox(copy)) for (const { node: n } of walkNodes(copy.children)) (n as { id: string }).id = newId("n");
+  return copy;
+}
+
+/** Splits a style patch between the base style and a responsive artboard's overrides. */
+function stylePatchFor<T extends { style?: VNodeStyle; overrides?: Record<string, VNodeStyle> }>(doc: VDocument, target: T, style: Record<string, unknown>, artboardId: string | undefined, i: number): T {
+  if (artboardId && artboardId !== doc.artboards[0].id) {
+    if (!doc.artboards.some((a) => a.id === artboardId)) throw new OpError(i, `artboard "${artboardId}" not found`);
+    const merged = deepMerge(target, { overrides: { [artboardId]: style } });
+    // Drop empty override objects so "reset" leaves no residue.
+    if (merged.overrides && Object.keys(merged.overrides[artboardId] ?? {}).length === 0) {
+      delete merged.overrides[artboardId];
+      if (Object.keys(merged.overrides).length === 0) delete merged.overrides;
+    }
+    return merged;
+  }
+  const merged = deepMerge(target, { style });
+  if (merged.style && Object.keys(merged.style).length === 0) delete merged.style;
+  return merged;
 }
 
 function reId(layer: VLayer): VLayer {
@@ -158,6 +231,7 @@ export function applyOperations(input: VDocument, ops: VOperation[]): { doc: VDo
       case "addScene": {
         if (doc.scenes.some((s) => s.id === op.scene.id)) throw new OpError(i, `scene id "${op.scene.id}" already exists`);
         for (const l of op.scene.layers) assertUniqueLayerIds(doc, l, i);
+        if (op.scene.flow) assertUniqueNodeIds(doc, op.scene.flow.children, i);
         const idx = op.index === undefined ? doc.scenes.length : Math.min(op.index, doc.scenes.length);
         doc.scenes.splice(idx, 0, clone(op.scene));
         inverse.push({ op: "deleteScene", sceneId: op.scene.id });
@@ -167,13 +241,20 @@ export function applyOperations(input: VDocument, ops: VOperation[]): { doc: VDo
         const idx = doc.scenes.findIndex((s) => s.id === op.sceneId);
         if (idx < 0) throw new OpError(i, `scene "${op.sceneId}" not found`);
         if ("id" in op.patch || "layers" in op.patch) throw new OpError(i, "use layer operations to change layers");
+        if (isPlainObject(op.patch.flow) && "children" in op.patch.flow) throw new OpError(i, "use node operations to change flow content");
         inverse.push({ op: "replaceScene", sceneId: op.sceneId, scene: clone(doc.scenes[idx]) });
-        doc.scenes[idx] = deepMerge(doc.scenes[idx], op.patch);
+        const next = deepMerge(doc.scenes[idx], op.patch);
+        if (next.layout === "flow") {
+          if (next.layers.length) throw new OpError(i, "remove the scene's layers before switching it to flow layout");
+          next.flow = { tag: "section", ...(next.flow ?? {}), children: next.flow?.children ?? [] };
+        }
+        doc.scenes[idx] = next;
         break;
       }
       case "replaceScene": {
         const idx = doc.scenes.findIndex((s) => s.id === op.sceneId);
         if (idx < 0) throw new OpError(i, `scene "${op.sceneId}" not found`);
+        if (op.scene.id !== op.sceneId) throw new OpError(i, "replacement must keep the scene id");
         inverse.push({ op: "replaceScene", sceneId: op.sceneId, scene: clone(doc.scenes[idx]) });
         doc.scenes[idx] = clone(op.scene);
         break;
@@ -193,6 +274,7 @@ export function applyOperations(input: VDocument, ops: VOperation[]): { doc: VDo
         copy.id = op.newId ?? newId("s");
         copy.name = `${copy.name} copy`;
         copy.layers = copy.layers.map(reId);
+        if (copy.flow) copy.flow.children = copy.flow.children.map(reIdNode);
         doc.scenes.splice(idx + 1, 0, copy);
         inverse.push({ op: "deleteScene", sceneId: copy.id });
         break;
@@ -298,6 +380,131 @@ export function applyOperations(input: VDocument, ops: VOperation[]): { doc: VDo
       case "updateMeta": {
         inverse.push({ op: "updateMeta", patch: { title: doc.meta.title, description: doc.meta.description } });
         doc.meta = { ...doc.meta, ...clone(op.patch) };
+        break;
+      }
+      case "insertNode": {
+        const scene = flowSceneById(doc, op.sceneId, i);
+        assertUniqueNodeIds(doc, [op.node], i);
+        const list = childList(doc, scene, op.parentId, i);
+        assertDepth(op.parentId ? nodeHit(doc, op.parentId, i).depth : 0, op.node, i);
+        if (list.length >= 100) throw new OpError(i, "a box holds at most 100 nodes");
+        const idx = op.index === undefined ? list.length : Math.min(op.index, list.length);
+        list.splice(idx, 0, clone(op.node));
+        inverse.push({ op: "removeNode", nodeId: op.node.id });
+        break;
+      }
+      case "updateNode": {
+        const hit = nodeHit(doc, op.nodeId, i);
+        if ("id" in op.patch || "type" in op.patch) throw new OpError(i, "id and type cannot be changed");
+        if ("children" in op.patch) throw new OpError(i, "use node operations to change children");
+        if ("overrides" in op.patch) throw new OpError(i, "use updateNodeStyle with an artboardId to change overrides");
+        const before = clone(hit.node);
+        const { style, ...rest } = op.patch;
+        let next = deepMerge(hit.node, rest);
+        if (isPlainObject(style)) next = stylePatchFor(doc, next, style, op.artboardId, i);
+        else if (style === null) {
+          if (op.artboardId && op.artboardId !== doc.artboards[0].id) {
+            if (next.overrides) delete next.overrides[op.artboardId];
+            if (next.overrides && !Object.keys(next.overrides).length) delete next.overrides;
+          } else delete next.style;
+        }
+        hit.siblings[hit.index] = next;
+        inverse.push({ op: "replaceNode", nodeId: op.nodeId, node: before });
+        break;
+      }
+      case "replaceNode": {
+        const hit = nodeHit(doc, op.nodeId, i);
+        if (op.node.id !== op.nodeId) throw new OpError(i, "replacement must keep the node id");
+        // Descendant ids must stay unique (ignoring the subtree being replaced).
+        const others = existingIds(doc);
+        for (const { node } of walkNodes([hit.node])) others.delete(node.id);
+        for (const { node } of walkNodes([op.node])) {
+          if (others.has(node.id)) throw new OpError(i, `node id "${node.id}" already exists`);
+          others.add(node.id);
+        }
+        inverse.push({ op: "replaceNode", nodeId: op.nodeId, node: clone(hit.node) });
+        hit.siblings[hit.index] = clone(op.node);
+        break;
+      }
+      case "removeNode": {
+        const hit = nodeHit(doc, op.nodeId, i);
+        const [removed] = hit.siblings.splice(hit.index, 1);
+        inverse.push({ op: "insertNode", sceneId: hit.scene.id, node: removed, index: hit.index, ...(hit.parent ? { parentId: hit.parent.id } : {}) });
+        break;
+      }
+      case "moveNode": {
+        const hit = nodeHit(doc, op.nodeId, i);
+        const scene = flowSceneById(doc, op.sceneId ?? hit.scene.id, i);
+        const parentId = op.parentId === undefined ? (hit.parent?.id ?? null) : op.parentId;
+        if (parentId && (parentId === op.nodeId || (isBox(hit.node) && [...walkNodes(hit.node.children)].some((h) => h.node.id === parentId)))) {
+          throw new OpError(i, "a node cannot move inside itself");
+        }
+        const target = childList(doc, scene, parentId, i);
+        assertDepth(parentId ? nodeHit(doc, parentId, i).depth : 0, hit.node, i);
+        const [node] = hit.siblings.splice(hit.index, 1);
+        const idx = op.index === undefined ? target.length : Math.min(op.index, target.length);
+        target.splice(idx, 0, node);
+        inverse.push({ op: "moveNode", nodeId: op.nodeId, sceneId: hit.scene.id, parentId: hit.parent?.id ?? null, index: hit.index });
+        break;
+      }
+      case "duplicateNode": {
+        const hit = nodeHit(doc, op.nodeId, i);
+        const copy = reIdNode(hit.node);
+        if (op.newId) (copy as { id: string }).id = op.newId;
+        if (copy.name) copy.name = `${copy.name} copy`;
+        assertUniqueNodeIds(doc, [copy], i);
+        hit.siblings.splice(hit.index + 1, 0, copy);
+        inverse.push({ op: "removeNode", nodeId: copy.id });
+        break;
+      }
+      case "wrapNodes": {
+        if (!isBox(op.wrapper)) throw new OpError(i, "the wrapper must be a container, stack or grid");
+        if (op.wrapper.children.length) throw new OpError(i, "the wrapper must be empty");
+        const hits = op.nodeIds.map((nid) => nodeHit(doc, nid, i));
+        const first = hits[0];
+        const sameParent = hits.every((h) => h.siblings === first.siblings);
+        const indexes = hits.map((h) => h.index).sort((a, b) => a - b);
+        const contiguous = indexes.every((v, k) => k === 0 || v === indexes[k - 1] + 1);
+        if (!sameParent || !contiguous || new Set(op.nodeIds).size !== op.nodeIds.length) throw new OpError(i, "only adjacent siblings can be wrapped");
+        assertUniqueNodeIds(doc, [op.wrapper], i);
+        const maxChildDepth = Math.max(...hits.map((h) => depthOf(h.node)));
+        if (first.depth + maxChildDepth > MAX_FLOW_DEPTH) throw new OpError(i, `flow nesting is limited to ${MAX_FLOW_DEPTH} levels`);
+        const wrapper = clone(op.wrapper) as VFlowBox;
+        wrapper.children = first.siblings.splice(indexes[0], indexes.length);
+        first.siblings.splice(indexes[0], 0, wrapper);
+        inverse.push({ op: "unwrapNode", nodeId: wrapper.id });
+        break;
+      }
+      case "unwrapNode": {
+        const hit = nodeHit(doc, op.nodeId, i);
+        if (!isBox(hit.node)) throw new OpError(i, `node "${op.nodeId}" is not a container, stack or grid`);
+        const box = hit.node;
+        const children = box.children;
+        if (!children.length) throw new OpError(i, "an empty box cannot be unwrapped (remove it instead)");
+        if (hit.siblings.length - 1 + children.length > 100) throw new OpError(i, "a box holds at most 100 nodes");
+        hit.siblings.splice(hit.index, 1, ...children);
+        inverse.push({ op: "wrapNodes", nodeIds: children.map((c) => c.id), wrapper: { ...clone(box), children: [] } });
+        break;
+      }
+      case "updateNodeStyle": {
+        const nh = findNode(doc, op.targetId);
+        if (nh) {
+          inverse.push({ op: "replaceNode", nodeId: op.targetId, node: clone(nh.node) });
+          nh.siblings[nh.index] = stylePatchFor(doc, nh.node, op.style, op.artboardId, i);
+          break;
+        }
+        const idx = doc.scenes.findIndex((s) => s.id === op.targetId);
+        if (idx < 0) throw new OpError(i, `node or section "${op.targetId}" not found`);
+        const scene = doc.scenes[idx];
+        if (scene.layout !== "flow" || !scene.flow) throw new OpError(i, `scene "${op.targetId}" is not a flow section`);
+        inverse.push({ op: "replaceScene", sceneId: scene.id, scene: clone(scene) });
+        scene.flow = stylePatchFor(doc, scene.flow, op.style, op.artboardId, i);
+        break;
+      }
+      case "setTokens": {
+        inverse.push({ op: "setTokens", tokens: doc.tokens ? clone(doc.tokens) : null });
+        if (op.tokens) doc.tokens = clone(op.tokens);
+        else delete doc.tokens;
         break;
       }
       case "setFonts": {

@@ -5,6 +5,7 @@ import { newId } from "../core/tree";
 
 /** Sensible artboards and presentation per project type. */
 export const PROJECT_TYPE_DEFAULTS: Record<VProjectType, { artboards: string[]; presentation: VPresentation; sceneDuration: number }> = {
+  page: { artboards: ["desktop", "tablet", "mobile"], presentation: "scroll", sceneDuration: 4000 },
   slider: { artboards: ["desktop", "tablet", "mobile"], presentation: "slider", sceneDuration: 6000 },
   landing: { artboards: ["desktop", "tablet", "mobile"], presentation: "scroll", sceneDuration: 4000 },
   lookbook: { artboards: ["desktop", "tablet", "mobile"], presentation: "scroll", sceneDuration: 4000 },
@@ -36,7 +37,11 @@ export function createBlankDocument(type: VProjectType, title: string, id = newI
     type,
     meta: { title },
     artboards,
-    scenes: [{ id: newId("s"), name: "Scene 1", duration: d.sceneDuration, background: { type: "solid", color: "#ffffff" }, trigger: "enter", layers: [] }],
+    scenes: [
+      type === "page"
+        ? { id: newId("s"), name: "Section 1", duration: d.sceneDuration, background: { type: "none" }, trigger: "enter", layers: [], layout: "flow", flow: { tag: "section", children: [] } }
+        : { id: newId("s"), name: "Scene 1", duration: d.sceneDuration, background: { type: "solid", color: "#ffffff" }, trigger: "enter", layers: [] },
+    ],
     assets: {},
     audio: { tracks: [] },
     settings: { presentation: d.presentation, autoplay: true, loop: true, controls: true, maxWidth: 0, reducedMotion: "respect" },

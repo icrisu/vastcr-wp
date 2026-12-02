@@ -7,6 +7,7 @@
 
 namespace Vastcr\Services;
 
+use Vastcr\Models\Project;
 use Vastcr\Repositories\DocumentRepository;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -65,13 +66,45 @@ class Renderer {
 	private static ?array $font_categories = null;
 
 	/**
+	 * Flow (page section) renderer.
+	 *
+	 * @var FlowRenderer
+	 */
+	private FlowRenderer $flow;
+
+	/**
+	 * Extra attributes on the root element (experiments).
+	 *
+	 * @var array<string,string>
+	 */
+	private array $root_attrs = array();
+
+	/**
+	 * Project ids being rendered (guards embed recursion).
+	 *
+	 * @var array<int,bool>
+	 */
+	private static array $rendering = array();
+
+	/**
 	 * Renders a published project (or the draft when $preview is true and the user can edit it).
 	 *
 	 * @param int  $project_id Project ID.
 	 * @param bool $preview    Render the current draft.
 	 */
-	public static function render_project( int $project_id, bool $preview = false ): string {
-		$doc = null;
+	public static function render_project( int $project_id, bool $preview = false, ?array $doc_override = null, array $ctx = array() ): string {
+		if ( isset( self::$rendering[ $project_id ] ) || count( self::$rendering ) > 3 ) {
+			return ''; // A project cannot embed itself (directly or through another embed).
+		}
+		$doc = $doc_override;
+		if ( null !== $doc ) {
+			$renderer                       = new self( $doc, 'vx-p' . $project_id, array_merge( array( 'pageId' => $project_id ), $ctx ) );
+			self::$rendering[ $project_id ] = true;
+			Assets::enqueue_frontend( array_keys( $renderer->collect_fonts() ) );
+			$html = $renderer->render();
+			unset( self::$rendering[ $project_id ] );
+			return $html;
+		}
 		if ( $preview && current_user_can( 'edit_post', $project_id ) ) {
 			$row = DocumentRepository::get( $project_id );
 			$doc = $row['doc'] ?? null;
@@ -81,9 +114,12 @@ class Renderer {
 		if ( ! is_array( $doc ) || empty( $doc['scenes'] ) ) {
 			return '';
 		}
-		$renderer = new self( $doc, 'vx-p' . $project_id );
+		$renderer                       = new self( $doc, 'vx-p' . $project_id, array_merge( array( 'pageId' => $project_id ), $ctx ) );
+		self::$rendering[ $project_id ] = true;
 		Assets::enqueue_frontend( array_keys( $renderer->collect_fonts() ) );
-		return $renderer->render();
+		$html = $renderer->render();
+		unset( self::$rendering[ $project_id ] );
+		return $html;
 	}
 
 	/**
@@ -91,11 +127,31 @@ class Renderer {
 	 *
 	 * @param array<string,mixed> $doc   Document.
 	 * @param string              $scope Unique scope class.
+	 * @param array<string,mixed> $ctx   Flow context (pageId, pageProductId, page; see FlowRenderer).
 	 */
-	public function __construct( array $doc, string $scope ) {
-		$this->doc   = $doc;
-		$this->scope = sanitize_html_class( $scope );
-		$this->base  = $doc['artboards'][0];
+	public function __construct( array $doc, string $scope, array $ctx = array() ) {
+		$this->doc        = $doc;
+		$this->scope      = sanitize_html_class( $scope );
+		$this->base       = $doc['artboards'][0];
+		$this->root_attrs = (array) ( $ctx['rootAttrs'] ?? array() );
+		$this->flow       = new FlowRenderer(
+			$doc,
+			array_merge(
+				array(
+					'scope'      => $this->scope,
+					'live'       => true,
+					'formAction' => rest_url( 'vastcr/v1/forms' ),
+					'site'       => array(
+						'name'    => get_bloginfo( 'name' ),
+						'tagline' => get_bloginfo( 'description' ),
+						'url'     => home_url( '/' ),
+						'logo'    => (string) wp_get_attachment_image_url( (int) get_theme_mod( 'custom_logo' ), 'full' ),
+					),
+					'embed'      => static fn( int $id ) => Project::POST_TYPE === get_post_type( $id ) ? self::render_project( $id ) : null,
+				),
+				$ctx
+			)
+		);
 	}
 
 	/**
@@ -121,6 +177,9 @@ class Renderer {
 		foreach ( $this->doc['scenes'] as $scene ) {
 			$walk( $scene['layers'] ?? array() );
 		}
+		foreach ( FlowRenderer::fonts( $this->doc ) as $family ) {
+			$this->fonts[ $family ] = true;
+		}
 		return $this->fonts;
 	}
 
@@ -139,7 +198,12 @@ class Renderer {
 		$style = $max_width > 0 ? ' style="max-width:' . (int) $max_width . 'px"' : '';
 		$label = (string) ( $this->doc['meta']['title'] ?? '' );
 
-		$html        = '<div class="vx-root vx-pres-' . esc_attr( $pres ) . ' ' . esc_attr( $this->scope ) . '"' . $style . ' data-vx-root>';
+		$has_flow = (bool) array_filter( $scenes, static fn( $sc ) => 'flow' === ( $sc['layout'] ?? '' ) );
+		$html     = '<div class="vx-root vx-pres-' . esc_attr( $pres ) . ( $has_flow ? ' vx-page' : '' ) . ' ' . esc_attr( $this->scope ) . '"' . $style . ' data-vx-root';
+		foreach ( $this->root_attrs as $k => $v ) {
+			$html .= ' ' . sanitize_key( $k ) . '="' . ( 'data-vx-beacon' === $k ? esc_url( $v ) : esc_attr( $v ) ) . '"';
+		}
+		$html       .= '>';
 		$html       .= '<style>' . $css . '</style>'; // CSS is generated from validated numbers/colours only.
 		$is_carousel = in_array( $pres, array( 'slider', 'video' ), true );
 		if ( $is_carousel ) {
@@ -239,6 +303,9 @@ class Renderer {
 		$w   = (float) $ab['width'];
 		$css = '';
 		foreach ( $scenes as $scene ) {
+			if ( 'flow' === ( $scene['layout'] ?? '' ) ) {
+				continue;
+			}
 			$css .= "$s .vx-s-{$scene['id']}{height:" . self::cq( self::scene_height( $scene, $ab ), $w ) . '}';
 			$walk = function ( array $layers ) use ( &$walk, &$css, $s, $ab, $w ) {
 				foreach ( $layers as $l ) {
@@ -281,7 +348,7 @@ class Renderer {
 		if ( is_string( $bg ) ) {
 			$css .= '.' . $this->scope . '{background:' . $this->color( $bg ) . '}';
 		}
-		return $css;
+		return $css . $this->flow->css( $scenes );
 	}
 
 	/**
@@ -357,6 +424,9 @@ class Renderer {
 	 * @param bool                $is_carousel Slider/video.
 	 */
 	private function scene( array $scene, int $index, bool $is_carousel ): string {
+		if ( 'flow' === ( $scene['layout'] ?? '' ) ) {
+			return $this->flow->section( $scene );
+		}
 		$label = isset( $scene['label'] ) ? (string) $scene['label'] : (string) $scene['name'];
 		$attrs = 'class="vx-stage vx-s-' . esc_attr( $scene['id'] ) . '" data-scene="' . esc_attr( $scene['id'] ) . '"';
 		if ( $is_carousel ) {
@@ -663,6 +733,9 @@ class Renderer {
 	private function motion_payload( array $scenes ): array {
 		$out_scenes = array();
 		foreach ( $scenes as $scene ) {
+			if ( 'flow' === ( $scene['layout'] ?? '' ) ) {
+				continue;
+			}
 			$layers = array();
 			$walk   = function ( array $ls ) use ( &$walk, &$layers ) {
 				foreach ( $ls as $l ) {
@@ -705,6 +778,7 @@ class Renderer {
 			'base'     => (int) $this->base['width'],
 			'settings' => $settings,
 			'scenes'   => $out_scenes,
+			'flow'     => FlowRenderer::motion_payload( $scenes ),
 			'audio'    => $audio,
 		);
 	}

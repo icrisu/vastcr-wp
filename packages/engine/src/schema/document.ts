@@ -19,7 +19,7 @@ const color = z.string().regex(/^(#[0-9a-fA-F]{3,8}|transparent|currentColor|var
 const shortText = z.string().max(300);
 const url = z.string().max(2000).regex(/^(https?:\/\/|\/|#|mailto:|tel:)/, "http(s), relative, anchor, mailto or tel URL");
 
-export const ProjectType = z.enum(["slider", "landing", "lookbook", "social", "product_ad", "video", "campaign", "interactive"]);
+export const ProjectType = z.enum(["page", "slider", "landing", "lookbook", "social", "product_ad", "video", "campaign", "interactive"]);
 export const Presentation = z.enum(["slider", "scroll", "video", "single"]);
 
 export const Artboard = z.object({
@@ -281,6 +281,292 @@ export const Layer: z.ZodType<LayerT> = z.lazy(() =>
   z.union([TextLayer, ImageLayer, VideoLayer, ShapeLayer, ButtonLayer, HotspotLayer, ProductCardLayer, GalleryLayer, GroupLayer]),
 ) as never;
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Flow layout (pages)
+//
+// A scene with layout "flow" is a page section: a tree of boxes (container, stack,
+// grid) and blocks laid out by the browser (flexbox/grid), instead of absolutely
+// positioned layers. Units are CSS px. Styles are per artboard: `style` is the base
+// (first artboard); `overrides[artboardId]` apply when the container is at most that
+// artboard's maxContainerWidth, cascading from wide to narrow.
+//
+// Design tokens are referenced as CSS custom properties `var(--vx-<group>-<key>)`,
+// e.g. var(--vx-color-primary), var(--vx-space-md), var(--vx-font-heading).
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Not all digits: PHP's json_decode would turn {"0":…,"1":…} into a list.
+const tokenKey = z.string().regex(/^(?![0-9]+$)[a-z0-9][a-z0-9-]{0,30}$/, "token keys use lowercase letters, digits and - (not only digits)");
+const tokenVar = (group: string) => z.string().regex(new RegExp(`^var\\(--vx-${group}-[a-z0-9][a-z0-9-]{0,30}\\)$`), `a ${group} token var(--vx-${group}-…)`);
+/** A length in CSS px, or a spacing token. */
+const Length = z.union([z.number().min(-4000).max(8000), tokenVar("space")]);
+const FontSize = z.union([z.number().min(4).max(400), tokenVar("text")]);
+const Radius = z.union([z.number().min(0).max(2000), tokenVar("radius")]);
+const FontFamily = z.union([tokenVar("font"), z.string().max(120).regex(/^[A-Za-z0-9 ,'"-]+$/, "font family names")]);
+
+export const Tokens = z.object({
+  color: z.record(tokenKey, color).optional(),
+  font: z.record(tokenKey, z.string().max(120).regex(/^[A-Za-z0-9 ,'"-]+$/)).optional(),
+  /** Type scale (px). */
+  text: z.record(tokenKey, z.number().min(4).max(400)).optional(),
+  /** Spacing scale (px). */
+  space: z.record(tokenKey, z.number().min(0).max(1000)).optional(),
+  radius: z.record(tokenKey, z.number().min(0).max(2000)).optional(),
+  shadow: z.record(tokenKey, Shadow).optional(),
+});
+
+export const NodeStyle = z
+  .object({
+    // Box
+    width: z.union([z.number().min(1).max(8000), z.enum(["auto", "fill", "fit"])]),
+    maxWidth: Length,
+    minHeight: z.union([z.number().min(0).max(8000), z.literal("screen")]),
+    aspectRatio: z.number().min(0.1).max(10),
+    paddingTop: Length,
+    paddingRight: Length,
+    paddingBottom: Length,
+    paddingLeft: Length,
+    marginTop: Length,
+    marginBottom: Length,
+    // Layout of children (stack, grid, container, section)
+    direction: z.enum(["row", "column"]),
+    gap: Length,
+    columns: z.number().int().min(1).max(12),
+    align: z.enum(["start", "center", "end", "stretch"]),
+    justify: z.enum(["start", "center", "end", "between", "around"]),
+    wrap: z.boolean(),
+    /** Grid item: columns spanned. */
+    span: z.number().int().min(1).max(12),
+    // Visual
+    background: Fill,
+    color,
+    radius: Radius,
+    border: z.object({ width: z.number().min(0).max(40), color, style: z.enum(["solid", "dashed", "dotted"]).default("solid") }),
+    shadow: z.union([Shadow, tokenVar("shadow")]),
+    opacity: z.number().min(0).max(1),
+    // Text
+    fontFamily: FontFamily,
+    fontSize: FontSize,
+    fontWeight: z.number().int().min(100).max(900),
+    lineHeight: z.number().min(0.5).max(4),
+    letterSpacing: z.number().min(-0.5).max(2),
+    textAlign: z.enum(["left", "center", "right", "justify"]),
+    transform: z.enum(["none", "uppercase", "lowercase", "capitalize"]),
+    italic: z.boolean(),
+    /** Visibility on this artboard (use in overrides to hide on a breakpoint). */
+    hidden: z.boolean(),
+  })
+  .partial();
+
+/** Entrance motion for a flow node, played once when it scrolls into view. */
+export const FlowMotion = z.object({
+  preset: PresetName,
+  duration: z.number().min(100).max(5000).default(700),
+  delay: z.number().min(0).max(5000).default(0),
+  easing: Easing.default("easeOutCubic"),
+  intensity: z.number().min(0).max(5).default(1),
+});
+
+/** Live data binding: the field is resolved on render (Woo product, site, page), falling back to the stored content. */
+export const Binding = z.object({
+  source: z.enum(["product", "site", "page"]),
+  /** Product id; omitted = the page's product (page context). */
+  ref: z.number().int().positive().optional(),
+  field: z.enum(["title", "price", "regularPrice", "salePrice", "image", "gallery", "url", "addToCartUrl", "shortDescription", "description", "sku", "rating", "name", "tagline", "logo", "excerpt"]),
+});
+
+const Paragraphs = z.array(z.object({ runs: z.array(TextRun).min(1).max(200) })).min(1).max(100);
+
+const FlowBase = {
+  id,
+  name: shortText.optional(),
+  style: NodeStyle.optional(),
+  overrides: z.record(id, NodeStyle).optional(),
+  motion: FlowMotion.optional(),
+  link: z.object({ href: url, newTab: z.boolean().optional() }).optional(),
+  a11y: z.object({ label: z.string().max(300).optional(), decorative: z.boolean().optional() }).optional(),
+  /** HTML id for in-page links (#anchor). */
+  anchor: z.string().regex(/^[a-z][a-z0-9-]{0,60}$/).optional(),
+};
+
+export const FlowTextBlock = z.object({
+  ...FlowBase,
+  type: z.literal("text"),
+  tag: z.enum(["h1", "h2", "h3", "h4", "h5", "h6", "p", "span", "blockquote"]).default("p"),
+  paragraphs: Paragraphs,
+  bind: Binding.optional(),
+});
+export const FlowImageBlock = z.object({
+  ...FlowBase,
+  type: z.literal("image"),
+  /** Optional when the image is bound (product image); the binding wins when it resolves. */
+  assetId: id.optional(),
+  alt: z.string().max(500).optional(),
+  fit: z.enum(["cover", "contain"]).default("cover"),
+  focalX: z.number().min(0).max(1).default(0.5),
+  focalY: z.number().min(0).max(1).default(0.5),
+  filter: ImageFilter.optional(),
+  bind: Binding.optional(),
+});
+export const FlowVideoBlock = z.object({
+  ...FlowBase,
+  type: z.literal("video"),
+  assetId: id,
+  posterAssetId: id.optional(),
+  autoplay: z.boolean().default(false),
+  muted: z.boolean().default(true),
+  loop: z.boolean().default(false),
+  controls: z.boolean().default(true),
+});
+export const FlowButtonBlock = z.object({
+  ...FlowBase,
+  type: z.literal("button"),
+  label: z.string().min(1).max(120),
+  href: url,
+  newTab: z.boolean().optional(),
+  variant: z.enum(["solid", "outline", "ghost", "link"]).default("solid"),
+  bind: Binding.optional(),
+});
+export const FlowProductCardBlock = z.object({
+  ...FlowBase,
+  type: z.literal("product-card"),
+  product: ProductRef,
+  show: z.object({ image: z.boolean().default(true), title: z.boolean().default(true), price: z.boolean().default(true), button: z.boolean().default(true) }).default({ image: true, title: true, price: true, button: true }),
+  buttonLabel: z.string().max(60).default("Shop now"),
+});
+export const FlowGalleryBlock = z.object({
+  ...FlowBase,
+  type: z.literal("gallery"),
+  assetIds: z.array(id).min(1).max(60),
+  layout: z.enum(["grid", "masonry", "strip"]).default("grid"),
+  columns: z.number().int().min(1).max(8).default(3),
+});
+export const FlowDividerBlock = z.object({ ...FlowBase, type: z.literal("divider") });
+export const FlowSpacerBlock = z.object({ ...FlowBase, type: z.literal("spacer"), height: Length.default(48) });
+/** Another VASTCR project (slider, lookbook…) rendered inline, exactly like its shortcode. */
+export const FlowEmbedBlock = z.object({ ...FlowBase, type: z.literal("embed"), projectId: z.number().int().positive(), title: shortText.optional() });
+export const FlowFormBlock = z.object({
+  ...FlowBase,
+  type: z.literal("form"),
+  fields: z
+    .array(
+      z.object({
+        id,
+        kind: z.enum(["email", "text", "tel", "textarea", "checkbox"]),
+        label: z.string().min(1).max(200),
+        placeholder: z.string().max(200).optional(),
+        required: z.boolean().default(false),
+      }),
+    )
+    .min(1)
+    .max(12),
+  submitLabel: z.string().min(1).max(60).default("Subscribe"),
+  successMessage: z.string().max(300).default("Thanks! You're on the list."),
+});
+export const FlowAccordionBlock = z.object({
+  ...FlowBase,
+  type: z.literal("accordion"),
+  items: z.array(z.object({ id, title: z.string().min(1).max(300), body: Paragraphs })).min(1).max(50),
+  allowMultiple: z.boolean().default(false),
+  /** Emit FAQPage structured data. */
+  faqSchema: z.boolean().default(false),
+});
+export const FlowCountdownBlock = z.object({
+  ...FlowBase,
+  type: z.literal("countdown"),
+  /** ISO 8601 date-time with offset, e.g. 2026-12-24T18:00:00+02:00. */
+  until: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/),
+  expiredText: z.string().max(200).optional(),
+  show: z.object({ days: z.boolean().default(true), hours: z.boolean().default(true), minutes: z.boolean().default(true), seconds: z.boolean().default(true) }).optional(),
+});
+export const FlowPricingBlock = z.object({
+  ...FlowBase,
+  type: z.literal("pricing"),
+  tiers: z
+    .array(
+      z.object({
+        id,
+        name: z.string().min(1).max(100),
+        price: z.string().max(40),
+        period: z.string().max(40).optional(),
+        description: z.string().max(300).optional(),
+        features: z.array(z.string().max(200)).max(20).default([]),
+        cta: z.object({ label: z.string().min(1).max(60), href: url }).optional(),
+        highlight: z.boolean().optional(),
+        product: ProductRef.optional(),
+      }),
+    )
+    .min(1)
+    .max(4),
+});
+export const FlowTestimonialBlock = z.object({
+  ...FlowBase,
+  type: z.literal("testimonial"),
+  quote: Paragraphs,
+  author: z.string().max(120),
+  role: z.string().max(120).optional(),
+  avatarAssetId: id.optional(),
+  rating: z.number().min(0).max(5).optional(),
+});
+export const FlowIconListBlock = z.object({
+  ...FlowBase,
+  type: z.literal("icon-list"),
+  icon: z.string().regex(/^[a-z0-9-]{1,40}$/).default("check"),
+  items: z.array(z.object({ id, text: z.string().min(1).max(300), icon: z.string().regex(/^[a-z0-9-]{1,40}$/).optional() })).min(1).max(30),
+});
+export const FlowAddToCartBlock = z.object({
+  ...FlowBase,
+  type: z.literal("add-to-cart"),
+  product: ProductRef,
+  label: z.string().min(1).max(60).default("Add to cart"),
+  quantity: z.boolean().default(false),
+  showPrice: z.boolean().default(true),
+});
+
+const FlowBlocks = [
+  FlowTextBlock,
+  FlowImageBlock,
+  FlowVideoBlock,
+  FlowButtonBlock,
+  FlowProductCardBlock,
+  FlowGalleryBlock,
+  FlowDividerBlock,
+  FlowSpacerBlock,
+  FlowEmbedBlock,
+  FlowFormBlock,
+  FlowAccordionBlock,
+  FlowCountdownBlock,
+  FlowPricingBlock,
+  FlowTestimonialBlock,
+  FlowIconListBlock,
+  FlowAddToCartBlock,
+] as const;
+
+type FlowBlockT = z.infer<(typeof FlowBlocks)[number]>;
+type FlowBoxT = Omit<z.infer<z.ZodObject<typeof FlowBase>>, never> & {
+  /** container: centred, max-width wrapper; stack: flex row/column; grid: CSS grid. */
+  type: "container" | "stack" | "grid";
+  children: FlowNodeT[];
+};
+type FlowNodeT = FlowBlockT | FlowBoxT;
+
+export const FLOW_BOX_TYPES = ["container", "stack", "grid"] as const;
+
+export const FlowBox: z.ZodType<FlowBoxT> = z.lazy(() =>
+  z.object({ ...FlowBase, type: z.enum(FLOW_BOX_TYPES), children: z.array(FlowNode).max(100) }),
+) as never;
+
+export const FlowNode: z.ZodType<FlowNodeT> = z.lazy(() => z.union([...FlowBlocks, FlowBox])) as never;
+
+/** The flow content of a section (a scene with layout "flow"). */
+export const FlowSection = z.object({
+  /** Landmark element of the section. */
+  tag: z.enum(["section", "header", "footer", "main", "aside", "nav"]).default("section"),
+  anchor: z.string().regex(/^[a-z][a-z0-9-]{0,60}$/).optional(),
+  style: NodeStyle.optional(),
+  overrides: z.record(id, NodeStyle).optional(),
+  children: z.array(FlowNode).max(100),
+});
+
 export const Transition = z.object({
   type: z.enum(["none", "fade", "slide", "zoom", "wipe", "blur"]),
   duration: z.number().min(0).max(10_000).default(700),
@@ -301,6 +587,12 @@ export const Scene = z.object({
   layers: z.array(Layer).max(300),
   /** Accessible name of the section (landmark). */
   label: z.string().max(200).optional(),
+  /**
+   * canvas (default): absolutely positioned, animated layers. flow: a page section laid
+   * out by the browser (see FlowSection); its `layers` stay empty.
+   */
+  layout: z.enum(["canvas", "flow"]).optional(),
+  flow: FlowSection.optional(),
 });
 
 export const Asset = z.object({
@@ -402,6 +694,8 @@ export const Document = z.object({
   type: ProjectType,
   meta: z.object({ title: z.string().min(1).max(200), description: z.string().max(1000).optional(), locale: z.string().max(20).optional() }),
   brand: Brand.optional(),
+  /** Design tokens (flow sections reference them as var(--vx-<group>-<key>)). */
+  tokens: Tokens.optional(),
   artboards: z.array(Artboard).min(1).max(8),
   scenes: z.array(Scene).min(1).max(100),
   assets: z.record(id, Asset),
@@ -433,3 +727,12 @@ export type VProjectType = z.infer<typeof ProjectType>;
 export type VExportPrefs = z.infer<typeof ExportPrefs>;
 export type VPresentation = z.infer<typeof Presentation>;
 export type VProductRef = z.infer<typeof ProductRef>;
+export type VTokens = z.infer<typeof Tokens>;
+export type VNodeStyle = z.infer<typeof NodeStyle>;
+export type VFlowSection = z.infer<typeof FlowSection>;
+export type VFlowNode = FlowNodeT;
+export type VFlowBox = FlowBoxT;
+export type VFlowBlock = FlowBlockT;
+export type VFlowNodeType = VFlowNode["type"];
+export type VBinding = z.infer<typeof Binding>;
+export type VFlowMotion = z.infer<typeof FlowMotion>;

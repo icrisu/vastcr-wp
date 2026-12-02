@@ -7,6 +7,7 @@ import { Canvas } from "./Canvas";
 import { Inspector } from "./Inspector";
 import { Timeline } from "./Timeline";
 import { navigate } from "../App";
+import { PageEditor } from "../page/PageEditor";
 import type { VLayer } from "@vastcr/engine/core";
 import { newId } from "@vastcr/engine/core";
 import type { VOperation } from "@vastcr/engine/ops";
@@ -20,6 +21,7 @@ export function Editor({ projectId }: { projectId: number }) {
   const mode = useEditor((s) => s.mode);
   const timelineOpen = useEditor((s) => s.timelineOpen);
   const notify = useEditor((s) => s.notify);
+  const motionSceneId = useEditor((s) => s.motionSceneId);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,6 +65,7 @@ export function Editor({ projectId }: { projectId: number }) {
       </div>
     );
   }
+  if (doc.type === "page" && !motionSceneId) return <PageEditor />;
   return (
     <div className="st-editor" data-mode={mode} style={{ gridTemplateRows: `var(--st-topbar) 1fr ${mode === "preview" ? "0" : timelineOpen ? "var(--st-timeline)" : "40px"}` }}>
       <TopBar />
@@ -84,6 +87,7 @@ function useKeyboard(notify: (k: "info" | "error" | "success", t: string) => voi
     const onKey = (e: KeyboardEvent) => {
       const s = useEditor.getState();
       if (!s.doc) return;
+      if (s.doc.type === "page" && !s.motionSceneId) return; // The page editor has its own shortcuts.
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === "s") {
         e.preventDefault();

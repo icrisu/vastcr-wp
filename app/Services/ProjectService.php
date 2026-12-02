@@ -7,6 +7,7 @@
 
 namespace Vastcr\Services;
 
+use Vastcr\Models\Page;
 use Vastcr\Models\Project;
 use Vastcr\Repositories\DocumentRepository;
 use WP_Error;
@@ -31,7 +32,7 @@ class ProjectService {
 	 */
 	public static function editable( int $id ) {
 		$post = get_post( $id );
-		if ( ! $post instanceof WP_Post || Project::POST_TYPE !== $post->post_type || 'trash' === $post->post_status ) {
+		if ( ! $post instanceof WP_Post || ! in_array( $post->post_type, Project::post_types(), true ) || 'trash' === $post->post_status ) {
 			return new WP_Error( 'vastcr_not_found', __( 'Project not found.', 'vastcr' ), array( 'status' => 404 ) );
 		}
 		if ( ! current_user_can( 'edit_post', $id ) ) {
@@ -55,10 +56,11 @@ class ProjectService {
 	 */
 	public static function list( array $args = array() ): array {
 		$query_args = array(
-			'post_type'      => Project::POST_TYPE,
+			'post_type'      => Project::post_types(),
 			'post_status'    => array( 'draft', 'publish' ),
 			'posts_per_page' => min( 100, max( 1, (int) ( $args['per_page'] ?? 50 ) ) ),
 			'paged'          => max( 1, (int) ( $args['page'] ?? 1 ) ),
+			'post_parent'    => 0, // A/B variants are edited from their page.
 			'orderby'        => 'modified',
 			'order'          => 'DESC',
 		);
@@ -108,6 +110,9 @@ class ProjectService {
 			'editUrl'           => admin_url( 'admin.php?page=vastcr#/project/' . $post->ID ),
 			'shortcode'         => '[vastcr id="' . $post->ID . '"]',
 			'scenes'            => isset( $row['doc']['scenes'] ) ? count( $row['doc']['scenes'] ) : 0,
+			'isPage'            => Page::POST_TYPE === $post->post_type,
+			'url'               => Page::POST_TYPE === $post->post_type ? (string) get_permalink( $post ) : null,
+			'slug'              => Page::POST_TYPE === $post->post_type ? $post->post_name : null,
 		);
 	}
 

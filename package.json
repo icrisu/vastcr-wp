@@ -9,7 +9,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "schema": "vite-node bin/build-schema.ts",
-    "zip": "bash bin/build-zip.sh"
+    "zip": "bash bin/build-zip.sh",
+    "parity": "vite-node bin/flow-parity.ts"
   },
   "devDependencies": {
     "@fontsource-variable/fraunces": "^5.3.0",

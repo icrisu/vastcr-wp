@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, CloudOff, Eye, Loader2, Monitor, Redo2, Smartphone, Square, Tablet, Undo2, Upload, AlertTriangle, RectangleVertical, RectangleHorizontal, Pause, Play, Download } from "lucide-react";
+import { ArrowLeft, Check, Command as CommandIcon, ExternalLink, FlaskConical, History, Link2, Settings2, LayoutTemplate, CloudOff, Eye, Loader2, Monitor, Redo2, Smartphone, Square, Tablet, Undo2, Upload, AlertTriangle, RectangleVertical, RectangleHorizontal, Pause, Play, Download } from "lucide-react";
 import { useEditor, currentArtboard } from "../store";
 import { navigate } from "../App";
 import type { Mode } from "../store";
 import { Seg } from "../ui/fields";
 import { ExportDialog } from "./ExportDialog";
+import { api } from "../api";
 
 const ARTBOARD_ICON: Record<string, typeof Monitor> = { desktop: Monitor, tablet: Tablet, mobile: Smartphone, square: Square, portrait: RectangleVertical, story: Smartphone, landscape: RectangleHorizontal, custom: Square };
 
-export function TopBar() {
+export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "experiment" | "snapshots" | "palette") => void } = {}) {
   const doc = useEditor((s) => s.doc)!;
   const project = useEditor((s) => s.project)!;
   const mode = useEditor((s) => s.mode);
@@ -26,6 +27,11 @@ export function TopBar() {
   const [title, setTitle] = useState(doc.meta.title);
   const [publishing, setPublishing] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const motionSceneId = useEditor((s) => s.motionSceneId);
+  const setMotionScene = useEditor((s) => s.setMotionScene);
+  const notify = useEditor((s) => s.notify);
+  const isPage = doc.type === "page";
+  const pageMode = isPage && !motionSceneId;
 
   useEffect(() => setTitle(doc.meta.title), [doc.meta.title]);
 
@@ -60,7 +66,12 @@ export function TopBar() {
       </div>
 
       <div className="st-top__center">
-        {mode === "preview" ? (
+        {isPage && motionSceneId && (
+          <button className="st-btn" onClick={() => setMotionScene(null)} title="Back to the page editor">
+            <LayoutTemplate /> Back to page
+          </button>
+        )}
+        {pageMode ? null : mode === "preview" ? (
           <Seg
             label="Preview"
             value="preview"
@@ -90,7 +101,41 @@ export function TopBar() {
           <Redo2 />
         </button>
         <div className="st-vsep" />
-        {mode === "preview" ? (
+        {pageMode && onPageDialog && (
+          <>
+            <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => onPageDialog("palette")} title="Command palette (⌘K)" aria-label="Command palette">
+              <CommandIcon />
+            </button>
+            <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => onPageDialog("snapshots")} title="Version history" aria-label="Version history">
+              <History />
+            </button>
+            <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => onPageDialog("experiment")} title="A/B test" aria-label="A/B test">
+              <FlaskConical />
+            </button>
+            <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => onPageDialog("settings")} title="Page settings: URL, SEO, layout" aria-label="Page settings">
+              <Settings2 />
+            </button>
+            <button
+              className="st-btn"
+              title="Open a preview of the saved draft (shareable link copied)"
+              onClick={async () => {
+                await useEditor.getState().save();
+                const r = await api.previewLink(project.id);
+                await navigator.clipboard?.writeText(r.url).catch(() => undefined);
+                window.open(r.url, "_blank", "noopener");
+                notify("info", "Preview opened — the link is copied and works for 7 days.");
+              }}
+            >
+              <Link2 /> Preview
+            </button>
+            {project.status === "published" && project.url && (
+              <a className="st-btn st-btn--ghost st-icon-btn" href={project.url} target="_blank" rel="noreferrer" title="View live page" aria-label="View live page">
+                <ExternalLink />
+              </a>
+            )}
+          </>
+        )}
+        {pageMode ? null : mode === "preview" ? (
           <>
             <button className="st-btn" onClick={() => setPlaying(!playing)}>
               {playing ? <Pause /> : <Play />} {playing ? "Pause" : "Play"}
@@ -111,9 +156,11 @@ export function TopBar() {
             <Eye /> Preview
           </button>
         )}
-        <button className="st-btn" onClick={() => setExporting(true)} title="Export">
-          <Download /> Export
-        </button>
+        {!pageMode && (
+          <button className="st-btn" onClick={() => setExporting(true)} title="Export">
+            <Download /> Export
+          </button>
+        )}
         <button
           className="st-btn st-btn--primary"
           disabled={!project.canPublish || publishing}

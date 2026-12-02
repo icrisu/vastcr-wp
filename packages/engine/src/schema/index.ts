@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { Document, Layer, Animation, Scene, AudioTrack, Asset, Artboard, Brand, Settings, type VDocument } from "./document";
+import { Document, Layer, Animation, Scene, AudioTrack, Asset, Artboard, Brand, Settings, FlowNode, FlowSection, Tokens, NodeStyle, type VDocument } from "./document";
 import { walkLayers, referencedAssetIds } from "../core/tree";
+import { walkNodes } from "../core/flow";
 
 export * from "./document";
 export * from "./constants";
@@ -24,8 +25,23 @@ export function validateDocument(input: unknown): { ok: true; doc: VDocument; is
     ids.add(id);
   };
   doc.artboards.forEach((a, i) => dup(a.id, `artboards.${i}`));
+  const artboardIds = new Set(doc.artboards.map((a) => a.id));
   doc.scenes.forEach((s, si) => {
     dup(s.id, `scenes.${si}`);
+    if (s.layout === "flow") {
+      if (!s.flow) issues.push({ path: `scenes.${si}.flow`, message: "A flow section needs flow content", severity: "error" });
+      if (s.layers.length) issues.push({ path: `scenes.${si}.layers`, message: "A flow section cannot have canvas layers", severity: "error" });
+    } else if (s.flow) {
+      issues.push({ path: `scenes.${si}.flow`, message: "Flow content on a canvas scene is ignored", severity: "warning" });
+    }
+    if (s.flow) {
+      for (const ab of Object.keys(s.flow.overrides ?? {})) if (!artboardIds.has(ab)) issues.push({ path: `scenes.${si}.flow.overrides.${ab}`, message: `Override for unknown artboard "${ab}"`, severity: "warning" });
+      for (const { node, depth } of walkNodes(s.flow.children)) {
+        dup(node.id, `scenes.${si}.flow.${node.id}`);
+        if (depth > 8) issues.push({ path: `scenes.${si}.flow.${node.id}`, message: "Flow nesting is limited to 8 levels", severity: "error" });
+        for (const ab of Object.keys(node.overrides ?? {})) if (!artboardIds.has(ab)) issues.push({ path: `scenes.${si}.flow.${node.id}.overrides.${ab}`, message: `Override for unknown artboard "${ab}"`, severity: "warning" });
+      }
+    }
     for (const { layer } of walkLayers(s.layers)) {
       dup(layer.id, `scenes.${si}.layers.${layer.id}`);
       for (const a of layer.animations ?? []) {
@@ -54,4 +70,4 @@ export function documentJsonSchema(): Record<string, unknown> {
   return z.toJSONSchema(Document, { target: "draft-2020-12", unrepresentable: "any", io: "input" }) as Record<string, unknown>;
 }
 
-export const Schemas = { Document, Layer, Animation, Scene, AudioTrack, Asset, Artboard, Brand, Settings };
+export const Schemas = { Document, Layer, Animation, Scene, AudioTrack, Asset, Artboard, Brand, Settings, FlowNode, FlowSection, Tokens, NodeStyle };

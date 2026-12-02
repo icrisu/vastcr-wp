@@ -8,6 +8,7 @@ import { walkLayers, referencedAssetIds } from "../core/tree";
  * artboard so an agent can fix it with precise operations.
  */
 export { autoFixOperations } from "./fix";
+import { analyzeFlow } from "./flow";
 
 export type Finding = {
   id: string;
@@ -16,12 +17,14 @@ export type Finding = {
   message: string;
   sceneId?: string;
   layerId?: string;
+  /** Flow node (page sections). */
+  nodeId?: string;
   artboardId?: string;
   /** Suggested fix in plain words (agents translate it into operations). */
   fix?: string;
 };
 
-export type Report = { score: number; findings: Finding[]; stats: { scenes: number; layers: number; fonts: string[]; durationMs: number } };
+export type Report = { score: number; findings: Finding[]; stats: { scenes: number; layers: number; nodes?: number; fonts: string[]; durationMs: number } };
 
 // ── colour helpers ──
 function hexToRgb(hex: string): [number, number, number] | null {
@@ -87,13 +90,15 @@ function estimateTextHeight(layer: Extract<VLayer, { type: "text" }>, width: num
   return lines * fontPx * layer.style.lineHeight + 2 * (layer.padding ?? 0);
 }
 
-export function analyzeDocument(doc: VDocument): Report {
+export function analyzeDocument(doc: VDocument, opts: { now?: number } = {}): Report {
   const findings: Finding[] = [];
   const base = baseArtboard(doc);
   const fonts = new Set<string>();
   let layerCount = 0;
   let n = 0;
   const add = (f: Omit<Finding, "id">) => findings.push({ id: `f${++n}`, ...f });
+
+  const flow = analyzeFlow(doc, add, opts.now);
 
   for (const scene of doc.scenes) {
     const top = scene.layers;
@@ -177,7 +182,7 @@ export function analyzeDocument(doc: VDocument): Report {
 
     for (const { layer } of walkLayers(scene.layers)) layerCount++;
 
-    if (!scene.layers.some((l) => l.type === "button" || l.type === "product-card" || l.type === "hotspot" || l.link) && doc.scenes.indexOf(scene) === doc.scenes.length - 1 && ["landing", "campaign", "lookbook", "product_ad"].includes(doc.type)) {
+    if (scene.layout !== "flow" && !flow.hasCta && !scene.layers.some((l) => l.type === "button" || l.type === "product-card" || l.type === "hotspot" || l.link) && doc.scenes.indexOf(scene) === doc.scenes.length - 1 && ["landing", "campaign", "lookbook", "product_ad"].includes(doc.type)) {
       add({ severity: "info", category: "content", message: "The last scene has no call to action.", sceneId: scene.id, fix: "End with a button, product card or link." });
     }
   }
@@ -193,5 +198,6 @@ export function analyzeDocument(doc: VDocument): Report {
   const penalty = findings.reduce((s, f) => s + weights[f.severity], 0);
   const score = Math.max(0, Math.round(100 - penalty));
   const durationMs = doc.scenes.reduce((s, sc) => s + sc.duration, 0);
-  return { score, findings: findings.slice(0, 120), stats: { scenes: doc.scenes.length, layers: layerCount, fonts: [...fonts], durationMs } };
+  return { score, findings: findings.slice(0, 120), stats: { scenes: doc.scenes.length, layers: layerCount, ...(flow.nodes ? { nodes: flow.nodes } : {}), fonts: [...fonts], durationMs } };
 }
+export { probBBeatsA, evaluateTest, type TestVerdict, type VariantResult } from "./abtest";

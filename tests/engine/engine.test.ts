@@ -25,7 +25,7 @@ function docWithLayer(): VDocument {
 
 describe("schema", () => {
   it("blank documents of every type validate", () => {
-    for (const type of ["slider", "landing", "lookbook", "social", "product_ad", "video", "campaign", "interactive"] as const) {
+    for (const type of ["page", "slider", "landing", "lookbook", "social", "product_ad", "video", "campaign", "interactive"] as const) {
       const res = validateDocument(createBlankDocument(type, "x"));
       expect(res.ok, type).toBe(true);
     }

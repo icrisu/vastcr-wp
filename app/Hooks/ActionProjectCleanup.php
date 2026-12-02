@@ -33,8 +33,18 @@ class ActionProjectCleanup implements IHook {
 	 * @param \WP_Post $post    Post.
 	 */
 	public static function on_delete_post( int $post_id, $post ): void {
-		if ( $post instanceof \WP_Post && Project::POST_TYPE === $post->post_type ) {
+		if ( $post instanceof \WP_Post && in_array( $post->post_type, Project::post_types(), true ) ) {
 			DocumentRepository::delete( $post_id );
+			foreach ( get_children(
+				array(
+					'post_parent' => $post_id,
+					'post_type'   => array( Project::POST_TYPE, 'vastcr_submission' ),
+					'post_status' => 'any',
+					'fields'      => 'ids',
+				)
+			) as $child ) {
+				wp_delete_post( (int) $child, true ); // A/B variants and form submissions of the page.
+			}
 		}
 	}
 }

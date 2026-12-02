@@ -10,7 +10,8 @@
     "./schema": "./src/schema/index.ts",
     "./ops": "./src/ops/index.ts",
     "./analyze": "./src/analyze/index.ts",
-    "./build": "./src/build/index.ts"
+    "./build": "./src/build/index.ts",
+    "./render": "./src/render/index.ts"
   },
   "peerDependencies": {
     "zod": "^4"

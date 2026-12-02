@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Schema {
 
-	public const VERSION        = '2';
+	public const VERSION        = '3';
 	public const VERSION_OPTION = 'vastcr_db_version';
 
 	/**
@@ -31,6 +31,7 @@ class Schema {
 			'documents' => $wpdb->prefix . 'vastcr_documents',
 			'revisions' => $wpdb->prefix . 'vastcr_revisions',
 			'templates' => $wpdb->prefix . 'vastcr_templates',
+			'stats'     => $wpdb->prefix . 'vastcr_stats',
 		);
 	}
 
@@ -103,6 +104,17 @@ class Schema {
 			created_at datetime NOT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY slug (slug)
+			) $charset;"
+		);
+		// v3: A/B test counters, aggregated per day (no per-visitor rows).
+		dbDelta(
+			"CREATE TABLE {$t['stats']} (
+			exp_id varchar(40) NOT NULL,
+			variant varchar(8) NOT NULL,
+			day date NOT NULL,
+			metric varchar(60) NOT NULL,
+			count bigint(20) unsigned NOT NULL DEFAULT 0,
+			PRIMARY KEY  (exp_id,variant,day,metric)
 			) $charset;"
 		);
 		// v2: idempotency receipts moved to transients; drop the old table and its pruning cron.

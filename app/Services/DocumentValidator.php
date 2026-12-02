@@ -113,8 +113,34 @@ class DocumentValidator {
 				}
 			}
 		};
+		// Flow sections: nodes share the id space with layers; boxes nest children.
+		$walk_flow = function ( array $nodes ) use ( &$walk_flow, &$seen, &$errors, $assets ) {
+			foreach ( $nodes as $node ) {
+				$id = (string) ( $node['id'] ?? '' );
+				if ( isset( $seen[ $id ] ) ) {
+					$errors[] = "duplicate node id $id";
+				}
+				$seen[ $id ] = true;
+				foreach ( array( 'assetId', 'posterAssetId', 'avatarAssetId' ) as $key ) {
+					if ( isset( $node[ $key ] ) && ! isset( $assets[ $node[ $key ] ] ) ) {
+						$errors[] = "missing asset {$node[ $key ]}";
+					}
+				}
+				foreach ( (array) ( $node['assetIds'] ?? array() ) as $asset_id ) {
+					if ( ! isset( $assets[ $asset_id ] ) ) {
+						$errors[] = "missing asset $asset_id";
+					}
+				}
+				if ( is_array( $node['children'] ?? null ) ) {
+					$walk_flow( $node['children'] );
+				}
+			}
+		};
 		foreach ( (array) $doc['scenes'] as $scene ) {
 			$walk( (array) ( $scene['layers'] ?? array() ) );
+			if ( is_array( $scene['flow']['children'] ?? null ) ) {
+				$walk_flow( $scene['flow']['children'] );
+			}
 		}
 		foreach ( $assets as $key => $asset ) {
 			if ( ( $asset['id'] ?? null ) !== $key ) {

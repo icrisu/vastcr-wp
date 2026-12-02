@@ -12,6 +12,8 @@ use Vastcr\Controllers\Rest\StudioController;
 use Vastcr\Controllers\Rest\ConnectionController;
 use Vastcr\Controllers\Rest\CloudController;
 use Vastcr\Controllers\Rest\TemplatesController;
+use Vastcr\Controllers\Rest\PagesController;
+use Vastcr\Controllers\Rest\ThemeController;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -28,6 +30,8 @@ class ActionRest implements IHook {
 		ConnectionController::class,
 		CloudController::class,
 		TemplatesController::class,
+		PagesController::class,
+		ThemeController::class,
 	);
 
 	/**

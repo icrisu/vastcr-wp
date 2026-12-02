@@ -16,6 +16,8 @@ use Vastcr\Services\TransferService;
 use Vastcr\Services\TemplateService;
 use Vastcr\Services\WooCatalog;
 use Vastcr\Utils\Json;
+use Vastcr\Services\PageService;
+use Vastcr\Services\ExperimentService;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -40,7 +42,7 @@ class CloudController extends BaseRestController {
 	private const RECEIPT_PREFIX = 'vastcr_rcpt_';
 
 	/** Actions that change data: idempotent through operation receipts (7-day transients). */
-	private const WRITE_ACTIONS = array( 'projects.create', 'projects.save', 'projects.publish', 'projects.import', 'templates.save', 'templates.use', 'templates.import', 'brand.set' );
+	private const WRITE_ACTIONS = array( 'projects.create', 'projects.save', 'projects.publish', 'projects.import', 'templates.save', 'templates.use', 'templates.import', 'brand.set', 'pages.settings', 'pages.convert', 'experiments.create', 'experiments.variant', 'experiments.start', 'experiments.pause', 'experiments.winner' );
 
 	/**
 	 * Registers the route.
@@ -163,6 +165,8 @@ class CloudController extends BaseRestController {
 					'currency'     => function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : null,
 					'brand'        => BrandVault::get(),
 					'projectCount' => (int) ( wp_count_posts( 'vastcr_project' )->draft + wp_count_posts( 'vastcr_project' )->publish ),
+					'pageCount'    => (int) ( wp_count_posts( 'vastcr_page' )->draft + wp_count_posts( 'vastcr_page' )->publish ),
+					'pageBase'     => \Vastcr\Models\Page::base(),
 					'capabilities' => array(
 						'publish' => current_user_can( 'publish_posts' ),
 						'upload'  => current_user_can( 'upload_files' ),
@@ -222,6 +226,44 @@ class CloudController extends BaseRestController {
 				return $product ? $product : new WP_Error( 'vastcr_not_found', __( 'Product not found or not published.', 'vastcr' ), array( 'status' => 404 ) );
 			case 'catalog.categories':
 				return WooCatalog::categories();
+			// ── Pages (documents with "type":"page" are created with projects.create) ──
+			case 'pages.get':
+				$post = ProjectService::editable( $id );
+				return is_wp_error( $post ) ? $post : PageService::settings( $id );
+			case 'pages.settings':
+				return PageService::update_settings( $id, is_array( $p['settings'] ?? null ) ? $p['settings'] : array() );
+			case 'pages.convert':
+				return PageService::convert( $id );
+			case 'pages.preview':
+				$post = ProjectService::editable( $id );
+				return is_wp_error( $post ) ? $post : array( 'url' => PageService::preview_url( $id ) );
+			// ── A/B experiments ──
+			case 'experiments.get':
+				$post = ProjectService::editable( $id );
+				if ( is_wp_error( $post ) ) {
+					return $post;
+				}
+				$e = ExperimentService::get( $id );
+				return array(
+					'experiment' => $e,
+					'stats'      => $e ? ExperimentService::stats( (string) $e['id'] ) : null,
+				);
+			case 'experiments.create':
+				return ExperimentService::create(
+					$id,
+					array(
+						'name'  => $p['name'] ?? '',
+						'goals' => $p['goals'] ?? array(),
+					)
+				);
+			case 'experiments.variant':
+				return ExperimentService::add_variant( $id, sanitize_key( (string) ( $p['from'] ?? 'a' ) ) );
+			case 'experiments.start':
+				return ExperimentService::set_status( $id, 'start' );
+			case 'experiments.pause':
+				return ExperimentService::set_status( $id, 'pause' );
+			case 'experiments.winner':
+				return ExperimentService::declare_winner( $id, sanitize_key( (string) ( $p['variant'] ?? '' ) ) );
 			case 'brand.get':
 				return BrandVault::get();
 			case 'brand.analyze':

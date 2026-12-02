@@ -1,11 +1,11 @@
 import { create } from "zustand";
 import type { VDocument, VLayer } from "@vastcr/engine/core";
-import { findLayer } from "@vastcr/engine/core";
+import { findLayer, findNode } from "@vastcr/engine/core";
 import { applyOperations, type VOperation } from "@vastcr/engine/ops";
 import { api, ApiError, type ProjectFull } from "./api";
 
 export type Mode = "design" | "animate" | "audio" | "responsive" | "preview";
-export type LeftPanel = "layers" | "add" | "assets" | "products" | "ai";
+export type LeftPanel = "layers" | "add" | "assets" | "products" | "ai" | "sections" | "navigator" | "projects" | "design";
 export type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
 
 type HistoryEntry = { label: string; forward: VOperation[]; inverse: VOperation[]; key?: string; at: number };
@@ -29,6 +29,9 @@ type EditorState = {
   saveState: SaveState;
   saveError: string | null;
   notice: { kind: "info" | "error" | "success"; text: string } | null;
+  /** Page documents: a canvas (motion) section opened in the timeline editor. */
+  motionSceneId: string | null;
+  setMotionScene: (id: string | null) => void;
 
   load: (p: ProjectFull) => void;
   dispatch: (ops: VOperation[], label: string, opts?: { coalesce?: string }) => boolean;
@@ -71,6 +74,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   saveState: "saved",
   saveError: null,
   notice: null,
+  motionSceneId: null,
+  setMotionScene: (id) => set({ motionSceneId: id, sceneId: id ?? get().sceneId, selection: [], mode: "design", panel: id ? "layers" : "add" }),
 
   load: (p) => {
     const { doc, ...project } = p;
@@ -81,6 +86,8 @@ export const useEditor = create<EditorState>((set, get) => ({
       past: [],
       future: [],
       selection: [],
+      motionSceneId: null,
+      panel: doc.type === "page" ? "add" : "layers",
       sceneId: doc.scenes[0]?.id ?? null,
       artboardId: doc.artboards[0]?.id ?? null,
       playhead: 0,
@@ -105,7 +112,7 @@ export const useEditor = create<EditorState>((set, get) => ({
         nextPast = [...past, { label, forward: ops, inverse, key: opts?.coalesce, at: now }].slice(-200);
       }
       // Keep selection valid after deletes.
-      const selection = get().selection.filter((id) => findLayer(next, id));
+      const selection = get().selection.filter((id) => exists(next, id));
       set({ doc: next, past: nextPast, future: [], selection, saveState: "dirty" });
       scheduleSave(get);
       return true;
@@ -121,7 +128,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     if (!doc || !entry) return;
     // Recompute the inverse of the coalesced forward ops against the earliest state.
     const { doc: prev } = applyOperations(doc, entry.inverse);
-    set({ doc: prev, past: past.slice(0, -1), future: [...future, entry], saveState: "dirty", selection: get().selection.filter((id) => findLayer(prev, id)) });
+    set({ doc: prev, past: past.slice(0, -1), future: [...future, entry], saveState: "dirty", selection: get().selection.filter((id) => exists(prev, id)) });
     scheduleSave(get);
   },
 
@@ -173,7 +180,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     try {
       const res = await api.publishProject(project.id);
       set({ project: { ...project, status: "published", publishedRevision: res.publishedRevision, hasUnpublished: false } });
-      get().notify("success", "Published. Embed it with the VASTCR block or " + res.shortcode);
+      get().notify("success", project.isPage ? "Published — your page is live." : "Published. Embed it with the VASTCR block or " + res.shortcode);
     } catch (err) {
       get().notify("error", err instanceof Error ? err.message : "Publish failed");
     }
@@ -186,6 +193,25 @@ export const useEditor = create<EditorState>((set, get) => ({
     }, kind === "error" ? 6000 : 3500);
   },
 }));
+
+/** A selectable id: canvas layer, flow node or flow section (scene). */
+function exists(doc: VDocument, id: string): boolean {
+  return !!findLayer(doc, id) || !!findNode(doc, id) || doc.scenes.some((s) => s.id === id && s.layout === "flow");
+}
+
+/** Replaces the whole document (restore a revision) as one undoable step. */
+export function replaceDocOps(from: VDocument, to: VDocument): VOperation[] {
+  const ops: VOperation[] = [];
+  const fromIds = new Set(from.scenes.map((s) => s.id));
+  const toIds = new Set(to.scenes.map((s) => s.id));
+  for (const a of Object.values(to.assets)) ops.push({ op: "addAsset", asset: a });
+  // Add or replace first (never scene-less), then delete, then order.
+  for (const s of to.scenes) ops.push(fromIds.has(s.id) ? { op: "replaceScene", sceneId: s.id, scene: s } : { op: "addScene", scene: s });
+  for (const s of from.scenes) if (!toIds.has(s.id)) ops.push({ op: "deleteScene", sceneId: s.id });
+  to.scenes.forEach((s, i) => ops.push({ op: "reorderScene", sceneId: s.id, index: i }));
+  ops.push({ op: "setTokens", tokens: to.tokens ?? null }, { op: "updateSettings", patch: to.settings }, { op: "setFonts", fonts: to.fonts });
+  return ops;
+}
 
 function scheduleSave(get: () => EditorState, delay = 1200) {
   if (saveTimer) clearTimeout(saveTimer);

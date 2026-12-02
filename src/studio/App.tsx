@@ -3,6 +3,7 @@ import { Editor } from "./editor/Editor";
 import { Toast } from "./ui/Toast";
 import { Settings } from "./home/Settings";
 import { Templates } from "./home/Templates";
+import { ThemeBuilder } from "./home/ThemeBuilder";
 
 /**
  * Single bundle on purpose: WordPress appends ?ver= to script-module URLs, so a lazily
@@ -16,7 +17,7 @@ export function App({ route }: { route: string }) {
   const project = /^\/project\/(\d+)/.exec(route);
   return (
     <>
-      {project ? <Editor key={project[1]} projectId={Number(project[1])} /> : route.startsWith("/settings") ? <Settings route={route} /> : route.startsWith("/templates") ? <Templates /> : <Home route={route} />}
+      {project ? <Editor key={project[1]} projectId={Number(project[1])} /> : route.startsWith("/settings") ? <Settings route={route} /> : route.startsWith("/templates") ? <Templates /> : route.startsWith("/theme") ? <ThemeBuilder /> : <Home route={route} />}
       <Toast />
     </>
   );

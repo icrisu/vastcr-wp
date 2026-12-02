@@ -79,20 +79,31 @@ class ConnectionController extends BaseRestController {
 				array(
 					'methods'             => WP_REST_Server::READABLE,
 					'permission_callback' => $admin,
-					'callback'            => static fn() => self::ok( array( 'deleteOnUninstall' => (bool) OptionUtils::get( 'delete_on_uninstall' ) ) ),
+					'callback'            => static fn() => self::ok( self::general_settings() ),
 				),
 				array(
 					'methods'             => WP_REST_Server::CREATABLE,
 					'permission_callback' => $admin,
 					'callback'            => static function ( WP_REST_Request $r ) {
-						OptionUtils::update( array( 'delete_on_uninstall' => rest_sanitize_boolean( $r->get_param( 'deleteOnUninstall' ) ) ) );
-						return self::ok( array( 'deleteOnUninstall' => (bool) OptionUtils::get( 'delete_on_uninstall' ) ) );
+						$values = array();
+						if ( null !== $r->get_param( 'deleteOnUninstall' ) ) {
+							$values['delete_on_uninstall'] = rest_sanitize_boolean( $r->get_param( 'deleteOnUninstall' ) );
+						}
+						if ( null !== $r->get_param( 'pageBase' ) ) {
+							$base                = sanitize_title( (string) $r->get_param( 'pageBase' ) );
+							$values['page_base'] = '' !== $base ? $base : 'lp';
+						}
+						if ( null !== $r->get_param( 'formWebhook' ) ) {
+							$url                    = esc_url_raw( (string) $r->get_param( 'formWebhook' ), array( 'https', 'http' ) );
+							$values['form_webhook'] = $url;
+						}
+						OptionUtils::update( $values );
+						return self::ok( self::general_settings() );
 					},
 					'args'                => array(
-						'deleteOnUninstall' => array(
-							'type'     => 'boolean',
-							'required' => true,
-						),
+						'deleteOnUninstall' => array( 'type' => 'boolean' ),
+						'pageBase'          => array( 'type' => 'string' ),
+						'formWebhook'       => array( 'type' => 'string' ),
 					),
 				),
 			)
@@ -108,6 +119,19 @@ class ConnectionController extends BaseRestController {
 					return self::ok( array( 'disconnected' => true ) );
 				},
 			)
+		);
+	}
+
+	/**
+	 * Site-wide settings shown in Studio → Settings.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function general_settings(): array {
+		return array(
+			'deleteOnUninstall' => (bool) OptionUtils::get( 'delete_on_uninstall' ),
+			'pageBase'          => \Vastcr\Models\Page::base(),
+			'formWebhook'       => (string) OptionUtils::get( 'form_webhook' ),
 		);
 	}
 }
