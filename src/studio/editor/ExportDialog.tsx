@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Copy, FileJson, LayoutTemplate } from "lucide-react";
 import { api } from "../api";
 import { Dialog } from "../ui/Dialog";
@@ -10,11 +10,17 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const project = useEditor((s) => s.project)!;
   const notify = useEditor((s) => s.notify);
   const [tab, setTab] = useState<"embed" | "video">(doc.settings.presentation === "video" ? "video" : "embed");
+  const [busy, setBusy] = useState(false);
+  // Closing mid-render would throw the video away: ask first.
+  const close = useCallback(() => {
+    if (busy && !window.confirm("Stop creating the video?")) return;
+    onClose();
+  }, [busy, onClose]);
   const shortcode = `[vastcr id="${project.id}"]`;
   return (
-    <Dialog title="Export & embed" onClose={onClose} width={620}>
+    <Dialog title="Export & embed" onClose={close} width={tab === "video" ? 720 : 620}>
       <div className="st-seg" style={{ marginBottom: 16 }}>
-        <button aria-pressed={tab === "embed"} onClick={() => setTab("embed")}>
+        <button aria-pressed={tab === "embed"} onClick={() => setTab("embed")} disabled={busy}>
           Website embed
         </button>
         <button aria-pressed={tab === "video"} onClick={() => setTab("video")}>
@@ -72,7 +78,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           </button>
         </>
       ) : (
-        <VideoExport />
+        <VideoExport onBusyChange={setBusy} />
       )}
     </Dialog>
   );

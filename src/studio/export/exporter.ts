@@ -1,113 +1,213 @@
-import type { VArtboard, VDocument } from "@vastcr/engine/core";
-import { sceneTimeline } from "@vastcr/engine/core";
+import type { VArtboard, VDocument, VScene } from "@vastcr/engine/core";
+import { baseArtboard, sceneHeight, sceneTimeline } from "@vastcr/engine/core";
 import { CanvasRenderer } from "./canvasRenderer";
+import { CANVAS_FILTER } from "./canvas";
+import { StageCompositor, type Rect } from "./compositor";
+import { createWriter, encoderSupport } from "./encode";
+import { formatSize, placeStage, sameShape, type FitMode, type FormatKey } from "./formats";
+import { mountStage, type MountedStage } from "./stageHost";
+import { drawTransition } from "./transitions";
 
-export type ExportOptions = { artboard: VArtboard; maxDimension: 720 | 1080 | 1440; fps: 24 | 30 | 60; onProgress: (p: number) => void; signal: AbortSignal };
-export type ExportCapabilities = { webcodecs: boolean; formats: { container: "mp4" | "webm"; video: string; audio: string }[] };
+export type ExportProgress = { frame: number; total: number; eta: number | null };
 
-/** What this browser can actually encode (shown in the UI; nothing is promised blindly). */
-export async function probeCapabilities(width = 1080, height = 1920): Promise<ExportCapabilities> {
-  if (typeof VideoEncoder === "undefined") return { webcodecs: false, formats: [] };
-  const mb = await import("mediabunny");
-  const formats: ExportCapabilities["formats"] = [];
-  if (await mb.canEncodeVideo("avc", { width, height })) formats.push({ container: "mp4", video: "H.264", audio: (await mb.canEncodeAudio("aac")) ? "AAC" : "none" });
-  if (await mb.canEncodeVideo("vp9", { width, height })) formats.push({ container: "webm", video: "VP9", audio: (await mb.canEncodeAudio("opus")) ? "Opus" : "none" });
-  return { webcodecs: true, formats };
-}
+export type ExportOptions = {
+  format: FormatKey;
+  /** The artboard to render (see pickArtboard). */
+  artboard: VArtboard;
+  fit: FitMode;
+  /** Short side in px. */
+  quality: 720 | 1080 | 1440;
+  fps: 24 | 30 | 60;
+  /** Mixed soundtrack (see audio.ts mixAudio), or null for a silent video. */
+  audio: AudioBuffer | null;
+  signal: AbortSignal;
+  onProgress: (p: ExportProgress) => void;
+};
 
-/** Mixes the project's audio tracks offline (same parameters as the website player). */
-async function mixAudio(doc: VDocument, durationMs: number): Promise<AudioBuffer | null> {
-  const tracks = doc.audio.tracks.filter((t) => !t.muted && doc.assets[t.assetId]);
-  if (!tracks.length) return null;
-  const rate = 48000;
-  const ctx = new OfflineAudioContext(2, Math.ceil((durationMs / 1000) * rate), rate);
-  for (const t of tracks) {
-    try {
-      const buf = await ctx.decodeAudioData(await (await fetch(doc.assets[t.assetId].src, { credentials: "same-origin" })).arrayBuffer());
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = t.loop;
-      const g = ctx.createGain();
-      const at = t.start / 1000;
-      const len = Math.min((t.duration ?? buf.duration * 1000 - t.offset) / 1000, durationMs / 1000 - at);
-      g.gain.setValueAtTime(t.fadeIn ? 0 : t.volume, at);
-      if (t.fadeIn) g.gain.linearRampToValueAtTime(t.volume, at + t.fadeIn / 1000);
-      if (t.fadeOut) {
-        g.gain.setValueAtTime(t.volume, Math.max(at, at + len - t.fadeOut / 1000));
-        g.gain.linearRampToValueAtTime(0, at + len);
-      }
-      for (const k of t.volumeKeyframes ?? []) g.gain.linearRampToValueAtTime(k.value, at + k.t / 1000);
-      src.connect(g).connect(ctx.destination);
-      src.start(at, t.offset / 1000, len);
-    } catch {
-      // Undecodable track is skipped; the video still exports.
-    }
+export type ExportResult = { blob: Blob; ext: "mp4" | "webm"; width: number; height: number; silent: boolean; warnings: string[] };
+
+export class VideoExportError extends Error {
+  constructor(public code: "unsupported" | "failed", message: string) {
+    super(message);
   }
-  return ctx.startRendering();
 }
+
+/** Draws one scene at a scene time into a box of the output frame. */
+interface SceneDrawer {
+  draw(ctx: CanvasRenderingContext2D, t: number, dest: Rect): Promise<void>;
+  dispose(): void;
+}
+
+/** DOM capture (exactly what Studio shows); falls back to the Canvas2D renderer if capture fails. */
+async function openScene(doc: VDocument, scene: VScene, ab: VArtboard, rasterScale: number, warnings: string[]): Promise<SceneDrawer> {
+  let mounted: MountedStage | null = null;
+  try {
+    mounted = await mountStage(doc, scene, ab);
+    if (mounted.missing.length) warnings.push(`${mounted.missing.length} image(s) in “${scene.name}” could not be loaded`);
+    const comp = new StageCompositor(doc, scene, mounted.stage, ab.width / baseArtboard(doc).width);
+    await comp.prepare(rasterScale);
+    warnings.push(...comp.warnings);
+    const m = mounted;
+    return {
+      draw: (ctx, t, dest) => comp.draw(ctx, t, dest),
+      dispose: () => {
+        comp.dispose();
+        m.unmount();
+      },
+    };
+  } catch (e) {
+    mounted?.unmount();
+    warnings.push(`“${scene.name}” used the simplified renderer (${(e as Error).message})`);
+    const H = sceneHeight(scene, ab);
+    const c = document.createElement("canvas");
+    c.width = Math.max(2, Math.round(ab.width * rasterScale));
+    c.height = Math.max(2, Math.round(H * rasterScale));
+    const cctx = c.getContext("2d")!;
+    const r = new CanvasRenderer(doc, ab, cctx);
+    await r.prepare();
+    return {
+      draw: async (ctx, t, dest) => {
+        cctx.setTransform(1, 0, 0, 1, 0, 0);
+        cctx.clearRect(0, 0, c.width, c.height);
+        r.draw(scene, t);
+        ctx.drawImage(c, dest.x, dest.y, dest.w, dest.h);
+      },
+      dispose: () => undefined,
+    };
+  }
+}
+
+const sleep0 = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /**
- * Renders the whole timeline (scenes in sequence, transitions as crossfades) to a
- * video file in the browser with WebCodecs + Mediabunny. Memory stays bounded: each
- * frame is drawn, captured and encoded before the next (encoder backpressure honoured).
+ * Renders the whole timeline (scenes in order, with their transitions) to a video file in the
+ * browser: frames are captured from the Studio's own stage DOM, encoded with WebCodecs and
+ * muxed by Mediabunny. Each frame is encoded before the next is drawn (bounded memory).
  */
-export async function exportVideo(doc: VDocument, opts: ExportOptions): Promise<{ blob: Blob; ext: "mp4" | "webm" }> {
-  const mb = await import("mediabunny");
+export async function exportVideo(doc: VDocument, opts: ExportOptions): Promise<ExportResult> {
   const ab = opts.artboard;
-  const scale = Math.min(1, opts.maxDimension / Math.max(ab.width, ab.height));
-  const width = Math.round((ab.width * scale) / 2) * 2;
-  const height = Math.round((ab.height * scale) / 2) * 2;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d", { alpha: false })!;
-  const renderer = new CanvasRenderer(doc, ab, ctx);
-  await renderer.prepare();
+  const { width, height } = formatSize(opts.format, ab, opts.quality);
+  const support = await encoderSupport(width, height);
+  if (!support.video || !support.container) throw new VideoExportError("unsupported", "This browser can’t encode video at this size.");
+  const withAudio = !!opts.audio && support.audio;
+  const warnings: string[] = [];
 
-  const useMp4 = await mb.canEncodeVideo("avc", { width, height });
-  const videoCodec = useMp4 ? "avc" : "vp9";
-  const audioCodec = useMp4 ? "aac" : "opus";
-  const output = new mb.Output({ format: useMp4 ? new mb.Mp4OutputFormat({ fastStart: "in-memory" }) : new mb.WebMOutputFormat(), target: new mb.BufferTarget() });
-  const video = new mb.CanvasSource(canvas, { codec: videoCodec, quality: mb.QUALITY_HIGH });
-  output.addVideoTrack(video, { frameRate: opts.fps });
-  const { starts, total } = sceneTimeline(doc);
-  const audio = await mixAudio(doc, total);
-  let audioSource: InstanceType<typeof mb.AudioBufferSource> | null = null;
-  if (audio && (await mb.canEncodeAudio(audioCodec))) {
-    audioSource = new mb.AudioBufferSource({ codec: audioCodec, quality: mb.QUALITY_HIGH });
-    output.addAudioTrack(audioSource);
-  }
-  await output.start();
+  const frame = (w = width, h = height) => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return { c, ctx: c.getContext("2d", { alpha: false })! };
+  };
+  const out = frame();
+  const cur = frame();
+  const prev = frame();
+  const tiny = frame(Math.max(2, Math.round(width / 24)), Math.max(2, Math.round(height / 24)));
+  const blurUnit = Math.min(width, height) / 1080;
 
-  const frames = Math.ceil((total / 1000) * opts.fps);
-  const dt = 1 / opts.fps;
-  for (let i = 0; i < frames; i++) {
-    if (opts.signal.aborted) {
-      await output.cancel();
-      throw new DOMException("Export cancelled", "AbortError");
-    }
-    const tMs = (i / opts.fps) * 1000;
-    let idx = 0;
-    for (let s = 0; s < starts.length; s++) if (tMs >= starts[s]) idx = s;
+  const writer = await createWriter(out.c, { container: support.container, fps: opts.fps, withAudio });
+  const scenes: (SceneDrawer | null)[] = doc.scenes.map(() => null);
+  const stageCanvases = new Map<number, ReturnType<typeof frame>>();
+
+  /** One scene, placed in the output format (letterboxed on a blurred copy, or cropped). */
+  const renderScene = async (idx: number, t: number, target: ReturnType<typeof frame>) => {
     const scene = doc.scenes[idx];
-    const local = tMs - starts[idx];
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, width, height);
-    const tr = scene.transition;
-    const transitionMs = idx > 0 && tr && tr.type !== "none" ? tr.duration : 0;
-    if (transitionMs && local < transitionMs) {
-      const prev = doc.scenes[idx - 1];
-      renderer.draw(prev, prev.duration + local);
-      renderer.draw(scene, local, local / transitionMs);
-    } else {
-      renderer.draw(scene, local);
+    const H = sceneHeight(scene, ab);
+    const box = placeStage(ab.width, H, width, height, opts.fit);
+    const drawer = scenes[idx]!;
+    const g = target.ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, width, height);
+    const letterboxed = opts.fit === "fit" && !sameShape({ width: ab.width, height: H }, { width, height });
+    if (!letterboxed) {
+      await drawer.draw(g, t, box);
+      return;
     }
-    await video.add(i * dt, dt);
-    if (i % 5 === 0) opts.onProgress(i / frames);
+    let sc = stageCanvases.get(idx);
+    if (!sc) {
+      sc = frame(Math.max(2, Math.round(box.w)), Math.max(2, Math.round(box.h)));
+      stageCanvases.set(idx, sc);
+    }
+    sc.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    sc.ctx.fillStyle = "#000";
+    sc.ctx.fillRect(0, 0, sc.c.width, sc.c.height);
+    await drawer.draw(sc.ctx, t, { x: 0, y: 0, w: sc.c.width, h: sc.c.height });
+    const cover = placeStage(sc.c.width, sc.c.height, width, height, "fill");
+    if (CANVAS_FILTER) {
+      g.filter = `blur(${36 * blurUnit}px) brightness(0.62)`;
+      g.drawImage(sc.c, cover.x, cover.y, cover.w, cover.h);
+      g.filter = "none";
+    } else {
+      // Safari: no canvas filter. Scale down hard, scale back up smoothly, darken.
+      const tc = placeStage(sc.c.width, sc.c.height, tiny.c.width, tiny.c.height, "fill");
+      tiny.ctx.imageSmoothingQuality = "high";
+      tiny.ctx.drawImage(sc.c, tc.x, tc.y, tc.w, tc.h);
+      g.imageSmoothingQuality = "high";
+      g.drawImage(tiny.c, 0, 0, width, height);
+      g.fillStyle = "rgba(0,0,0,.38)";
+      g.fillRect(0, 0, width, height);
+    }
+    g.drawImage(sc.c, box.x, box.y, box.w, box.h);
+  };
+
+  const ensure = async (idx: number) => {
+    if (scenes[idx]) return;
+    const H = sceneHeight(doc.scenes[idx], ab);
+    const box = placeStage(ab.width, H, width, height, opts.fit);
+    scenes[idx] = await openScene(doc, doc.scenes[idx], ab, box.w / ab.width, warnings);
+  };
+  const release = (idx: number) => {
+    scenes[idx]?.dispose();
+    scenes[idx] = null;
+    stageCanvases.delete(idx);
+  };
+
+  try {
+    const { starts, total: totalMs } = sceneTimeline(doc);
+    const total = Math.max(1, Math.ceil((totalMs / 1000) * opts.fps));
+    const started = performance.now();
+    let active = -1;
+    for (let i = 0; i < total; i++) {
+      if (opts.signal.aborted) throw new DOMException("Export cancelled", "AbortError");
+      const tMs = (i / opts.fps) * 1000;
+      let idx = 0;
+      for (let s = 0; s < starts.length; s++) if (tMs >= starts[s]) idx = s;
+      if (idx !== active) {
+        // Keep only the scene before this one (for its transition) in memory.
+        for (let s = 0; s < idx - 1; s++) release(s);
+        await ensure(idx);
+        active = idx;
+      }
+      const scene = doc.scenes[idx];
+      const local = tMs - starts[idx];
+      const tr = scene.transition;
+      if (idx > 0 && tr && tr.type !== "none" && tr.duration > 0 && local < tr.duration) {
+        await ensure(idx - 1);
+        const before = doc.scenes[idx - 1];
+        await renderScene(idx - 1, before.duration + local, prev);
+        await renderScene(idx, local, cur);
+        drawTransition(out.ctx, prev.c, cur.c, tr, local, blurUnit);
+      } else {
+        if (idx > 0 && scenes[idx - 1]) release(idx - 1);
+        await renderScene(idx, local, out);
+      }
+      await writer.addFrame(i / opts.fps, 1 / opts.fps);
+      const done = i + 1;
+      if (done % 6 === 0 || done === total) {
+        const elapsed = performance.now() - started;
+        opts.onProgress({ frame: done, total, eta: done > 30 ? (elapsed / done) * (total - done) : null });
+        await sleep0();
+      }
+    }
+    if (withAudio && opts.audio) await writer.addAudio(opts.audio);
+    const blob = await writer.finish();
+    return { blob, ext: writer.ext, width, height, silent: !!opts.audio && !withAudio, warnings: [...new Set(warnings)] };
+  } catch (e) {
+    await writer.cancel().catch(() => undefined);
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    if (e instanceof VideoExportError) throw e;
+    throw new VideoExportError("failed", (e as Error).message);
+  } finally {
+    scenes.forEach((_, i) => release(i));
   }
-  if (audioSource && audio) await audioSource.add(audio);
-  await output.finalize();
-  opts.onProgress(1);
-  const buffer = (output.target as InstanceType<typeof mb.BufferTarget>).buffer!;
-  return { blob: new Blob([buffer], { type: useMp4 ? "video/mp4" : "video/webm" }), ext: useMp4 ? "mp4" : "webm" };
 }

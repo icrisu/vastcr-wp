@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "build": "node bin/copy-fonts.mjs && vite build && VX_TARGET=player vite build && node bin/check-size.mjs",
+    "build": "node bin/copy-fonts.mjs && vite build && VX_TARGET=player vite build && node bin/copy-vendor.mjs && node bin/check-size.mjs",
     "dev": "vite build --watch --mode development",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -19,6 +19,7 @@
     "@fontsource-variable/space-grotesk": "^5.3.0",
     "@fontsource/cormorant-garamond": "^5.3.0",
     "@fontsource/dm-serif-display": "^5.3.0",
+    "@mediabunny/aac-encoder": "^1.66.5",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -33,6 +34,7 @@
     "zustand": "^5.1.0"
   },
   "dependencies": {
-    "mediabunny": "^1.66.4"
+    "mediabunny": "^1.66.5",
+    "modern-screenshot": "^4.7.0"
   }
 }

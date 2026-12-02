@@ -697,10 +697,13 @@ class Renderer {
 				$audio[] = array_merge( $t, array( 'src' => esc_url_raw( $src ) ) );
 			}
 		}
+		// Studio-only export choices (formats, background music) never reach the website.
+		$settings = (array) ( $this->doc['settings'] ?? array() );
+		unset( $settings['export'] );
 		return array(
 			'v'        => 1,
 			'base'     => (int) $this->base['width'],
-			'settings' => $this->doc['settings'],
+			'settings' => $settings,
 			'scenes'   => $out_scenes,
 			'audio'    => $audio,
 		);

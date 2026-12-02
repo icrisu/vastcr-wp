@@ -45,6 +45,7 @@ export function referencedAssetIds(doc: VDocument): Set<string> {
   }
   for (const t of doc.audio?.tracks ?? []) ids.add(t.assetId);
   if (doc.brand?.logoAssetId) ids.add(doc.brand.logoAssetId);
+  if (doc.settings?.export?.music?.assetId) ids.add(doc.settings.export.music.assetId);
   return ids;
 }
 

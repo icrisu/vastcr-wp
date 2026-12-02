@@ -33,6 +33,7 @@ This plugin works fully without any external service. Connecting to VASTCR Cloud
 * While connected, VASTCR Cloud sends signed requests to this site's VASTCR REST endpoints on behalf of the AI assistants the administrator authorised. Responses can contain VASTCR project documents, product information (names, prices, images, links) and brand settings. VASTCR Cloud processes this data in transit and does not store project content.
 * When disconnecting or uninstalling, the plugin notifies VASTCR Cloud so the connection is revoked.
 * Official templates (optional): when you or a connected AI assistant uses an official template, the site downloads the template package (JSON) and its images from the VASTCR template CDN referenced by VASTCR Cloud, verifies the package checksum, and stores the result in your Media Library. No executable code is downloaded. Studio's Templates screen lists the official catalog from VASTCR Cloud only after the site is connected.
+* Music library (optional): after the site is connected, Studio's video export lists background music tracks from VASTCR Cloud. A track is downloaded to your browser only when you preview it or use it in a video; nothing about your site or project is sent.
 
 Terms of Service: https://vastcr.com/en/terms — Privacy Policy: https://vastcr.com/en/privacy
 
@@ -54,7 +55,7 @@ Users who can edit posts can create and edit their own projects; publishing requ
 
 == Credits ==
 
-* Video export uses [Mediabunny](https://mediabunny.dev) (MPL-2.0) and the browser's WebCodecs API; rendering happens entirely in your browser.
+* Video export uses [Mediabunny](https://mediabunny.dev) (MPL-2.0) with its AAC encoder (MPL-2.0, loaded only in browsers without a native AAC encoder), [modern-screenshot](https://github.com/qq15725/modern-screenshot) (MIT) and the browser's WebCodecs API; rendering happens entirely in your browser.
 * Bundled fonts: Inter, Manrope, Space Grotesk, Fraunces, Playfair Display, Cormorant Garamond, DM Serif Display — SIL Open Font License 1.1 (license files in assets/fonts).
 
 == Changelog ==

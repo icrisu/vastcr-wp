@@ -356,6 +356,30 @@ export const Brand = z.object({
   tone: z.string().max(300).optional(),
 });
 
+export const ExportPrefs = z.object({
+  formats: z.array(z.enum(["vertical", "youtube", "feed", "square", "custom"])).min(1).max(5).optional(),
+  fit: z.enum(["fit", "fill"]).optional(),
+  quality: z.union([z.literal(720), z.literal(1080), z.literal(1440)]).optional(),
+  fps: z.union([z.literal(24), z.literal(30), z.literal(60)]).optional(),
+  /** Background music mixed into exported videos (on top of the project's own audio tracks). */
+  music: z
+    .object({
+      source: z.enum(["media", "cloud"]),
+      /** Media library track: an audio asset of the project. */
+      assetId: id.optional(),
+      /** VASTCR Cloud library track. */
+      trackId: z.string().max(100).optional(),
+      url: z.string().url().max(2000).optional(),
+      title: z.string().max(200).optional(),
+      volume: z.number().min(0).max(1).default(0.8),
+      /** Fade in/out (s). */
+      fade: z.number().min(0).max(10).default(1.5),
+      /** Lower the project's own audio under the music. */
+      duck: z.boolean().default(true),
+    })
+    .optional(),
+});
+
 export const Settings = z.object({
   presentation: Presentation,
   autoplay: z.boolean().default(true),
@@ -367,7 +391,10 @@ export const Settings = z.object({
   /** Background behind the stage on the website. */
   pageBackground: color.optional(),
   reducedMotion: z.enum(["respect", "static"]).default("respect"),
+  /** Last video export choices in Studio (platform formats, background music). Not used by the website. */
+  export: ExportPrefs.optional(),
 });
+
 
 export const Document = z.object({
   schema: z.literal(DOC_SCHEMA),
@@ -403,5 +430,6 @@ export type VAudioTrack = z.infer<typeof AudioTrack>;
 export type VBrand = z.infer<typeof Brand>;
 export type VTransition = z.infer<typeof Transition>;
 export type VProjectType = z.infer<typeof ProjectType>;
+export type VExportPrefs = z.infer<typeof ExportPrefs>;
 export type VPresentation = z.infer<typeof Presentation>;
 export type VProductRef = z.infer<typeof ProductRef>;
