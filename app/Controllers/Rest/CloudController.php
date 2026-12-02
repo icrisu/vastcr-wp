@@ -7,7 +7,6 @@
 
 namespace Vastcr\Controllers\Rest;
 
-use Vastcr\Database\Schema;
 use Vastcr\Repositories\DocumentRepository;
 use Vastcr\Services\BrandVault;
 use Vastcr\Services\CloudConnection;
@@ -37,7 +36,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class CloudController extends BaseRestController {
 
-	/** Actions that change data: idempotent through operation receipts. */
+	/** Transient prefix for receipts (+ sha256 key = 76 chars). */
+	private const RECEIPT_PREFIX = 'vastcr_rcpt_';
+
+	/** Actions that change data: idempotent through operation receipts (7-day transients). */
 	private const WRITE_ACTIONS = array( 'projects.create', 'projects.save', 'projects.publish', 'projects.import', 'templates.save', 'templates.use', 'templates.import', 'brand.set' );
 
 	/**
@@ -125,7 +127,7 @@ class CloudController extends BaseRestController {
 		}
 		$response = array( 'data' => $result );
 		if ( $receipt_key ) {
-			self::store_receipt( $receipt_key, $action, $response );
+			self::store_receipt( $receipt_key, $response );
 		}
 		return new WP_REST_Response( $response, 200 );
 	}
@@ -247,35 +249,30 @@ class CloudController extends BaseRestController {
 	 * @return array{status:int,response:mixed}|null
 	 */
 	private static function receipt( string $key ): ?array {
-		global $wpdb;
-		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT status, response FROM %i WHERE op_key = %s', Schema::table( 'receipts' ), $key ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom table.
-		if ( ! $row ) {
+		$stored = get_transient( self::RECEIPT_PREFIX . $key );
+		if ( ! is_array( $stored ) || ! isset( $stored['status'] ) || ! array_key_exists( 'response', $stored ) ) {
 			return null;
 		}
 		return array(
-			'status'   => (int) $row['status'],
-			'response' => Json::decode( (string) $row['response'] ),
+			'status'   => (int) $stored['status'],
+			'response' => $stored['response'],
 		);
 	}
 
 	/**
-	 * Stores a receipt.
+	 * Stores a receipt. WordPress expires it after 7 days, so no pruning is needed.
 	 *
 	 * @param string $key      Key.
-	 * @param string $action   Action.
 	 * @param mixed  $response Response.
 	 */
-	private static function store_receipt( string $key, string $action, $response ): void {
-		global $wpdb;
-		$wpdb->replace( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom table.
-			Schema::table( 'receipts' ),
+	private static function store_receipt( string $key, $response ): void {
+		set_transient(
+			self::RECEIPT_PREFIX . $key,
 			array(
-				'op_key'     => $key,
-				'action'     => $action,
-				'status'     => 200,
-				'response'   => Json::encode( $response ),
-				'created_at' => current_time( 'mysql', true ),
-			)
+				'status'   => 200,
+				'response' => $response,
+			),
+			7 * DAY_IN_SECONDS
 		);
 	}
 }

@@ -13,12 +13,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Project metadata lives in the vastcr_project post type (capabilities, status, trash).
- * Structured documents, revisions, idempotency receipts and local templates live in
- * dedicated tables: they are large JSON blobs that do not belong in post_content.
+ * Structured documents, revisions and local templates live in dedicated tables: they are large JSON blobs that do not belong in post_content.
  */
 class Schema {
 
-	public const VERSION        = '1';
+	public const VERSION        = '2';
 	public const VERSION_OPTION = 'vastcr_db_version';
 
 	/**
@@ -31,7 +30,6 @@ class Schema {
 		return array(
 			'documents' => $wpdb->prefix . 'vastcr_documents',
 			'revisions' => $wpdb->prefix . 'vastcr_revisions',
-			'receipts'  => $wpdb->prefix . 'vastcr_receipts',
 			'templates' => $wpdb->prefix . 'vastcr_templates',
 		);
 	}
@@ -91,17 +89,6 @@ class Schema {
 			) $charset;"
 		);
 		dbDelta(
-			"CREATE TABLE {$t['receipts']} (
-			op_key char(64) NOT NULL,
-			action varchar(64) NOT NULL,
-			status smallint(5) unsigned NOT NULL DEFAULT 200,
-			response longtext NOT NULL,
-			created_at datetime NOT NULL,
-			PRIMARY KEY  (op_key),
-			KEY created_at (created_at)
-			) $charset;"
-		);
-		dbDelta(
 			"CREATE TABLE {$t['templates']} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			slug varchar(120) NOT NULL,
@@ -118,6 +105,10 @@ class Schema {
 			UNIQUE KEY slug (slug)
 			) $charset;"
 		);
+		// v2: idempotency receipts moved to transients; drop the old table and its pruning cron.
+		$wpdb->query( 'DROP TABLE IF EXISTS ' . esc_sql( $wpdb->prefix . 'vastcr_receipts' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.SchemaChange -- table name built from the prefix, no user input.
+		wp_clear_scheduled_hook( 'vastcr_daily_housekeeping' );
+
 		update_option( self::VERSION_OPTION, self::VERSION, false );
 	}
 }

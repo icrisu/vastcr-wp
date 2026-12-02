@@ -9,14 +9,13 @@ namespace Vastcr;
 
 use Vastcr\Database\Schema;
 use Vastcr\Hooks\HooksFactory;
-use Vastcr\Hooks\ActionCron;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
- * Wires activation/deactivation and registers every hook class.
+ * Wires activation and registers every hook class.
  */
 class App {
 
@@ -27,7 +26,6 @@ class App {
 	 */
 	public static function init( string $file ): void {
 		register_activation_hook( $file, array( self::class, 'on_activate' ) );
-		register_deactivation_hook( $file, array( self::class, 'on_deactivate' ) );
 	}
 
 	/**
@@ -42,12 +40,5 @@ class App {
 	 */
 	public static function on_activate(): void {
 		Schema::install();
-	}
-
-	/**
-	 * Clears scheduled events. Data is kept (see uninstall.php for removal).
-	 */
-	public static function on_deactivate(): void {
-		ActionCron::unschedule();
 	}
 }

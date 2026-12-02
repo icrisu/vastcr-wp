@@ -24,7 +24,7 @@ class HooksFactory {
 		ActionEnqueue::class,
 		ActionBlocks::class,
 		ActionShortcode::class,
-		ActionCron::class,
+		ActionProjectCleanup::class,
 		ActionPrivacy::class,
 	);
 
