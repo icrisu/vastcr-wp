@@ -18,6 +18,7 @@
 /vitest.config.ts
 /.phpcs-cache
 /CLAUDE.md
+/README.md
 /docs
 .DS_Store
 /.claude
