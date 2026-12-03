@@ -1,0 +1,8 @@
+/* VASTCR Quick Edit modal (block editor). */
+.vastcr-qe .components-modal__content { display: grid; gap: 16px; }
+.vastcr-qe__field { display: grid; gap: 8px; padding: 14px; border: 1px solid #e0e0e0; border-radius: 8px; }
+.vastcr-qe__label { margin: 0; font-size: 11px; font-weight: 600; color: #50575e; }
+.vastcr-qe__image { grid-template-columns: 96px 1fr; align-items: start; }
+.vastcr-qe__image img { width: 96px; height: 96px; object-fit: cover; border-radius: 6px; background: #f0f0f0; }
+.vastcr-qe__image > div { display: grid; gap: 8px; }
+.vastcr-qe__foot { display: flex; align-items: center; gap: 8px; position: sticky; bottom: -24px; margin: 0 -32px -24px; padding: 14px 32px; background: #fff; border-top: 1px solid #e0e0e0; }

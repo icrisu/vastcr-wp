@@ -103,11 +103,14 @@ function Artboard({ doc, scene, artboard, zoom, time }: { doc: ReturnType<typeof
   const [marquee, setMarquee] = useState<Box | null>(null);
   const abOverride = artboard.id !== base.id ? artboard.id : undefined;
 
+  // Scene layers plus the global ones drawn above them (both are selectable and movable).
+  const globalLayers = doc.globals?.layers;
+  const canvasLayers = useMemo(() => (globalLayers?.length ? [...scene.layers, ...globalLayers] : scene.layers), [scene.layers, globalLayers]);
   const frames = useMemo(() => {
     const m = new Map<string, VFrame>();
-    for (const l of scene.layers) if (!isHiddenOn(l, artboard.id)) m.set(l.id, resolveFrame(l, base, artboard));
+    for (const l of canvasLayers) if (!isHiddenOn(l, artboard.id)) m.set(l.id, resolveFrame(l, base, artboard));
     return m;
-  }, [scene.layers, base, artboard]);
+  }, [canvasLayers, base, artboard]);
 
   const toArtboard = useCallback(
     (clientX: number, clientY: number) => {
@@ -173,7 +176,7 @@ function Artboard({ doc, scene, artboard, zoom, time }: { doc: ReturnType<typeof
         ids = [layer.id];
         select(ids);
       }
-      const movable = ids.map((id) => scene.layers.find((l) => l.id === id)).filter((l): l is VLayer => !!l && !l.locked);
+      const movable = ids.map((id) => canvasLayers.find((l) => l.id === id)).filter((l): l is VLayer => !!l && !l.locked);
       if (!movable.length) return;
       const start = toArtboard(e.clientX, e.clientY);
       const startFrames = movable.map((l) => ({ id: l.id, f: frames.get(l.id)! })).filter((x) => x.f);
@@ -207,7 +210,7 @@ function Artboard({ doc, scene, artboard, zoom, time }: { doc: ReturnType<typeof
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", up);
     },
-    [frames, scene.layers, select, dispatch, toArtboard, snap, zoom, abOverride],
+    [frames, canvasLayers, select, dispatch, toArtboard, snap, zoom, abOverride],
   );
 
   const layerProps = useCallback(
@@ -277,7 +280,7 @@ function Artboard({ doc, scene, artboard, zoom, time }: { doc: ReturnType<typeof
         ))}
         {selected.length === 1 && !editingTextId && (
           <Handles
-            layer={scene.layers.find((l) => l.id === selected[0].id)!}
+            layer={canvasLayers.find((l) => l.id === selected[0].id)!}
             frame={selected[0].f}
             zoom={zoom}
             toArtboard={toArtboard}

@@ -1,7 +1,8 @@
 import type { VArtboard, VDocument, VFill, VLayer, VScene } from "@vastcr/engine/core";
-import { baseArtboard, isHiddenOn, resolveFontSize, resolveFrame, sampleLayer, sceneHeight } from "@vastcr/engine/core";
+import { baseArtboard, clipBox, isHiddenOn, resolveFontSize, resolveFrame, sampleLayer, sceneHeight, sceneTimeline, stateMatrix2D } from "@vastcr/engine/core";
 import { fontStack } from "../../shared/layout";
 import { fontCategory } from "../../shared/fonts";
+import { colorResolver, drawEffect } from "../../shared/effects";
 
 /**
  * Canvas2D renderer for video export. Draws the same document model with the same
@@ -10,6 +11,7 @@ import { fontCategory } from "../../shared/fonts";
  */
 export class CanvasRenderer {
   private images = new Map<string, HTMLImageElement>();
+  private scratch = document.createElement("canvas");
   constructor(private doc: VDocument, private artboard: VArtboard, private ctx: CanvasRenderingContext2D) {}
 
   /** Preloads every image and font the export needs (must succeed before rendering). */
@@ -36,7 +38,11 @@ export class CanvasRenderer {
         ),
     );
     const families = new Set<string>();
-    for (const s of this.doc.scenes) for (const l of s.layers) if ("style" in l && l.style && "fontFamily" in l.style && l.style.fontFamily) families.add(l.style.fontFamily);
+    for (const s of this.doc.globals ? [...this.doc.scenes, this.doc.globals] : this.doc.scenes)
+      for (const l of s.layers) {
+        if ("style" in l && l.style && "fontFamily" in l.style && l.style.fontFamily) families.add(l.style.fontFamily);
+        if (l.type === "effect" && l.fx.kind === "marquee") families.add(l.fx.style.fontFamily);
+      }
     await Promise.all([...families].flatMap((f) => [400, 500, 600, 700].map((w) => document.fonts.load(`${w} 32px '${f}'`).catch(() => null))));
     return missing;
   }
@@ -53,6 +59,11 @@ export class CanvasRenderer {
     ctx.setTransform(sx, 0, 0, sy, 0, 0);
     this.fill(scene.background, 0, 0, ab.width, H);
     for (const l of scene.layers) this.layer(l, t);
+    if (this.doc.globals) {
+      const i = this.doc.scenes.findIndex((x) => x.id === scene.id);
+      const offset = i > 0 ? sceneTimeline(this.doc).starts[i] : 0;
+      for (const l of this.doc.globals.layers) this.layer(l, t + offset);
+    }
     ctx.restore();
   }
 
@@ -113,18 +124,17 @@ export class CanvasRenderer {
     const s = sampleLayer(l, t);
     const { ctx } = this;
     ctx.save();
-    const cx = f.x + f.w / 2;
-    const cy = f.y + f.h / 2;
-    ctx.translate(cx + s.x * k, cy + s.y * k);
-    ctx.rotate(((f.rotation + s.rotate) * Math.PI) / 180);
-    ctx.scale(s.scale, s.scale);
+    // Rest frame (position + rotation around the centre), then the shared motion matrix.
+    ctx.translate(f.x + f.w / 2, f.y + f.h / 2);
+    ctx.rotate((f.rotation * Math.PI) / 180);
     ctx.translate(-f.w / 2, -f.h / 2);
+    ctx.transform(...stateMatrix2D(s, f.w, f.h, k));
     ctx.globalAlpha *= (f.opacity ?? 1) * s.opacity;
     if (s.blur > 0) ctx.filter = `blur(${s.blur * k}px)`;
     if (s.clip > 0) {
+      const r = clipBox(s, f.w, f.h);
       ctx.beginPath();
-      if (s.clipSide === "bottom") ctx.rect(0, (f.h * s.clip) / 100, f.w, f.h * (1 - s.clip / 100));
-      else ctx.rect(0, 0, f.w * (1 - s.clip / 100), f.h);
+      ctx.rect(r.x, r.y, r.w, r.h);
       ctx.clip();
     }
     const radius = (l.radius ?? 0) * k;
@@ -266,6 +276,33 @@ export class CanvasRenderer {
           this.drawImage(img, x, y, cw, ch, "cover");
           ctx.restore();
         });
+        break;
+      }
+      case "effect": {
+        if (l.fx.kind === "beforeAfter") {
+          const [b, a] = l.assetIds.map((id) => this.images.get(id));
+          if (b) this.drawImage(b, 0, 0, f.w, f.h, "cover");
+          if (a) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(f.w * l.fx.position, 0, f.w * (1 - l.fx.position), f.h);
+            ctx.clip();
+            this.drawImage(a, 0, 0, f.w, f.h, "cover");
+            ctx.restore();
+          }
+          ctx.fillStyle = l.fx.handleColor.startsWith("#") ? l.fx.handleColor : "#fff";
+          ctx.fillRect(f.w * l.fx.position - k, 0, 2 * k, f.h);
+          break;
+        }
+        // Same drawer as Studio and the website, on a scratch canvas at output resolution.
+        const m = ctx.getTransform();
+        const sc = Math.hypot(m.a, m.b) || 1;
+        const cw = Math.max(1, Math.round(f.w * sc));
+        const chh = Math.max(1, Math.round(f.h * sc));
+        this.scratch.width = cw;
+        this.scratch.height = chh;
+        drawEffect(this.scratch.getContext("2d")!, l, t, cw, chh, k * sc, { color: colorResolver(document.documentElement), images: this.images, font: (fam) => fontStack(fam, fontCategory(fam)) });
+        ctx.drawImage(this.scratch, 0, 0, f.w, f.h);
         break;
       }
       case "group":

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Document, Layer, Animation, Scene, AudioTrack, Asset, Artboard, Brand, Settings, FlowNode, FlowSection, Tokens, NodeStyle, type VDocument } from "./document";
 import { walkLayers, referencedAssetIds } from "../core/tree";
 import { walkNodes } from "../core/flow";
+import { GLOBAL_SCENE_ID } from "./constants";
 
 export * from "./document";
 export * from "./constants";
@@ -56,6 +57,12 @@ export function validateDocument(input: unknown): { ok: true; doc: VDocument; is
       }
     }
   });
+  if (doc.globals) {
+    if (doc.globals.id !== GLOBAL_SCENE_ID) issues.push({ path: "globals.id", message: `The global layers container must have the id "${GLOBAL_SCENE_ID}"`, severity: "error" });
+    if (doc.globals.layout === "flow") issues.push({ path: "globals.layout", message: "Global layers are canvas layers", severity: "error" });
+    dup(doc.globals.id, "globals");
+    for (const { layer } of walkLayers(doc.globals.layers)) dup(layer.id, `globals.layers.${layer.id}`);
+  }
   for (const assetId of referencedAssetIds(doc)) {
     if (!doc.assets[assetId]) issues.push({ path: `assets.${assetId}`, message: `Missing asset "${assetId}"`, severity: "error" });
   }

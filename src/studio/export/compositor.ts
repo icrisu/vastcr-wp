@@ -1,7 +1,10 @@
 import { domToCanvas, type Options } from "modern-screenshot";
 import type { VDocument, VLayer, VScene } from "@vastcr/engine/core";
-import { sampleLayer, type LayerState } from "@vastcr/engine/core";
+import { sampleLayer, clipBox, sceneTimeline, splitPlan, stateMatrix2D, type LayerState } from "@vastcr/engine/core";
 import { CANVAS_FILTER } from "./canvas";
+import { colorResolver, drawEffect, isCanvasFx, type DrawEnv, type EffectLayer } from "../../shared/effects";
+import { fontStack } from "../../shared/layout";
+import { fontCategory } from "../../shared/fonts";
 
 /**
  * Turns a scene rendered by StageView (see stageHost.tsx) into video frames.
@@ -18,13 +21,23 @@ import { CANVAS_FILTER } from "./canvas";
 export type Rect = { x: number; y: number; w: number; h: number };
 
 
-type Level = { layer: VLayer; el: HTMLElement; rest: DOMMatrix; w: number; h: number };
+type Level = {
+  layer: Pick<VLayer, "animations"> & Partial<VLayer>;
+  el: HTMLElement;
+  rest: DOMMatrix;
+  w: number;
+  h: number;
+  /** Clip drawing to this box in the level's own (animated) space: split-text units. */
+  clipTo?: Rect;
+};
 
 type Sprite = {
   levels: Level[];
   /** Product of the levels' rest matrices (stage space), inverted. */
   restInv: DOMMatrix;
-  kind: "raster" | "video";
+  kind: "raster" | "video" | "effect";
+  /** Canvas effects: redrawn every frame by the shared drawer (src/shared/effects.ts). */
+  fx?: { layer: EffectLayer; env: DrawEnv; scratch: HTMLCanvasElement };
   bitmap: ImageBitmap | null;
   crop: Rect;
   blend: GlobalCompositeOperation;
@@ -34,13 +47,15 @@ type Sprite = {
   fit: "cover" | "contain";
   radius: number;
   blurCache: Map<number, ImageBitmap>;
+  /** Added to scene time when sampling motion: global layers run on project time. */
+  tOffset: number;
 };
 
 const STATIC = (l: VLayer) => !(l.animations?.length ?? 0);
 
 /** A group is drawn as one bitmap unless something inside it moves on its own or is a video. */
 function needsSplit(l: VLayer): boolean {
-  return l.type === "group" && l.children.some((c) => c.type === "video" || !STATIC(c) || needsSplit(c));
+  return l.type === "group" && l.children.some((c) => c.type === "video" || isCanvasFx(c) || !STATIC(c) || needsSplit(c));
 }
 
 function childLayerEl(container: HTMLElement, id: string): HTMLElement | null {
@@ -82,6 +97,7 @@ export class StageCompositor {
     const bgFill = this.scene.background;
     if (bgFill.type === "video" && this.doc.assets[bgFill.assetId]) this.bgVideo = await this.openVideo(this.doc.assets[bgFill.assetId].src);
 
+    let tOffset = 0;
     const walk = async (layers: VLayer[], container: HTMLElement, parents: Level[]) => {
       for (const layer of layers) {
         const el = childLayerEl(container, layer.id);
@@ -108,8 +124,13 @@ export class StageCompositor {
           fit: "cover",
           radius: 0,
           blurCache: new Map(),
+          tOffset,
         };
-        if (layer.type === "video") {
+        if (isCanvasFx(layer)) {
+          sprite.kind = "effect";
+          sprite.radius = (layer.radius ?? 0) * this.k;
+          sprite.fx = { layer, env: { color: colorResolver(el), images: await this.loadImages(layer.assetIds), font: (f) => fontStack(f, fontCategory(f)) }, scratch: document.createElement("canvas") };
+        } else if (layer.type === "video") {
           const asset = this.doc.assets[layer.assetId];
           sprite.kind = "video";
           sprite.fit = layer.fit;
@@ -122,12 +143,22 @@ export class StageCompositor {
             if (n.classList.contains("vx-bg")) return false;
             return !n.hasAttribute("data-layer") || n === el || n.contains(el) || el.contains(n);
           };
+          const units = layer.type === "text" && splitPlan(layer) ? [...el.querySelectorAll<HTMLElement>(".vx-u[data-u]")] : [];
+          if (units.length) {
+            await this.splitSprites(sprite, units, keep, restChain);
+            continue;
+          }
           sprite.bitmap = await this.raster(keep, sprite.crop, true);
         }
         this.sprites.push(sprite);
       }
     };
     await walk(this.scene.layers, this.stage, []);
+    if (this.doc.globals?.layers.length) {
+      const i = this.doc.scenes.findIndex((x) => x.id === this.scene.id);
+      tOffset = i > 0 ? sceneTimeline(this.doc).starts[i] : 0;
+      await walk(this.doc.globals.layers, this.stage, []);
+    }
   }
 
   /** Draws the scene at scene time `t` (ms) into `dest` (output pixels). */
@@ -155,12 +186,13 @@ export class StageCompositor {
       let m = base;
       const clips: { m: DOMMatrix; r: Rect }[] = [];
       for (const lv of sp.levels) {
-        const st = sampleLayer(lv.layer, t);
+        const st = sampleLayer(lv.layer, t + sp.tOffset);
         alpha *= st.opacity;
         blur += st.blur * this.k;
         m = m.multiply(lv.rest).multiply(animMatrix(st, lv.w, lv.h, this.k));
         if (st.clip > 0) clips.push({ m, r: clipRect(st, lv.w, lv.h) });
         if (lv.layer.type === "group" && lv.layer.clip && lv !== sp.levels[sp.levels.length - 1]) clips.push({ m, r: { x: 0, y: 0, w: lv.w, h: lv.h } });
+        if (lv.clipTo) clips.push({ m, r: lv.clipTo });
       }
       if (alpha <= 0.002) continue;
 
@@ -186,6 +218,24 @@ export class StageCompositor {
           }
           drawFitted(out, sp.video, 0, 0, last.w, last.h, sp.fit);
         }
+      } else if (sp.kind === "effect" && sp.fx) {
+        // Draw at output resolution in the layer's own box, then place it with the motion matrix.
+        const last = sp.levels[sp.levels.length - 1];
+        const c = sp.fx.scratch;
+        const cw = Math.max(1, Math.round(last.w * s));
+        const chh = Math.max(1, Math.round(last.h * s));
+        if (c.width !== cw) c.width = cw;
+        if (c.height !== chh) c.height = chh;
+        drawEffect(c.getContext("2d")!, sp.fx.layer, t + sp.tOffset, cw, chh, this.k * s, sp.fx.env);
+        out.globalAlpha = alpha * sp.frameAlpha;
+        if (blurPx > 0.3 && CANVAS_FILTER) out.filter = `blur(${blurPx}px)`;
+        out.setTransform(m);
+        if (sp.radius > 0) {
+          out.beginPath();
+          out.roundRect(0, 0, last.w, last.h, sp.radius);
+          out.clip();
+        }
+        out.drawImage(c, 0, 0, last.w, last.h);
       } else if (sp.bitmap) {
         out.globalAlpha = alpha;
         let bmp = sp.bitmap;
@@ -236,6 +286,62 @@ export class StageCompositor {
     }
   }
 
+  /**
+   * Split text: the layer box is drawn without its letters, then every word/letter unit is
+   * its own sprite with its own motion (core/split.ts). Letters are captured in ONE raster
+   * and cropped per unit, so a 40-letter headline costs two captures, not forty.
+   */
+  private async splitSprites(box: Sprite, units: HTMLElement[], keep: (n: Node) => boolean, restChain: DOMMatrix) {
+    const layerLevel = box.levels[box.levels.length - 1];
+    const plan = splitPlan(layerLevel.layer as VLayer)!;
+    const hide = (v: string) => units.forEach((u) => (u.style.visibility = v));
+    hide("hidden");
+    box.bitmap = await this.raster(keep, box.crop, true);
+    hide("");
+    this.sprites.push(box);
+
+    // Letters only: no box fill, shadow or padding background.
+    const a = layerLevel.el.querySelector<HTMLElement>(":scope > .vx-a");
+    const text = a?.querySelector<HTMLElement>(".vx-text");
+    const saved = [a?.style.boxShadow, text?.style.background];
+    if (a) a.style.boxShadow = "none";
+    if (text) text.style.background = "none";
+    const letters = await this.raster(keep, box.crop, true);
+    if (a) a.style.boxShadow = saved[0] ?? "";
+    if (text) text.style.background = saved[1] ?? "";
+    if (!letters) return;
+
+    const r = this.rs;
+    for (const u of units) {
+      const i = Number(u.dataset.u);
+      const anims = plan.units[i];
+      if (!anims) continue;
+      const w = u.offsetWidth;
+      const h = u.offsetHeight;
+      // Small side padding keeps italic overhang; neighbours are separated by side bearings.
+      const pad = h * 0.08;
+      const level: Level = { layer: { type: "text", animations: anims } as Level["layer"], el: u, rest: new DOMMatrix().translate(u.offsetLeft, u.offsetTop), w, h, clipTo: { x: -pad, y: -pad, w: w + 2 * pad, h: h + 2 * pad } };
+      const chain = restChain.multiply(level.rest);
+      const crop = this.boundsOf(chain, -pad, -pad, w + 2 * pad, h + 2 * pad, box.crop);
+      // Offsets in raster px from the letters bitmap's own (floored) origin.
+      const px = Math.floor(crop.x * r);
+      const py = Math.floor(crop.y * r);
+      const bmp = await createImageBitmap(letters, px - Math.floor(box.crop.x * r), py - Math.floor(box.crop.y * r), Math.max(1, Math.ceil(crop.w * r)), Math.max(1, Math.ceil(crop.h * r)));
+      this.sprites.push({ ...box, levels: [...box.levels, level], restInv: chain.inverse(), bitmap: bmp, crop: { x: px / r, y: py / r, w: crop.w, h: crop.h }, blurCache: new Map() });
+    }
+    letters.close();
+  }
+
+  /** Axis-aligned stage-space bounds of a local box, clamped to `within`. */
+  private boundsOf(m: DOMMatrix, x: number, y: number, w: number, h: number, within: Rect): Rect {
+    const pts = [new DOMPoint(x, y), new DOMPoint(x + w, y), new DOMPoint(x, y + h), new DOMPoint(x + w, y + h)].map((p) => m.transformPoint(p));
+    const minX = Math.max(within.x, Math.min(...pts.map((p) => p.x)));
+    const minY = Math.max(within.y, Math.min(...pts.map((p) => p.y)));
+    const maxX = Math.min(within.x + within.w, Math.max(...pts.map((p) => p.x)));
+    const maxY = Math.min(within.y + within.h, Math.max(...pts.map((p) => p.y)));
+    return { x: minX, y: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY) };
+  }
+
   /** Rest-state box of a layer in stage space, padded for shadows and overflowing text. */
   private cropFor(m: DOMMatrix, w: number, h: number): Rect {
     const pad = Math.round(Math.max(this.width, this.height) * 0.08);
@@ -276,6 +382,31 @@ export class StageCompositor {
     return bmp;
   }
 
+  private async loadImages(ids: string[]): Promise<DrawEnv["images"]> {
+    const map: DrawEnv["images"] = new Map();
+    await Promise.all(
+      ids.map(
+        (id) =>
+          new Promise<void>((resolve) => {
+            const src = this.doc.assets[id]?.src;
+            if (!src) return resolve();
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = () => {
+              map.set(id, img);
+              resolve();
+            };
+            img.onerror = () => {
+              this.warnings.push(`An effect image could not be loaded: ${src.split("/").pop()}`);
+              resolve();
+            };
+            img.src = src;
+          }),
+      ),
+    );
+    return map;
+  }
+
   private async openVideo(src: string): Promise<HTMLVideoElement | null> {
     const v = document.createElement("video");
     v.crossOrigin = "anonymous";
@@ -299,20 +430,14 @@ export class StageCompositor {
 
 /* ------------------------------------------------------------------ helpers */
 
-/** The `.vx-a` motion transform (translate · rotate · scale around the box centre), in stage px. */
+/** The `.vx-a` motion transform (translate · rotate · scale · rotateY · skewX around the box centre), in stage px. */
 export function animMatrix(st: LayerState, w: number, h: number, k: number): DOMMatrix {
-  return new DOMMatrix()
-    .translate(w / 2, h / 2)
-    .translate(st.x * k, st.y * k)
-    .rotate(st.rotate)
-    .scale(st.scale)
-    .translate(-w / 2, -h / 2);
+  return new DOMMatrix(stateMatrix2D(st, w, h, k));
 }
 
 /** The reveal mask (`inset()` from stateToCss) as a rectangle in the layer box. */
 export function clipRect(st: LayerState, w: number, h: number): Rect {
-  const c = st.clip / 100;
-  return st.clipSide === "bottom" ? { x: 0, y: h * c, w, h: h * (1 - c) } : { x: 0, y: 0, w: w * (1 - c), h };
+  return clipBox(st, w, h);
 }
 
 /** CSS transform of an element in its parent's box, transform-origin applied. */

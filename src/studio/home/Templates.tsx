@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { LayoutTemplate, Plus, Trash2 } from "lucide-react";
 import { HomeNav } from "./HomeNav";
 import { api } from "../api";
@@ -6,6 +6,9 @@ import { boot } from "../bootstrap";
 import { navigate } from "../App";
 import { useEditor } from "../store";
 import { typeMeta } from "../projectTypes";
+import { RECIPES, composeFromRecipe, type TemplateRecipe } from "@vastcr/engine/build";
+import type { VDocument } from "@vastcr/engine/core";
+import { TemplateGallery } from "./TemplateGallery";
 
 type LocalTemplate = { id: number; name: string; type: string; source: string; description: string | null; scenes: number | null; createdAt: string };
 type OfficialTemplate = { slug: string; name: string; description: string | null; type: string; previewUrl: string | null };
@@ -46,12 +49,14 @@ export function Templates() {
           <div className="st-home__hero">
             <div>
               <h1>Templates</h1>
-              <p>Start from a layout you saved, or from the official VASTCR library.</p>
+              <p>Original designs that fill with your brand, products and images. Hover to play, open to preview on every device.</p>
             </div>
           </div>
           <h2 className="st-section-title" style={{ marginTop: 0 }}>
-            Your templates
+            VASTCR library
           </h2>
+          <Library />
+          <h2 className="st-section-title">Your templates</h2>
           {items === null ? (
             <div className="st-spinner" />
           ) : items.length === 0 ? (
@@ -124,4 +129,17 @@ export function Templates() {
       </main>
     </div>
   );
+}
+
+/** Built-in templates (code recipes), previewed with the bundled placeholder art. */
+function Library() {
+  const base = `${boot().assetsUrl}templates/`;
+  const compose = useMemo(() => {
+    const cache = new Map<string, VDocument | null>();
+    return (r: TemplateRecipe) => {
+      if (!cache.has(r.id)) cache.set(r.id, r.kind === "page" ? null : composeFromRecipe(r, { title: r.name, placeholderBase: base }).doc);
+      return cache.get(r.id)!;
+    };
+  }, [base]);
+  return <TemplateGallery recipes={RECIPES.filter((r) => r.kind !== "page")} onUse={(id) => navigate(`/new?template=${id}`)} compose={compose} />;
 }

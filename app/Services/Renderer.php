@@ -166,6 +166,10 @@ class Renderer {
 				if ( is_string( $family ) ) {
 					$this->fonts[ $family ] = true;
 				}
+				$fx_family = $l['fx']['style']['fontFamily'] ?? null;
+				if ( 'effect' === $l['type'] && is_string( $fx_family ) ) {
+					$this->fonts[ $fx_family ] = true;
+				}
 				if ( in_array( $l['type'], array( 'button', 'product-card' ), true ) && empty( $family ) ) {
 					$this->fonts['Inter'] = true;
 				}
@@ -174,7 +178,7 @@ class Renderer {
 				}
 			}
 		};
-		foreach ( $this->doc['scenes'] as $scene ) {
+		foreach ( $this->with_globals( $this->doc['scenes'] ) as $scene ) {
 			$walk( $scene['layers'] ?? array() );
 		}
 		foreach ( FlowRenderer::fonts( $this->doc ) as $family ) {
@@ -218,7 +222,17 @@ class Renderer {
 				$html .= $this->slider_controls( count( $scenes ) );
 			}
 		}
-		$html .= '<script type="application/json" class="vx-data">' . wp_json_encode( $this->motion_payload( $scenes ), JSON_HEX_TAG | JSON_HEX_AMP ) . '</script>';
+		$globals = $this->doc['globals']['layers'] ?? array();
+		if ( $globals ) {
+			// Global layers: drawn once over the slides (or the top of a scroll story), so slide
+			// transitions never move them.
+			$html .= '<div class="vx-globals vx-s-global" data-scene="global">';
+			foreach ( $globals as $l ) {
+				$html .= $this->layer( $l );
+			}
+			$html .= '</div>';
+		}
+		$html .= '<script type="application/json" class="vx-data">' . wp_json_encode( $this->motion_payload( $this->with_globals( $scenes ) ), JSON_HEX_TAG | JSON_HEX_AMP ) . '</script>';
 		$html .= '</div>';
 		return $html;
 	}
@@ -338,17 +352,81 @@ class Renderer {
 	 * @param array<int,array<string,mixed>> $scenes Scenes.
 	 */
 	private function css( array $scenes ): string {
+		$scenes     = $this->with_globals( $scenes );
 		$css        = $this->artboard_rules( $scenes, $this->base );
 		$responsive = array_filter( array_slice( $this->doc['artboards'], 1 ), static fn( $a ) => ! empty( $a['maxContainerWidth'] ) );
 		usort( $responsive, static fn( $a, $b ) => $b['maxContainerWidth'] <=> $a['maxContainerWidth'] );
 		foreach ( $responsive as $ab ) {
 			$css .= '@container vx (max-width:' . (int) $ab['maxContainerWidth'] . 'px){' . $this->artboard_rules( $scenes, $ab ) . '}';
 		}
-		$bg = $this->doc['settings']['pageBackground'] ?? null;
+		$css .= $this->interaction_rules( $scenes );
+		$bg   = $this->doc['settings']['pageBackground'] ?? null;
 		if ( is_string( $bg ) ) {
 			$css .= '.' . $this->scope . '{background:' . $this->color( $bg ) . '}';
 		}
 		return $css . $this->flow->css( $scenes );
+	}
+
+	/**
+	 * Scenes plus the global layers container (doc.globals), for CSS, fonts and motion.
+	 *
+	 * @param array<int,array<string,mixed>> $scenes Scenes.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function with_globals( array $scenes ): array {
+		$g = $this->doc['globals'] ?? null;
+		return is_array( $g ) && ! empty( $g['layers'] ) ? array_merge( $scenes, array( $g ) ) : $scenes;
+	}
+
+	/**
+	 * Hover and cursor CSS. Uses the individual `translate`/`scale`/`rotate` properties, which
+	 * compose with the frame's `transform: rotate()`. Cursor effects (src/player/interact.ts) only
+	 * set --vx-mx/--vx-my/--vx-tilt; the transitions here smooth them.
+	 *
+	 * @param array<int,array<string,mixed>> $scenes Scenes.
+	 */
+	private function interaction_rules( array $scenes ): string {
+		$s     = '.' . $this->scope;
+		$bw    = (float) $this->base['width'];
+		$css   = '';
+		$hover = '';
+		$walk  = function ( array $layers ) use ( &$walk, &$css, &$hover, $s, $bw ) {
+			foreach ( $layers as $l ) {
+				$ix = (array) ( $l['interact'] ?? array() );
+				$h  = isset( $ix['hover'] ) ? (array) $ix['hover'] : null;
+				$c  = isset( $ix['cursor'] ) ? (array) $ix['cursor'] : null;
+				if ( $h || $c ) {
+					$ms   = (int) ( $h['duration'] ?? 300 );
+					$ease = 'cubic-bezier(.2,.8,.2,1)';
+					$css .= "$s .vx-l-{$l['id']}{translate:var(--vx-mx,0px) var(--vx-my,0px);rotate:var(--vx-tilt,0 0 1 0deg);transition:translate {$ms}ms $ease,scale {$ms}ms $ease,rotate {$ms}ms $ease,filter {$ms}ms $ease}";
+				}
+				if ( $h ) {
+					$lift   = (float) ( $h['lift'] ?? 0 );
+					$filter = array();
+					if ( 1.0 !== (float) ( $h['brightness'] ?? 1 ) ) {
+						$filter[] = 'brightness(' . round( (float) $h['brightness'], 3 ) . ')';
+					}
+					if ( ! empty( $h['shadow'] ) ) {
+						$filter[] = 'drop-shadow(0 ' . self::cq( 18, $bw ) . ' ' . self::cq( 28, $bw ) . ' rgba(0,0,0,.28))';
+					}
+					$hover .= "$s .vx-l-{$l['id']}:hover{" . ( 1.0 !== (float) ( $h['scale'] ?? 1 ) ? 'scale:' . round( (float) $h['scale'], 3 ) . ';' : '' ) . ( $lift ? 'translate:var(--vx-mx,0px) calc(var(--vx-my,0px) - ' . self::cq( $lift, $bw ) . ');' : '' ) . ( $filter ? 'filter:' . implode( ' ', $filter ) . ';' : '' ) . '}';
+				}
+				if ( 'group' === $l['type'] ) {
+					$walk( $l['children'] ?? array() );
+				}
+			}
+		};
+		foreach ( $scenes as $scene ) {
+			$walk( $scene['layers'] ?? array() );
+		}
+		if ( $hover ) {
+			$css .= '@media (hover:hover){' . $hover . '}';
+		}
+		if ( $css ) {
+			// Reduced motion keeps colour/shadow feedback but not movement.
+			$css .= "@media (prefers-reduced-motion:reduce){{$s} .vx-layer{translate:none!important;scale:none!important;rotate:none!important}}";
+		}
+		return $css;
 	}
 
 	/**
@@ -394,9 +472,17 @@ class Renderer {
 	private function text_css( array $style ): string {
 		$family                 = (string) ( $style['fontFamily'] ?? 'Inter' );
 		$this->fonts[ $family ] = true;
-		$cat                    = self::font_category( $family );
-		$stack                  = "'" . str_replace( array( "'", '"', ';', '<', '>' ), '', $family ) . "', " . ( 'sans' === $cat ? "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" : "ui-serif, Georgia, 'Times New Roman', serif" );
-		return 'font-family:' . $stack . ';font-weight:' . (int) ( $style['fontWeight'] ?? 400 ) . ';line-height:' . (float) ( $style['lineHeight'] ?? 1.2 ) . ';letter-spacing:' . round( (float) ( $style['letterSpacing'] ?? 0 ), 3 ) . 'em;color:' . $this->color( (string) ( $style['color'] ?? '#111111' ) ) . ';text-align:' . esc_attr( (string) ( $style['align'] ?? 'left' ) ) . ';text-transform:' . esc_attr( (string) ( $style['transform'] ?? 'none' ) ) . ';font-style:' . ( ! empty( $style['italic'] ) ? 'italic' : 'normal' ) . ';';
+		return 'font-family:' . self::font_stack( $family ) . ';font-weight:' . (int) ( $style['fontWeight'] ?? 400 ) . ';line-height:' . (float) ( $style['lineHeight'] ?? 1.2 ) . ';letter-spacing:' . round( (float) ( $style['letterSpacing'] ?? 0 ), 3 ) . 'em;color:' . $this->color( (string) ( $style['color'] ?? '#111111' ) ) . ';text-align:' . esc_attr( (string) ( $style['align'] ?? 'left' ) ) . ';text-transform:' . esc_attr( (string) ( $style['transform'] ?? 'none' ) ) . ';font-style:' . ( ! empty( $style['italic'] ) ? 'italic' : 'normal' ) . ';';
+	}
+
+	/**
+	 * CSS font-family stack with the same system fallbacks as Studio (src/shared/layout.ts).
+	 *
+	 * @param string $family Family.
+	 */
+	private static function font_stack( string $family ): string {
+		$cat = self::font_category( $family );
+		return "'" . str_replace( array( "'", '"', ';', '<', '>' ), '', $family ) . "', " . ( 'sans' === $cat ? "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" : "ui-serif, Georgia, 'Times New Roman', serif" );
 	}
 
 	/**
@@ -616,6 +702,9 @@ class Renderer {
 				}
 				return $out . '</div>';
 
+			case 'effect':
+				return $this->effect( $l );
+
 			case 'group':
 				$out = '<div class="vx-group"' . ( ! empty( $l['clip'] ) ? ' data-clip="true"' : '' ) . '>';
 				foreach ( $l['children'] ?? array() as $child ) {
@@ -624,6 +713,40 @@ class Renderer {
 				return $out . '</div>';
 		}
 		return '';
+	}
+
+	/**
+	 * Effect layer markup. Animated kinds are a <canvas> the player draws on (src/shared/effects.ts);
+	 * a gradient flow gets a static CSS gradient underneath so it never shows empty.
+	 * Before/after is plain DOM the player makes draggable.
+	 *
+	 * @param array<string,mixed> $l Layer.
+	 */
+	private function effect( array $l ): string {
+		$fx   = (array) ( $l['fx'] ?? array() );
+		$kind = (string) ( $fx['kind'] ?? '' );
+		$ids  = array_values( (array) ( $l['assetIds'] ?? array() ) );
+		if ( 'beforeAfter' === $kind ) {
+			$pos    = round( max( 0, min( 1, (float) ( $fx['position'] ?? 0.5 ) ) ) * 100, 2 );
+			$before = (string) ( $fx['beforeLabel'] ?? '' );
+			$after  = (string) ( $fx['afterLabel'] ?? '' );
+			$out    = '<div class="vx-ba" style="--vx-ba:' . esc_attr( (string) $pos ) . '%;--vx-ba-c:' . esc_attr( $this->color( (string) ( $fx['handleColor'] ?? '#ffffff' ) ) ) . '">';
+			$out   .= isset( $ids[0] ) ? $this->img( $ids[0], $before, 'vx-ba__img', '', false ) : '';
+			$out   .= '<div class="vx-ba__after">' . ( isset( $ids[1] ) ? $this->img( $ids[1], $after, 'vx-ba__img', '', false ) : '' ) . '</div>';
+			$out   .= '' !== $before ? '<span class="vx-ba__label" data-side="before">' . esc_html( $before ) . '</span>' : '';
+			$out   .= '' !== $after ? '<span class="vx-ba__label" data-side="after">' . esc_html( $after ) . '</span>' : '';
+			$out   .= '<span class="vx-ba__handle" role="slider" tabindex="0" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' . esc_attr( (string) round( $pos ) ) . '" aria-label="' . esc_attr__( 'Compare before and after', 'vastcr' ) . '"></span>';
+			return $out . '</div>';
+		}
+		$bg = '';
+		if ( 'gradientFlow' === $kind && ! empty( $fx['colors'] ) ) {
+			$bg = 'background:linear-gradient(135deg,' . implode( ',', array_map( fn( $c ) => $this->color( (string) $c ), (array) $fx['colors'] ) ) . ');';
+		}
+		$out = '<canvas class="vx-fx" data-fx="' . esc_attr( $kind ) . '" aria-hidden="true"' . ( $bg ? ' style="' . esc_attr( $bg ) . '"' : '' ) . '></canvas>';
+		if ( 'marquee' === $kind ) {
+			$out .= '<span class="vx-sr">' . esc_html( implode( ' ', array_map( 'strval', (array) ( $fx['items'] ?? array() ) ) ) ) . '</span>';
+		}
+		return $out;
 	}
 
 	/**
@@ -713,19 +836,58 @@ class Renderer {
 	 * @param int $count Slides.
 	 */
 	private function slider_controls( int $count ): string {
-		$out  = '<div class="vx-controls">';
-		$out .= '<button type="button" class="vx-prev" aria-label="' . esc_attr__( 'Previous slide', 'vastcr' ) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>';
-		$out .= '<div class="vx-dots">';
-		for ( $i = 0; $i < $count; $i++ ) {
-			/* translators: %d: slide number. */
-			$out .= '<button type="button" class="vx-dot" aria-label="' . esc_attr( sprintf( __( 'Go to slide %d', 'vastcr' ), $i + 1 ) ) . '"' . ( 0 === $i ? ' aria-current="true"' : '' ) . '></button>';
+		$nav    = (array) ( $this->doc['settings']['nav'] ?? array() );
+		$arrows = in_array( $nav['arrows'] ?? '', array( 'round', 'square', 'minimal', 'none' ), true ) ? $nav['arrows'] : 'round';
+		$at     = 'sides' === ( $nav['arrowsAt'] ?? '' ) ? 'sides' : 'bottom';
+		$dots   = in_array( $nav['dots'] ?? '', array( 'dots', 'lines', 'numbers', 'progress', 'none' ), true ) ? $nav['dots'] : 'dots';
+		$theme  = 'dark' === ( $nav['theme'] ?? '' ) ? 'dark' : 'light';
+		$prev   = '<button type="button" class="vx-prev" aria-label="' . esc_attr__( 'Previous slide', 'vastcr' ) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>';
+		$next   = '<button type="button" class="vx-next" aria-label="' . esc_attr__( 'Next slide', 'vastcr' ) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
+		$out    = '<div class="vx-controls" data-arrows="' . esc_attr( $arrows ) . '" data-at="' . esc_attr( $at ) . '" data-dots="' . esc_attr( $dots ) . '" data-theme="' . esc_attr( $theme ) . '">';
+		$out   .= 'none' !== $arrows ? $prev : '';
+		if ( 'none' !== $dots ) {
+			$out .= '<div class="vx-dots">';
+			for ( $i = 0; $i < $count; $i++ ) {
+				$label = 'numbers' === $dots ? '<span aria-hidden="true">' . esc_html( str_pad( (string) ( $i + 1 ), 2, '0', STR_PAD_LEFT ) ) . '</span>' : '';
+				/* translators: %d: slide number. */
+				$out .= '<button type="button" class="vx-dot" aria-label="' . esc_attr( sprintf( __( 'Go to slide %d', 'vastcr' ), $i + 1 ) ) . '"' . ( 0 === $i ? ' aria-current="true"' : '' ) . '>' . $label . '</button>';
+			}
+			$out .= '</div>';
 		}
-		$out .= '</div><button type="button" class="vx-next" aria-label="' . esc_attr__( 'Next slide', 'vastcr' ) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>';
-		return $out;
+		$out .= 'none' !== $arrows ? $next : '';
+		return $out . '</div>';
 	}
 
 	/**
-	 * Motion data for the player: timing only, no text or URLs.
+	 * What the player needs to draw or wire an effect layer: its config, image URLs and font stack.
+	 *
+	 * @param array<string,mixed> $l Effect layer.
+	 * @return array<string,mixed>|null
+	 */
+	private function effect_payload( array $l ): ?array {
+		$fx = (array) ( $l['fx'] ?? array() );
+		if ( empty( $fx['kind'] ) ) {
+			return null;
+		}
+		$img = array();
+		if ( 'filmstrip' === $fx['kind'] ) {
+			foreach ( (array) ( $l['assetIds'] ?? array() ) as $id ) {
+				$src = $this->asset_src( (string) $id );
+				if ( $src ) {
+					$img[ (string) $id ] = esc_url_raw( $src );
+				}
+			}
+		}
+		return array(
+			'fx'       => $fx,
+			'assetIds' => array_values( (array) ( $l['assetIds'] ?? array() ) ),
+			'img'      => (object) $img,
+			'font'     => 'marquee' === $fx['kind'] ? self::font_stack( (string) ( $fx['style']['fontFamily'] ?? 'Inter' ) ) : null,
+		);
+	}
+
+	/**
+	 * Motion data for the player: timing, plus effect configs (marquee text, filmstrip image URLs).
 	 *
 	 * @param array<int,array<string,mixed>> $scenes Scenes.
 	 * @return array<string,mixed>
@@ -739,12 +901,16 @@ class Renderer {
 			$layers = array();
 			$walk   = function ( array $ls ) use ( &$walk, &$layers ) {
 				foreach ( $ls as $l ) {
-					if ( ! empty( $l['animations'] ) || ! empty( $l['parallax'] ) ) {
+					$fx  = 'effect' === $l['type'] ? $this->effect_payload( $l ) : null;
+					$cur = $l['interact']['cursor'] ?? null;
+					if ( ! empty( $l['animations'] ) || ! empty( $l['parallax'] ) || $fx || $cur ) {
 						$layers[] = array_filter(
 							array(
 								'id'       => $l['id'],
 								'a'        => $l['animations'] ?? array(),
 								'parallax' => $l['parallax'] ?? null,
+								'fx'       => $fx,
+								'cursor'   => $cur,
 							),
 							static fn( $v ) => null !== $v
 						);

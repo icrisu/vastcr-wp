@@ -8,7 +8,8 @@ import { Inspector } from "./Inspector";
 import { Timeline } from "./Timeline";
 import { navigate } from "../App";
 import { PageEditor } from "../page/PageEditor";
-import type { VLayer } from "@vastcr/engine/core";
+import type { VAsset, VLayer } from "@vastcr/engine/core";
+import { groupSelection, ungroupSelection } from "./groupActions";
 import { newId } from "@vastcr/engine/core";
 import type { VOperation } from "@vastcr/engine/ops";
 
@@ -77,7 +78,7 @@ export function Editor({ projectId }: { projectId: number }) {
   );
 }
 
-function isTyping(e: KeyboardEvent): boolean {
+function isTyping(e: Event): boolean {
   const t = e.target as HTMLElement | null;
   return !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 }
@@ -136,15 +137,10 @@ function useKeyboard(notify: (k: "info" | "error" | "success", t: string) => voi
         if (s.dispatch(sel.map((l, i) => ({ op: "duplicateLayer", layerId: l.id, newId: ids[i] }) as VOperation), "Duplicate")) s.select(ids);
         return;
       }
-      if (mod && e.key.toLowerCase() === "c") {
-        clipboard = JSON.parse(JSON.stringify(sel));
-        notify("info", sel.length > 1 ? `${sel.length} layers copied` : "Layer copied");
-        return;
-      }
-      if (mod && e.key.toLowerCase() === "v" && clipboard.length) {
+      if (mod && e.key.toLowerCase() === "g") {
         e.preventDefault();
-        const pasted = clipboard.map((l) => reIdLayer(l));
-        if (s.dispatch(pasted.map((l) => ({ op: "addLayer", sceneId: scene.id, layer: { ...l, frame: { ...l.frame, x: l.frame.x + 24, y: l.frame.y + 24 } } }) as VOperation), "Paste")) s.select(pasted.map((l) => l.id));
+        if (e.shiftKey) ungroupSelection(notify);
+        else groupSelection(notify);
         return;
       }
       if (e.key.startsWith("Arrow")) {
@@ -163,10 +159,71 @@ function useKeyboard(notify: (k: "info" | "error" | "success", t: string) => voi
         );
       }
     };
+    // Copy/paste go through the system clipboard (marked JSON with the layers' assets), so
+    // layers paste between projects and tabs; the in-memory copy covers blocked clipboards.
+    const onCopy = (e: ClipboardEvent) => {
+      const s = useEditor.getState();
+      if (!s.doc || isTyping(e) || (s.doc.type === "page" && !s.motionSceneId)) return;
+      const sel = selectedLayers(s);
+      if (!sel.length) return;
+      clipboard = JSON.parse(JSON.stringify(sel));
+      const assets = Object.fromEntries([...layerAssetIds(sel)].filter((id) => s.doc!.assets[id]).map((id) => [id, s.doc!.assets[id]]));
+      e.clipboardData?.setData("text/plain", JSON.stringify({ [CLIP_MARK]: 1, layers: sel, assets }));
+      e.preventDefault();
+      notify("info", sel.length > 1 ? `${sel.length} layers copied` : "Layer copied");
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      const s = useEditor.getState();
+      const scene = currentScene(s);
+      if (!s.doc || !scene || isTyping(e) || (s.doc.type === "page" && !s.motionSceneId)) return;
+      let layers: VLayer[] = clipboard;
+      let assets: Record<string, VAsset> = {};
+      try {
+        const data = JSON.parse(e.clipboardData?.getData("text/plain") ?? "");
+        if (data?.[CLIP_MARK] === 1 && Array.isArray(data.layers)) {
+          layers = data.layers;
+          assets = data.assets ?? {};
+        }
+      } catch {
+        // Not our data: fall back to the in-memory copy.
+      }
+      if (!layers.length) return;
+      e.preventDefault();
+      const pasted = layers.map((l) => reIdLayer(l));
+      const missing = Object.values(assets).filter((a) => !s.doc!.assets[a.id]);
+      const ops = [...missing.map((asset) => ({ op: "addAsset", asset }) as VOperation), ...pasted.map((l) => ({ op: "addLayer", sceneId: scene.id, layer: { ...l, frame: { ...l.frame, x: l.frame.x + 24, y: l.frame.y + 24 } } }) as VOperation)];
+      if (s.dispatch(ops, "Paste")) s.select(pasted.map((l) => l.id));
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("copy", onCopy);
+    document.addEventListener("paste", onPaste);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("copy", onCopy);
+      document.removeEventListener("paste", onPaste);
+    };
   }, [notify]);
 }
+
+const CLIP_MARK = "vastcr.layers/1";
+
+/** Every asset a set of layers references (any depth: groups, fills, galleries, effects). */
+function layerAssetIds(layers: VLayer[]): Set<string> {
+  const ids = new Set<string>();
+  const walk = (v: unknown) => {
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (!v || typeof v !== "object") return;
+    for (const [k, x] of Object.entries(v)) {
+      if (/^(assetId|posterAssetId|imageAssetId)$/.test(k) && typeof x === "string") ids.add(x);
+      else if (k === "assetIds" && Array.isArray(x)) x.forEach((a) => typeof a === "string" && ids.add(a));
+      else walk(x);
+    }
+  };
+  walk(layers);
+  return ids;
+}
+
+
 
 function reIdLayer(l: VLayer): VLayer {
   const copy = JSON.parse(JSON.stringify(l)) as VLayer;

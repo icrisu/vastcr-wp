@@ -11,6 +11,9 @@
 .vx-text[data-valign="bottom"] { justify-content: flex-end; }
 .vx-text > span { display: block; min-height: 1em; }
 .vx-text a { color: inherit; }
+/* Split text: words never break inside; units move on their own (core/split.ts). */
+.vx-w { display: inline-block; white-space: nowrap; }
+.vx-u { display: inline-block; transform-origin: 50% 60%; }
 .vx-img, .vx-video { width: 100%; height: 100%; display: block; }
 .vx-shape { width: 100%; height: 100%; display: block; }
 .vx-btn { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; text-decoration: none; cursor: pointer; transition: filter .2s, transform .2s; white-space: nowrap; }
@@ -34,6 +37,21 @@
 .vx-gallery { width: 100%; height: 100%; display: grid; }
 .vx-gallery img { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 0; }
 .vx-gallery[data-layout="strip"] { grid-auto-flow: column; grid-auto-columns: 1fr; }
+/* Effects (src/shared/effects.ts draws the canvas kinds). */
+.vx-fx { display: block; width: 100%; height: 100%; }
+.vx-ba { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: pan-y; user-select: none; }
+.vx-ba__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.vx-ba__after { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--vx-ba, 50%)); }
+.vx-ba__handle { position: absolute; top: 0; bottom: 0; left: var(--vx-ba, 50%); width: 0; cursor: ew-resize; outline: none; }
+.vx-ba__handle::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: var(--vx-ba-c, #fff); box-shadow: 0 0 12px rgba(0,0,0,.25); }
+.vx-ba__handle::after { content: ""; position: absolute; top: 50%; left: 0; width: max(34px, 3cqw); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: var(--vx-ba-c, #fff); box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.vx-ba__handle:focus-visible::after { outline: 2px solid currentColor; outline-offset: 3px; }
+.vx-ba__label { position: absolute; top: max(10px, 1.2cqw); padding: .35em .7em; border-radius: 99px; background: rgba(0,0,0,.45); color: #fff; font: 600 max(11px, .9cqw)/1 Inter, ui-sans-serif, system-ui, sans-serif; backdrop-filter: blur(6px); pointer-events: none; }
+.vx-ba__label[data-side="before"] { left: max(10px, 1.2cqw); }
+.vx-ba__label[data-side="after"] { right: max(10px, 1.2cqw); }
+/* Global layers: one overlay above the slides / the top of the story (Renderer.php). */
+.vx-globals { position: absolute; left: 0; top: 0; width: 100%; z-index: 4; pointer-events: none; }
+.vx-globals > .vx-layer { pointer-events: auto; }
 .vx-group { position: absolute; inset: 0; }
 .vx-group[data-clip="true"] { overflow: hidden; }
 .vx-link { position: absolute; inset: 0; z-index: 1; }

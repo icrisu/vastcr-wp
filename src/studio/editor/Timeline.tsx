@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Copy, Pause, Play, Plus, SkipBack, Trash2, Music, Volume2, VolumeX } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, ChevronUp, Copy, Pause, Play, Plus, SkipBack, Trash2, Music, Volume2, VolumeX, ZoomIn, ZoomOut, Eye, EyeOff, Lock, Unlock } from "lucide-react";
 import type { VAnimation, VAudioTrack, VLayer, VScene } from "@vastcr/engine/core";
-import { animationTracks, newId } from "@vastcr/engine/core";
+import { animationTracks, newId, sampleLayer, splitEnd, countUnits, layerTexts } from "@vastcr/engine/core";
+import { addKeyframeAt, moveKeyframeTime } from "./keyframes";
 import { useEditor, currentScene } from "../store";
 import { layerIcon } from "./LeftPanel";
 import { pickMedia } from "../media";
@@ -23,6 +24,7 @@ export function Timeline() {
   const mode = useEditor((s) => s.mode);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(800);
+  const [zoom, setZoom] = useState(1);
 
   useEffect(() => {
     const el = bodyRef.current;
@@ -32,7 +34,8 @@ export function Timeline() {
     return () => ro.disconnect();
   }, [open]);
 
-  const pxPerMs = width / Math.max(scene.duration, 1000);
+  const pxPerMs = (width * zoom) / Math.max(scene.duration, 1000);
+  const zoomBy = (f: number) => setZoom((z) => Math.min(16, Math.max(1, Math.round(z * f * 100) / 100)));
   const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}.${String(Math.floor((ms % 1000) / 10)).padStart(2, "0")}`;
 
   const addScene = () => {
@@ -75,17 +78,31 @@ export function Timeline() {
           <Trash2 />
         </button>
         <div className="st-vsep" />
+        <button className="st-btn st-btn--ghost st-icon-btn" aria-label="Zoom out timeline" title="Zoom out (⌘ + scroll)" disabled={zoom <= 1} onClick={() => zoomBy(1 / 1.5)}>
+          <ZoomOut />
+        </button>
+        <button className="st-btn st-btn--ghost st-icon-btn" aria-label="Zoom in timeline" title="Zoom in (⌘ + scroll)" disabled={zoom >= 16} onClick={() => zoomBy(1.5)}>
+          <ZoomIn />
+        </button>
         <button className="st-btn st-btn--ghost st-icon-btn" aria-label={open ? "Collapse timeline" : "Expand timeline"} title={open ? "Collapse timeline (maximise canvas)" : "Expand timeline"} onClick={toggle}>
           {open ? <ChevronDown /> : <ChevronUp />}
         </button>
       </div>
       {open && (
-        <div className="st-time__body" ref={bodyRef}>
+        <div
+          className="st-time__body"
+          ref={bodyRef}
+          onWheel={(e) => {
+            if (!(e.metaKey || e.ctrlKey)) return;
+            e.preventDefault();
+            zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15);
+          }}
+        >
           <div className="st-track-names">
             <div className="st-track-name st-track-name--head" />
             {mode === "audio" ? <AudioNames /> : [...scene.layers].reverse().map((l) => <TrackName key={l.id} layer={l} />)}
           </div>
-          <div className="st-tracks" style={{ width: width + 16 }}>
+          <div className="st-tracks" style={{ width: width * zoom + 16 }}>
             <Ruler duration={scene.duration} pxPerMs={pxPerMs} onScrub={setPlayhead} />
             {mode === "audio"
               ? <AudioTracks pxPerMs={pxPerMs} sceneStart={doc.scenes.slice(0, doc.scenes.indexOf(scene)).reduce((s, x) => s + x.duration, 0)} />
@@ -102,11 +119,18 @@ export function Timeline() {
 function TrackName({ layer }: { layer: VLayer }) {
   const selected = useEditor((s) => s.selection.includes(layer.id));
   const select = useEditor((s) => s.select);
+  const dispatch = useEditor((s) => s.dispatch);
   const Icon = layerIcon(layer);
   return (
-    <div className="st-track-name" aria-selected={selected} onClick={() => select([layer.id])}>
+    <div className="st-track-name" aria-selected={selected} data-hidden={layer.hidden ? "true" : undefined} onClick={() => select([layer.id])}>
       <Icon />
-      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{layer.name}</span>
+      <span style={{ overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>{layer.name}</span>
+      <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm st-track-name__tool" aria-label={layer.hidden ? "Show layer" : "Hide layer"} aria-pressed={!!layer.hidden} onClick={(e) => (e.stopPropagation(), dispatch([{ op: "updateLayer", layerId: layer.id, patch: { hidden: !layer.hidden } }], layer.hidden ? "Show layer" : "Hide layer"))}>
+        {layer.hidden ? <EyeOff size={12} /> : <Eye size={12} />}
+      </button>
+      <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm st-track-name__tool" aria-label={layer.locked ? "Unlock layer" : "Lock layer"} aria-pressed={!!layer.locked} onClick={(e) => (e.stopPropagation(), dispatch([{ op: "updateLayer", layerId: layer.id, patch: { locked: !layer.locked } }], layer.locked ? "Unlock layer" : "Lock layer"))}>
+        {layer.locked ? <Lock size={12} /> : <Unlock size={12} />}
+      </button>
     </div>
   );
 }
@@ -140,6 +164,13 @@ function Ruler({ duration, pxPerMs, onScrub }: { duration: number; pxPerMs: numb
   );
 }
 
+/** Times other bars, the playhead and the scene end offer as snap targets. */
+function snapTargets(scene: VScene, except: string, playhead: number): number[] {
+  const out = [0, scene.duration, playhead];
+  for (const l of scene.layers) for (const a of l.animations ?? []) if (a.id !== except) out.push(a.start, a.start + a.duration);
+  return out;
+}
+
 function LayerTrack({ layer, pxPerMs, scene }: { layer: VLayer; pxPerMs: number; scene: VScene }) {
   const selected = useEditor((s) => s.selection.includes(layer.id));
   const select = useEditor((s) => s.select);
@@ -149,18 +180,30 @@ function LayerTrack({ layer, pxPerMs, scene }: { layer: VLayer; pxPerMs: number;
   const drag = (e: React.PointerEvent, a: VAnimation, edge: "move" | "l" | "r") => {
     e.stopPropagation();
     select([layer.id]);
+    if (layer.locked) return;
     const x0 = e.clientX;
     const key = `tl-${a.id}-${Date.now()}`;
-    const snap = (ms: number) => Math.round(ms / 50) * 50;
+    const targets = snapTargets(scene, a.id, useEditor.getState().playhead);
+    // Snap to a nearby target (6 px), else to a 50 ms grid; Alt = free.
+    const snap = (ms: number, free: boolean) => {
+      if (free) return Math.round(ms);
+      const near = targets.reduce((best, t) => (Math.abs(t - ms) < Math.abs(best - ms) ? t : best), Infinity);
+      return Math.abs(near - ms) * pxPerMs <= 6 ? near : Math.round(ms / 50) * 50;
+    };
     const move = (ev: PointerEvent) => {
       const d = (ev.clientX - x0) / pxPerMs;
       let { start, duration } = a;
-      if (edge === "move") start = Math.max(0, snap(a.start + d));
+      if (edge === "move") {
+        start = Math.max(0, snap(a.start + d, ev.altKey));
+        // Snap the end too when it lands closer to a target than the start does.
+        const endSnap = snap(a.start + a.duration + d, ev.altKey) - a.duration;
+        if (!ev.altKey && Math.abs(endSnap - (a.start + d)) < Math.abs(start - (a.start + d))) start = Math.max(0, endSnap);
+      }
       if (edge === "l") {
-        start = Math.max(0, Math.min(a.start + a.duration - 50, snap(a.start + d)));
+        start = Math.max(0, Math.min(a.start + a.duration - 50, snap(a.start + d, ev.altKey)));
         duration = a.duration - (start - a.start);
       }
-      if (edge === "r") duration = Math.max(50, snap(a.duration + d));
+      if (edge === "r") duration = Math.max(50, snap(a.start + a.duration + d, ev.altKey) - a.start);
       if (a.kind !== "loop") start = Math.min(start, Math.max(0, scene.duration - 50));
       dispatch([{ op: "setAnimation", layerId: layer.id, animation: { ...a, start, duration } }], "Retime animation", { coalesce: key });
     };
@@ -172,19 +215,69 @@ function LayerTrack({ layer, pxPerMs, scene }: { layer: VLayer; pxPerMs: number;
     window.addEventListener("pointerup", up);
   };
 
+  /** Drags every keyframe at time `t` (0..1 of the bar) along the bar. */
+  const dragKf = (e: React.PointerEvent, a: VAnimation, t: number, barEl: HTMLElement) => {
+    e.stopPropagation();
+    if (layer.locked) return;
+    const rect = barEl.getBoundingClientRect();
+    const key = `kf-${a.id}-${Date.now()}`;
+    let cur = t;
+    const move = (ev: PointerEvent) => {
+      const next = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+      const res = moveKeyframeTime(a, cur, ev.altKey ? next : Math.round(next * 40) / 40);
+      if (!res) return;
+      cur = res.t;
+      dispatch([{ op: "setAnimation", layerId: layer.id, animation: res.anim }], "Move keyframe", { coalesce: key });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const units = (a: VAnimation) => (a.split ? countUnits(layerTexts(layer), a.split.by) : 0);
   return (
-    <div className="st-track" aria-selected={selected} onPointerDown={() => select([layer.id])} onDoubleClick={() => setMode("animate")}>
+    <div className="st-track" aria-selected={selected} data-locked={layer.locked ? "true" : undefined} onPointerDown={() => select([layer.id])} onDoubleClick={() => setMode("animate")}>
       {(layer.animations ?? []).map((a) => {
         const end = a.kind === "loop" ? scene.duration : a.start + a.duration;
+        const custom = !!a.tracks?.length;
         const kfTimes = new Set<number>();
         for (const tr of animationTracks(a)) for (const k of tr.keyframes) kfTimes.add(k.t);
+        const tail = a.split && !a.split.typewriter && a.kind !== "loop" ? splitEnd(a, units(a)) - end : 0;
         return (
-          <div key={a.id} className="st-anim" data-kind={a.kind} style={{ left: a.start * pxPerMs, width: Math.max(14, (end - a.start) * pxPerMs) }} onPointerDown={(e) => drag(e, a, "move")} title={`${a.preset ?? "custom"} · ${a.start}–${a.start + a.duration} ms`}>
+          <Fragment key={a.id}>
+          {tail > 0 && <span className="st-anim__tail" style={{ left: end * pxPerMs, width: tail * pxPerMs }} aria-hidden title="Later letters/words finish here" />}
+          <div
+            className="st-anim"
+            data-kind={a.kind}
+            data-custom={custom ? "true" : undefined}
+            style={{ left: a.start * pxPerMs, width: Math.max(14, (end - a.start) * pxPerMs) }}
+            onPointerDown={(e) => drag(e, a, "move")}
+            onDoubleClick={(e) => {
+              // Double-click a custom bar: add a keyframe there (values sampled, so nothing jumps).
+              if (!custom || layer.locked) return;
+              e.stopPropagation();
+              const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+              const anim = addKeyframeAt(a, (e.clientX - r.left) / r.width, (tt) => sampleLayer({ animations: [{ ...a, start: 0, duration: 1 }] }, tt));
+              if (anim) dispatch([{ op: "setAnimation", layerId: layer.id, animation: anim }], "Add keyframe");
+            }}
+            title={`${a.preset ?? "custom"}${a.split ? (a.split.typewriter ? " · typewriter" : ` · by ${a.split.by === "chars" ? "letter" : "word"}`) : ""} · ${a.start}–${a.start + a.duration} ms${custom ? " · double-click to add a keyframe" : ""}`}
+          >
             <span className="st-anim__grip st-anim__grip--l" onPointerDown={(e) => drag(e, a, "l")} />
             {a.preset ?? "custom"}
-            {a.kind !== "loop" && [...kfTimes].map((t) => <span key={t} className="st-kf" style={{ left: `${t * 100}%` }} />)}
+            {a.kind !== "loop" &&
+              [...kfTimes].map((t) =>
+                custom ? (
+                  <span key={t} className="st-kf st-kf--edit" role="button" aria-label={`Keyframe at ${Math.round(a.start + t * a.duration)} ms`} title="Drag to retime (Alt: free)" style={{ left: `${t * 100}%` }} onPointerDown={(e) => dragKf(e, a, t, e.currentTarget.parentElement as HTMLElement)} />
+                ) : (
+                  <span key={t} className="st-kf" style={{ left: `${t * 100}%` }} />
+                ),
+              )}
             <span className="st-anim__grip st-anim__grip--r" onPointerDown={(e) => drag(e, a, "r")} />
           </div>
+          </Fragment>
         );
       })}
     </div>

@@ -182,7 +182,15 @@ class DocumentValidator {
 			return preg_replace( '/[^MmLlHhVvCcSsQqTtAaZz0-9.,\s-]/', '', $value );
 		}
 		if ( 'text' === $key ) {
-			return wp_strip_all_tags( $value );
+			// Text runs: wp_strip_all_tags() also trims, which glued runs together ("Bold " + "link"
+			// became "Boldlink"). Keep the run's own leading/trailing whitespace.
+			$core = wp_strip_all_tags( $value );
+			if ( '' === $core ) {
+				return '' === trim( $value ) ? $value : '';
+			}
+			preg_match( '/^\s*/u', $value, $lead );
+			preg_match( '/\s*$/u', $value, $trail );
+			return ( $lead[0] ?? '' ) . $core . ( $trail[0] ?? '' );
 		}
 		return wp_strip_all_tags( $value );
 	}

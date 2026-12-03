@@ -153,3 +153,46 @@ export function sceneH(doc: VDocument, sceneId: string | null, artboard: VArtboa
   const scene = doc.scenes.find((s) => s.id === sceneId) ?? doc.scenes[0];
   return sceneHeight(scene, artboard);
 }
+
+/** Full-scene box in base-artboard units (effects that fill the scene). */
+function fullFrame(doc: VDocument, artboard: VArtboard, sceneH: number) {
+  const base = baseArtboard(doc);
+  const k = base.width / artboard.width;
+  return { x: 0, y: 0, w: base.width, h: Math.round(sceneH * k), rotation: 0, opacity: 1 };
+}
+
+export type EffectKind = Extract<VLayer, { type: "effect" }>["fx"]["kind"];
+
+export const EFFECT_LABELS: Record<EffectKind, string> = {
+  particles: "Particles",
+  gradientFlow: "Gradient flow",
+  marquee: "Ticker",
+  filmstrip: "Filmstrip",
+  beforeAfter: "Before / after",
+};
+
+/** A new effect layer with tasteful defaults (brand colours when the project has a brand). */
+export function makeEffect(doc: VDocument, artboard: VArtboard, sceneH: number, kind: EffectKind, assets: VAsset[] = []): VLayer {
+  const b = doc.brand?.colors;
+  const base = { id: newId("l"), name: EFFECT_LABELS[kind], type: "effect" as const, animations: [], assetIds: assets.map((a) => a.id) };
+  switch (kind) {
+    case "particles":
+      return { ...base, frame: fullFrame(doc, artboard, sceneH), a11y: { decorative: true }, fx: { kind, preset: "dust", density: 1, size: 1, speed: 1, wind: 0, colors: [b?.surface ?? "#ffffff"], seed: Math.floor(Math.random() * 10000) } } as VLayer;
+    case "gradientFlow":
+      return { ...base, name: "Gradient flow", frame: fullFrame(doc, artboard, sceneH), a11y: { decorative: true }, fx: { kind, colors: [b?.background ?? "#0f1020", b?.primary ?? "#5b4bff", b?.accent ?? "#ff6a3d"], speed: 1, scale: 1, seed: Math.floor(Math.random() * 10000) } } as VLayer;
+    case "marquee": {
+      const f = fullFrame(doc, artboard, sceneH);
+      return { ...base, frame: { ...f, y: Math.max(0, f.h - 110), h: 80 }, fx: { kind, items: ["Free shipping", "New season", "Made to last"], separator: "•", speed: 80, direction: "left", style: style(doc, { fontFamily: doc.brand?.fonts.heading ?? "Inter", fontSize: 40, fontWeight: 600 }) } } as VLayer;
+    }
+    case "filmstrip": {
+      const f = fullFrame(doc, artboard, sceneH);
+      return { ...base, frame: { ...f, y: Math.round(f.h * 0.3), h: Math.round(f.h * 0.4) }, fx: { kind, speed: 40, direction: "left", itemWidth: 320, gap: 16, radius: 12 } } as VLayer;
+    }
+    case "beforeAfter":
+      return { ...base, frame: centeredFrame(doc, artboard, sceneH, 800, 520), fx: { kind, position: 0.5, beforeLabel: "Before", afterLabel: "After", handleColor: "#ffffff" } } as VLayer;
+  }
+}
+
+export function makeGallery(doc: VDocument, artboard: VArtboard, sceneH: number, assets: VAsset[]): VLayer {
+  return { id: newId("l"), name: "Gallery", type: "gallery", assetIds: assets.map((a) => a.id), layout: "grid", columns: Math.min(3, assets.length), gap: 12, frame: centeredFrame(doc, artboard, sceneH, 960, 640), animations: [] } as VLayer;
+}

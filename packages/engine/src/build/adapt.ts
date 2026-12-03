@@ -35,7 +35,7 @@ export function adaptSceneToArtboard(doc: VDocument, sceneId: string, artboardId
   const ops: VOperation[] = [];
   const visible = scene.layers.filter((l) => !l.hidden);
   const coverArea = (l: VLayer) => (l.frame.w * l.frame.h) / (base.width * baseH);
-  const isBackdrop = (l: VLayer) => (l.type === "image" || l.type === "video" || l.type === "shape") && coverArea(l) > 0.6;
+  const isBackdrop = (l: VLayer) => (l.type === "image" || l.type === "video" || l.type === "shape" || l.type === "effect") && coverArea(l) > 0.6;
 
   // Decorative shapes (panels, rules) only make sense in the original composition.
   const decorative = visible.filter((l) => l.type === "shape" && !isBackdrop(l));
@@ -86,12 +86,19 @@ export function adaptSceneToArtboard(doc: VDocument, sceneId: string, artboardId
       const w = Math.min(cw, Math.round(Math.max(l.frame.w * (W / base.width) * 1.6, fontSize * l.label.length * 0.62 + 2 * fontSize * 1.6)));
       ops.push({ op: "updateLayer", layerId: l.id, artboardId: ab.id, patch: { frame: { x: centered ? Math.round((W - w) / 2) : margin, y, w, h, rotation: 0 }, style: { fontSize } } });
       y += h;
+    } else if (l.type === "effect" && (l.fx.kind === "marquee" || l.fx.kind === "filmstrip")) {
+      // Edge-to-edge strips stay edge to edge and keep a readable height.
+      const h = Math.round(l.frame.h * Math.max(0.45, (W / base.width) * 1.8));
+      ops.push({ op: "updateLayer", layerId: l.id, artboardId: ab.id, patch: { frame: { x: 0, y, w: W, h, rotation: 0 } } });
+      y += h;
     } else {
       const ratio = l.frame.w / Math.max(1, l.frame.h);
-      const w = cw;
+      // A group keeps its own proportions; a small group (a drawn product, a badge) is not blown up to full width.
+      const w = l.type === "group" ? Math.min(cw, Math.round(Math.max(l.frame.w * (W / base.width) * 1.6, cw * 0.55))) : cw;
       const h = Math.round(w / ratio);
-      const x = margin;
+      const x = l.type === "group" && centered ? Math.round((W - w) / 2) : margin;
       ops.push({ op: "updateLayer", layerId: l.id, artboardId: ab.id, patch: { frame: { x, y, w, h, rotation: 0 } } });
+      if (l.type === "group") scaleChildren(l, w / l.frame.w, ab.id, ops);
       y += h;
     }
     prev = l;
@@ -117,4 +124,20 @@ export function adaptSceneToArtboard(doc: VDocument, sceneId: string, artboardId
   }
   ops.push({ op: "updateScene", sceneId: scene.id, patch: { heights: { [ab.id]: height } } });
   return ops;
+}
+
+/**
+ * Children of a group are positioned in the group's box in base units; when the group is
+ * resized on an artboard, give every child (and its text) the same scale so the block
+ * looks like a smaller copy of itself.
+ */
+function scaleChildren(g: Extract<VLayer, { type: "group" }>, s: number, abId: string, ops: VOperation[]) {
+  for (const c of g.children) {
+    const r = (n: number) => Math.round(n * s * 10) / 10;
+    const patch: Record<string, unknown> = { frame: { x: r(c.frame.x), y: r(c.frame.y), w: r(c.frame.w), h: r(c.frame.h) } };
+    const size = c.type === "text" ? c.style.fontSize : c.type === "button" || c.type === "product-card" ? (c.style?.fontSize ?? 16) : null;
+    if (size !== null) patch.style = { fontSize: Math.max(10, Math.round(size * s * 10) / 10) };
+    ops.push({ op: "updateLayer", layerId: c.id, artboardId: abId, patch });
+    if (c.type === "group") scaleChildren(c, s, abId, ops);
+  }
 }

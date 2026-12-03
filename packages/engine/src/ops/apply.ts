@@ -1,5 +1,6 @@
 import type { VDocument, VFlowBox, VFlowNode, VLayer, VNodeStyle, VScene } from "../schema/document";
 import { findLayer, newId, walkLayers } from "../core/tree";
+import { GLOBAL_SCENE_ID } from "../schema/constants";
 import { findNode, isBox, walkNodes, type NodeHit } from "../core/flow";
 import type { VOperation } from "./operations";
 
@@ -30,9 +31,16 @@ export function deepMerge<T>(target: T, patch: Record<string, unknown>): T {
 }
 
 function sceneById(doc: VDocument, sceneId: string, i: number): VScene {
+  // The global layers container is created on first use (adding or moving a layer into it).
+  if (sceneId === GLOBAL_SCENE_ID) return (doc.globals ??= createGlobals(doc));
   const s = doc.scenes.find((x) => x.id === sceneId);
   if (!s) throw new OpError(i, `scene "${sceneId}" not found`);
   return s;
+}
+
+function createGlobals(doc: VDocument): VScene {
+  const first = doc.scenes.find((x) => x.layout !== "flow") ?? doc.scenes[0];
+  return { id: GLOBAL_SCENE_ID, name: "Global layers", duration: first.duration, background: { type: "none" }, trigger: "enter", layers: [], ...(first.heights ? { heights: { ...first.heights } } : {}) };
 }
 
 function layerHit(doc: VDocument, layerId: string, i: number) {
@@ -48,6 +56,7 @@ function existingIds(doc: VDocument): Set<string> {
     for (const { layer: l } of walkLayers(s.layers)) existing.add(l.id);
     if (s.flow) for (const { node } of walkNodes(s.flow.children)) existing.add(node.id);
   }
+  for (const { layer: l } of walkLayers(doc.globals?.layers ?? [])) existing.add(l.id);
   return existing;
 }
 

@@ -1,8 +1,8 @@
 import { useShallow } from "zustand/react/shallow";
 import { useMemo } from "react";
-import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, AlignLeft, AlignCenter, AlignRight, Trash2, Copy, Plus, X, RotateCcw, ArrowUpToLine, ArrowDownToLine, Image as ImageIcon } from "lucide-react";
+import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, AlignLeft, AlignCenter, AlignRight, Trash2, Copy, Plus, X, RotateCcw, ArrowUpToLine, ArrowDownToLine, Image as ImageIcon, Group, Ungroup } from "lucide-react";
 import type { VAnimation, VDocument, VEasing, VFill, VFrame, VLayer, VPreset, VScene } from "@vastcr/engine/core";
-import { baseArtboard, resolveFrame, resolveFontSize, PRESETS_BY_KIND, newId, ARTBOARD_PRESETS, sceneHeight } from "@vastcr/engine/core";
+import { baseArtboard, resolveFrame, resolveFontSize, PRESETS_BY_KIND, PRESET_LABELS, newId, ARTBOARD_PRESETS, sceneHeight } from "@vastcr/engine/core";
 
 function artboardOf(doc: VDocument, id?: string) {
   return doc.artboards.find((a) => a.id === id) ?? doc.artboards[0];
@@ -14,25 +14,12 @@ import { NumField, ColorField, Seg, Field } from "../ui/fields";
 import { FONTS } from "../../shared/fonts";
 import { pickMedia } from "../media";
 import { layerIcon } from "./LeftPanel";
+import { groupSelection, ungroupSelection } from "./groupActions";
+import { EffectInspector } from "./EffectInspector";
+import { EFFECT_LABELS } from "./factory";
+import { InteractionControls, KeyframeTable, PresetPicker, ShadowControls, TextFxControls, toKeyframes } from "./MotionControls";
 
 const EASINGS: VEasing[] = ["easeOutCubic", "easeOutQuart", "easeOutExpo", "easeInOutCubic", "easeInOutExpo", "easeOutBack", "spring", "easeOut", "easeIn", "easeInOut", "linear"];
-const PRESET_LABEL: Record<VPreset, string> = {
-  fadeIn: "Fade in",
-  fadeOut: "Fade out",
-  slideUp: "Slide up",
-  slideDown: "Slide down",
-  slideLeft: "Slide left",
-  slideRight: "Slide right",
-  zoomIn: "Zoom in",
-  zoomOut: "Zoom out",
-  blurIn: "Blur in",
-  revealLeft: "Mask reveal →",
-  revealUp: "Mask reveal ↑",
-  rotateIn: "Rotate in",
-  kenBurns: "Ken Burns",
-  float: "Float",
-  pulse: "Pulse",
-};
 
 export function Inspector() {
   const layers = useEditor(useShallow(selectedLayers));
@@ -105,6 +92,11 @@ function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: bo
           <Icon size={14} />
         </span>
         <input className="st-input" aria-label="Layer name" value={layer.name} onChange={(e) => u.patch(layer.id, { name: e.target.value.slice(0, 300) }, "Rename", true)} />
+        {layer.type === "group" && (
+          <button className="st-btn st-btn--ghost st-icon-btn" aria-label="Ungroup" title="Ungroup (⇧⌘G)" onClick={() => ungroupSelection((k, t) => useEditor.getState().notify(k, t))}>
+            <Ungroup size={15} />
+          </button>
+        )}
         <button className="st-btn st-btn--ghost st-icon-btn" aria-label="Duplicate layer" title="Duplicate (⌘D)" onClick={() => u.dispatch([{ op: "duplicateLayer", layerId: layer.id, newId: newId("l") }], "Duplicate")}>
           <Copy size={15} />
         </button>
@@ -187,6 +179,9 @@ function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: bo
       <TypeSection layer={layer} doc={doc} />
       <AppearanceSection layer={layer} />
       {!motionFirst && motion}
+      <Section title="Interaction">
+        <InteractionControls layer={layer} patch={(p, label, live) => u.patch(layer.id, p, label, live)} />
+      </Section>
       {layer.type !== "button" && layer.type !== "product-card" && layer.type !== "hotspot" && (
         <Section title="Link">
           <input
@@ -227,6 +222,12 @@ function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: bo
 function TypeSection({ layer, doc }: { layer: VLayer; doc: VDocument }) {
   const u = useUpdate();
   switch (layer.type) {
+    case "effect":
+      return (
+        <Section title={EFFECT_LABELS[layer.fx.kind]}>
+          <EffectInspector layer={layer} patch={(p, label, live) => u.patch(layer.id, p, label, live)} />
+        </Section>
+      );
     case "text": {
       const s = layer.style;
       const set = (p: Partial<typeof s>, live = false) => u.patch(layer.id, { style: p }, "Text style", live);
@@ -422,14 +423,7 @@ function AppearanceSection({ layer }: { layer: VLayer }) {
           ))}
         </select>
       </div>
-      <label className="st-inline">
-        <input
-          type="checkbox"
-          checked={!!layer.shadow}
-          onChange={(e) => u.patch(layer.id, { shadow: e.target.checked ? { x: 0, y: 24, blur: 60, spread: -12, color: "#00000040" } : null }, "Shadow")}
-        />
-        Soft shadow
-      </label>
+      <ShadowControls layer={layer} patch={(p, label, live) => u.patch(layer.id, p, label, live)} />
     </Section>
   );
 }
@@ -486,8 +480,7 @@ export function FillEditor({ fill, onChange, allowNone }: { fill: VFill; onChang
 /* ───────── motion ───────── */
 function MotionSection({ layer, scene }: { layer: VLayer; scene: VScene }) {
   const dispatch = useEditor((s) => s.dispatch);
-  const selectedAnim = useEditor((s) => s.playhead);
-  void selectedAnim;
+  const playhead = useEditor((s) => s.playhead);
   const add = (kind: VAnimation["kind"]) => {
     const preset = kind === "in" ? "slideUp" : kind === "out" ? "fadeOut" : kind === "loop" ? "float" : "pulse";
     const start = kind === "out" ? Math.max(0, scene.duration - 700) : kind === "in" ? Math.min(400 + (layer.animations?.length ?? 0) * 150, scene.duration - 900) : 0;
@@ -509,22 +502,37 @@ function MotionSection({ layer, scene }: { layer: VLayer; scene: VScene }) {
       }
     >
       {(layer.animations ?? []).length === 0 && <p className="st-hint">No animation. Add an entrance to bring this layer in with intent.</p>}
+      <div className="st-row" style={{ marginBottom: 8 }}>
+        <NumField
+          label="⇅"
+          title="Scroll parallax (-100 … 100): moves slower or faster than the page while scrolling"
+          value={Math.round((layer.parallax ?? 0) * 100)}
+          min={-100}
+          max={100}
+          step={5}
+          onChange={(v, c) => dispatch([{ op: "updateLayer", layerId: layer.id, patch: v ? { parallax: v / 100 } : { parallax: null } }], "Parallax", !c ? { coalesce: `parallax-${layer.id}` } : undefined)}
+        />
+        <span className="st-hint" style={{ alignSelf: "center" }}>Scroll parallax</span>
+      </div>
       {(layer.animations ?? []).map((a) => (
         <div key={a.id} style={{ border: "1px solid var(--st-border)", borderRadius: 9, padding: 10, marginBottom: 8, background: "var(--st-bg)" }}>
           <div className="st-inline" style={{ marginBottom: 8 }}>
             <span className={`st-badge ${a.kind === "in" ? "st-badge--accent" : ""}`}>{a.kind}</span>
-            <select className="st-select" aria-label="Preset" value={a.tracks?.length ? "custom" : a.preset ?? ""} onChange={(e) => set(a, { preset: e.target.value as VPreset, tracks: undefined })}>
-              {a.tracks?.length ? <option value="custom">Custom keyframes</option> : null}
-              {PRESETS_BY_KIND[a.kind].map((p) => (
-                <option key={p} value={p}>
-                  {PRESET_LABEL[p]}
-                </option>
-              ))}
-            </select>
+            <span style={{ flex: 1, fontSize: 12 }}>{a.tracks?.length ? "Custom keyframes" : a.preset ? PRESET_LABELS[a.preset] : ""}</span>
+            {!a.tracks?.length && !a.split?.typewriter && (
+              <button className="st-btn st-btn--ghost" style={{ height: 22, padding: "0 6px", fontSize: 11 }} title="Edit this motion as keyframes on the timeline" onClick={() => set(a, toKeyframes(a))}>
+                Keyframes
+              </button>
+            )}
             <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label="Remove animation" onClick={() => dispatch([{ op: "removeAnimation", layerId: layer.id, animationId: a.id }], "Remove animation")}>
               <X size={13} />
             </button>
           </div>
+          {!a.split?.typewriter && <PresetPicker kind={a.kind} value={a.preset} custom={!!a.tracks?.length} onPick={(p: VPreset) => set(a, { preset: p, tracks: undefined })} />}
+          {layer.type === "text" && <TextFxControls anim={a} onChange={(p, live) => set(a, p, live)} />}
+          {!!a.tracks?.length && (
+            <KeyframeTable anim={a} playhead={playhead} onChange={(next, label, live) => dispatch([{ op: "setAnimation", layerId: layer.id, animation: next }], label, live ? { coalesce: `kf-${a.id}` } : undefined)} />
+          )}
           <div className="st-row">
             <NumField label="▸" title="Start (ms)" value={a.start} min={0} step={50} onChange={(v, c) => set(a, { start: v }, !c)} />
             <NumField label="⟷" title="Duration (ms)" value={a.duration} min={16} step={50} onChange={(v, c) => set(a, { duration: v }, !c)} />
@@ -593,7 +601,14 @@ function MultiInspector({ layers }: { layers: VLayer[] }) {
   };
   return (
     <>
-      <Section title={`${layers.length} layers`}>
+      <Section
+        title={`${layers.length} layers`}
+        action={
+          <button className="st-btn st-btn--ghost" style={{ height: 22, padding: "0 6px", fontSize: 11 }} title="Group (⌘G)" onClick={() => groupSelection((k, t) => useEditor.getState().notify(k, t))}>
+            <Group size={12} /> Group
+          </button>
+        }
+      >
         <span className="st-label">Align</span>
         <div className="st-inline" style={{ justifyContent: "space-between", marginBottom: 10 }}>
           <div className="st-seg">
@@ -712,6 +727,7 @@ function SceneInspector() {
                 <input type="checkbox" checked={doc.settings[k]} onChange={(e) => dispatch([{ op: "updateSettings", patch: { [k]: e.target.checked } }], "Settings")} /> {k === "controls" ? "Show arrows and dots" : k[0].toUpperCase() + k.slice(1)}
               </label>
             ))}
+            {doc.settings.controls && <NavControls />}
           </div>
         )}
         <div style={{ marginTop: 8 }}>
@@ -795,5 +811,39 @@ function SceneInspector() {
         )}
       </Section>
     </>
+  );
+}
+
+/** Slider navigation style (settings.nav), drawn by the website player. */
+function NavControls() {
+  const doc = useEditor((s) => s.doc)!;
+  const dispatch = useEditor((s) => s.dispatch);
+  const nav = { arrows: "round", arrowsAt: "bottom", dots: "dots", theme: "light", ...doc.settings.nav } as NonNullable<VDocument["settings"]["nav"]>;
+  const set = (p: Partial<typeof nav>) => dispatch([{ op: "updateSettings", patch: { nav: { ...nav, ...p } } }], "Navigation style");
+  return (
+    <div style={{ display: "grid", gap: 6, marginTop: 4 }}>
+      <div className="st-row">
+        <select className="st-select" aria-label="Arrows" value={nav.arrows} onChange={(e) => set({ arrows: e.target.value as typeof nav.arrows })}>
+          <option value="round">Round arrows</option>
+          <option value="square">Square arrows</option>
+          <option value="minimal">Minimal arrows</option>
+          <option value="none">No arrows</option>
+        </select>
+        <select className="st-select" aria-label="Arrow position" value={nav.arrowsAt} disabled={nav.arrows === "none"} onChange={(e) => set({ arrowsAt: e.target.value as typeof nav.arrowsAt })}>
+          <option value="bottom">At the bottom</option>
+          <option value="sides">On the sides</option>
+        </select>
+      </div>
+      <div className="st-row">
+        <select className="st-select" aria-label="Slide indicator" value={nav.dots} onChange={(e) => set({ dots: e.target.value as typeof nav.dots })}>
+          <option value="dots">Dots</option>
+          <option value="lines">Lines</option>
+          <option value="numbers">Numbers</option>
+          <option value="progress">Progress bars</option>
+          <option value="none">No indicator</option>
+        </select>
+        <Seg label="Theme" value={nav.theme} onChange={(theme) => set({ theme })} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
+      </div>
+    </div>
   );
 }

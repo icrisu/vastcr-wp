@@ -1,5 +1,6 @@
-import { sampleLayerSeries, sampleLayer, type LayerState, type VAnimation } from "@vastcr/engine/core";
+import { sampleLayerSeries, sampleLayer, clipInsets, stateTransform, PERSPECTIVE, type LayerState, type VAnimation } from "@vastcr/engine/core";
 import type { Payload } from "./types";
+import { splitLayerText } from "./split";
 import "./player.css";
 
 /**
@@ -12,15 +13,20 @@ import "./player.css";
 const FPS = 30;
 const reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function css(s: LayerState, base: number): Keyframe {
+/** One WAAPI keyframe. `threeD` must be the same for every frame of a series so transform lists interpolate. */
+export function css(s: LayerState, base: number, threeD = false): Keyframe {
   const u = (px: number) => `${((px / base) * 100).toFixed(4)}cqw`;
+  const [t, r, b, l] = clipInsets(s).map((v) => v.toFixed(2));
   return {
-    transform: `translate(${u(s.x)}, ${u(s.y)}) rotate(${s.rotate.toFixed(2)}deg) scale(${s.scale.toFixed(4)})`,
+    transform: stateTransform(s, u, threeD, `${(PERSPECTIVE * 100).toFixed(0)}cqw`),
     opacity: s.opacity,
     filter: s.blur > 0 ? `blur(${u(s.blur)})` : "blur(0px)",
-    clipPath: s.clip > 0 ? (s.clipSide === "bottom" ? `inset(${s.clip.toFixed(2)}% 0 0 0)` : `inset(0 ${s.clip.toFixed(2)}% 0 0)`) : "inset(0 0 0 0)",
+    clipPath: `inset(${t}% ${r}% ${b}% ${l}%)`,
   };
 }
+
+/** Whether any frame of a series needs the 3D transform list. */
+export const needs3D = (frames: LayerState[]) => frames.some((s) => s.skewX !== 0 || s.rotateY !== 0);
 
 class SceneMotion {
   anims: Animation[] = [];
@@ -29,26 +35,50 @@ class SceneMotion {
     for (const layer of scene.layers) {
       const el = stage.querySelector<HTMLElement>(`[data-layer="${CSS.escape(layer.id)}"] > .vx-a`);
       if (!el || !layer.a.length) continue;
-      const once = layer.a.filter((a) => a.kind !== "loop");
-      const loops = layer.a.filter((a) => a.kind === "loop");
-      if (once.length) {
-        const end = Math.max(...once.map((a) => a.start + a.duration));
-        const frames = sampleLayerSeries({ animations: once }, end, FPS);
-        const kfs = frames.map((s, i) => ({ ...css(s, base), offset: i / (frames.length - 1) }));
-        this.anims.push(el.animate(kfs, { duration: end, fill: "both", easing: "linear" }));
-        this.total = Math.max(this.total, end);
-      }
-      const target = (el.firstElementChild as HTMLElement | null) ?? el;
-      for (const a of loops) {
-        const local: VAnimation = { ...a, start: 0, iterations: undefined };
-        const n = Math.max(2, Math.ceil((a.duration / 1000) * FPS) + 1);
-        const kfs: Keyframe[] = [];
-        for (let i = 0; i < n; i++) kfs.push({ ...css(sampleLayer({ animations: [local] }, (i / (n - 1)) * a.duration * 0.9999), base), offset: i / (n - 1) });
-        this.anims.push(target.animate(kfs, { duration: a.duration, delay: a.start, iterations: a.iterations ?? Infinity, easing: "linear", fill: "both" }));
+      const box = layer.a.filter((a) => !a.split);
+      // The box's loops run on its first child so they compose with its one-off motion.
+      this.animate(el, (el.firstElementChild as HTMLElement | null) ?? el, box, base);
+      if (box.length < layer.a.length) {
+        const split = splitLayerText(el, layer.id, layer.a);
+        split?.units.forEach((u, i) => {
+          const anims = split.plan.units[i];
+          if (!anims) return;
+          // Looping units (a letter wave) need an inner box for the same reason.
+          let inner = u;
+          if (anims.some((a) => a.kind === "loop")) {
+            inner = document.createElement("span");
+            inner.className = "vx-u";
+            inner.append(...u.childNodes);
+            u.append(inner);
+          }
+          this.animate(u, inner, anims, base);
+        });
       }
     }
     this.total = Math.max(this.total, scene.duration);
     this.pause(0);
+  }
+  /** One-off animations are baked into one sampled series on `el`; loops repeat on `loopEl`. */
+  private animate(el: HTMLElement, loopEl: HTMLElement, anims: VAnimation[], base: number) {
+    const once = anims.filter((a) => a.kind !== "loop");
+    const loops = anims.filter((a) => a.kind === "loop");
+    if (once.length) {
+      const end = Math.max(...once.map((a) => a.start + a.duration));
+      const frames = sampleLayerSeries({ animations: once }, end, FPS);
+      const d3 = needs3D(frames);
+      const kfs = frames.map((s, i) => ({ ...css(s, base, d3), offset: i / (frames.length - 1) }));
+      this.anims.push(el.animate(kfs, { duration: end, fill: "both", easing: "linear" }));
+      this.total = Math.max(this.total, end);
+    }
+    for (const a of loops) {
+      const local: VAnimation = { ...a, start: 0, iterations: undefined };
+      const n = Math.max(2, Math.ceil((a.duration / 1000) * FPS) + 1);
+      const states: LayerState[] = [];
+      for (let i = 0; i < n; i++) states.push(sampleLayer({ animations: [local] }, (i / (n - 1)) * a.duration * 0.9999));
+      const d3 = needs3D(states);
+      const kfs: Keyframe[] = states.map((st, i) => ({ ...css(st, base, d3), offset: i / (n - 1) }));
+      this.anims.push(loopEl.animate(kfs, { duration: a.duration, delay: a.start, iterations: a.iterations ?? Infinity, easing: "linear", fill: "both" }));
+    }
   }
   play() {
     this.anims.forEach((a) => a.play());
@@ -97,6 +127,18 @@ function initRoot(root: HTMLElement) {
       if (scene) motions.set(stage, new SceneMotion(stage, scene, payload.base));
     });
   }
+  // Global layers play once, when the project first comes into view (they hold across slides).
+  const globalsEl = root.querySelector<HTMLElement>(":scope > .vx-globals");
+  const globalsScene = payload.scenes.find((s) => s.id === "global");
+  if (globalsEl && globalsScene && !staticMotion) {
+    const gm = new SceneMotion(globalsEl, globalsScene, payload.base);
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      gm.play();
+      io.disconnect();
+    }, { threshold: 0.2 });
+    io.observe(root);
+  }
   root.classList.add("vx-ready");
   const pres = payload.settings.presentation;
 
@@ -108,6 +150,12 @@ function initRoot(root: HTMLElement) {
 
   if (!staticMotion && payload.scenes.some((s) => s.layers.some((l) => l.parallax))) {
     void import("./parallax").then((m) => m.startParallax(root, payload));
+  }
+  if (payload.scenes.some((s) => s.layers.some((l) => l.fx))) {
+    void import("./effects").then((m) => m.startEffects(root, payload, staticMotion));
+  }
+  if (!staticMotion && payload.scenes.some((s) => s.layers.some((l) => l.cursor))) {
+    void import("./interact").then((m) => m.startInteract(root, payload));
   }
   if (payload.audio.length) {
     void import("./audio").then((m) => m.mountSound(root, payload));
@@ -183,9 +231,23 @@ function startSlider(root: HTMLElement, stages: HTMLElement[], payload: Payload,
   const auto = payload.settings.autoplay && !staticMotion && stages.length > 1;
   const dots = [...root.querySelectorAll<HTMLButtonElement>(".vx-dot")];
 
+  const controls = root.querySelector<HTMLElement>(".vx-controls");
+  /** Progress-style dots fill over the slide's duration and pause with autoplay. */
+  const progress = (run: boolean) => {
+    if (!controls || controls.dataset.dots !== "progress") return;
+    dots.forEach((d, i) => {
+      d.removeAttribute("data-run");
+      if (i === index && run) {
+        d.style.setProperty("--vx-dur", `${payload.scenes[index]?.duration ?? 6000}ms`);
+        void d.offsetWidth; // restart the CSS animation
+        d.setAttribute("data-run", "");
+      }
+    });
+  };
   const schedule = () => {
     if (timer) clearTimeout(timer);
     timer = null;
+    controls?.toggleAttribute("data-paused", paused || !visible);
     if (!auto || paused || !visible) return;
     const scene = payload.scenes[index];
     if (!payload.settings.loop && index === stages.length - 1) return;
@@ -215,6 +277,8 @@ function startSlider(root: HTMLElement, stages: HTMLElement[], payload: Payload,
     else done();
     dots.forEach((d, i) => (i === next ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current")));
     index = next;
+    root.dispatchEvent(new CustomEvent("vx:slide", { detail: { index } }));
+    progress(auto);
     schedule();
   };
 
@@ -242,6 +306,7 @@ function startSlider(root: HTMLElement, stages: HTMLElement[], payload: Payload,
 
   if (staticMotion) return;
   motions.get(stages[0])?.play();
+  progress(auto);
   schedule();
 }
 

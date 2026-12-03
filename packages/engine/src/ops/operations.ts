@@ -24,7 +24,7 @@ export const Operation = z.discriminatedUnion("op", [
   z.object({ op: z.literal("reorderScene"), sceneId: id, index: z.number().int().min(0) }),
   z.object({ op: z.literal("setAnimation"), layerId: id, animation: Animation }),
   z.object({ op: z.literal("removeAnimation"), layerId: id, animationId: id }),
-  z.object({ op: z.literal("setTracks"), layerId: id, animationId: id, tracks: z.array(Track).max(7) }),
+  z.object({ op: z.literal("setTracks"), layerId: id, animationId: id, tracks: z.array(Track).max(9) }),
   z.object({ op: z.literal("addAsset"), asset: Asset }),
   z.object({ op: z.literal("removeAsset"), assetId: id }),
   z.object({ op: z.literal("setAudioTrack"), track: AudioTrack }),

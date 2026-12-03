@@ -23,12 +23,20 @@ import {
   Info,
   Group,
   Shapes,
+  Wand2,
+  Waves,
+  TextCursorInput,
+  GalleryHorizontal,
+  SplitSquareHorizontal,
+  Globe,
+  ArrowDownToLine,
 } from "lucide-react";
 import type { VLayer, VAsset } from "@vastcr/engine/core";
+import { GLOBAL_SCENE_ID } from "@vastcr/engine/schema";
 import { analyzeDocument } from "@vastcr/engine/analyze";
 import type { VOperation } from "@vastcr/engine/ops";
 import { useEditor, currentArtboard, currentScene, type LeftPanel as Panel } from "../store";
-import { TEXT_PRESETS, makeButton, makeHotspot, makeImage, makeProductCard, makeShape, makeText, makeVideo, sceneH } from "./factory";
+import { TEXT_PRESETS, EFFECT_LABELS, makeButton, makeEffect, makeGallery, makeHotspot, makeImage, makeProductCard, makeShape, makeText, makeVideo, sceneH } from "./factory";
 import { pickMedia } from "../media";
 import { api, type Product } from "../api";
 import { boot } from "../bootstrap";
@@ -89,23 +97,18 @@ export function layerIcon(l: VLayer) {
       return ShoppingBag;
     case "gallery":
       return LayoutGrid;
+    case "effect":
+      return Wand2;
     case "group":
       return Group;
   }
 }
 
 function LayersPanel() {
+  const doc = useEditor((s) => s.doc)!;
   const scene = useEditor(currentScene)!;
-  const selection = useEditor((s) => s.selection);
-  const select = useEditor((s) => s.select);
-  const dispatch = useEditor((s) => s.dispatch);
-  const [drag, setDrag] = useState<string | null>(null);
-  const [over, setOver] = useState<string | null>(null);
-  const [renaming, setRenaming] = useState<string | null>(null);
-  // Topmost layer first (render order is bottom → top).
-  const ordered = [...scene.layers].reverse();
-
-  if (!scene.layers.length) {
+  const globals = doc.globals?.layers ?? [];
+  if (!scene.layers.length && !globals.length) {
     return (
       <div className="st-panel-pad">
         <p className="st-hint">This scene is empty. Use the Add tab to place text, media, shapes or products.</p>
@@ -113,7 +116,37 @@ function LayersPanel() {
     );
   }
   return (
-    <div className="st-panel-pad" role="listbox" aria-label="Layers" aria-multiselectable>
+    <div className="st-panel-pad">
+      {globals.length > 0 && (
+        <>
+          <p className="st-label" title="Shown above every scene; their motion plays once">
+            <Globe size={11} /> On every scene
+          </p>
+          <LayerList layers={globals} scope="global" sceneId={scene.id} />
+          <p className="st-label" style={{ marginTop: 12 }}>
+            {scene.name}
+          </p>
+        </>
+      )}
+      <LayerList layers={scene.layers} scope="scene" sceneId={scene.id} />
+      <p className="st-hint" style={{ marginTop: 12 }}>
+        Drag to reorder · double-click to rename · Shift-click to multi-select
+      </p>
+    </div>
+  );
+}
+
+function LayerList({ layers, scope, sceneId }: { layers: VLayer[]; scope: "scene" | "global"; sceneId: string }) {
+  const selection = useEditor((s) => s.selection);
+  const select = useEditor((s) => s.select);
+  const dispatch = useEditor((s) => s.dispatch);
+  const [drag, setDrag] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  // Topmost layer first (render order is bottom → top).
+  const ordered = [...layers].reverse();
+  return (
+    <div role="listbox" aria-label={scope === "global" ? "Global layers" : "Layers"} aria-multiselectable>
       {ordered.map((l) => {
         const Icon = layerIcon(l);
         const selected = selection.includes(l.id);
@@ -133,8 +166,8 @@ function LayersPanel() {
             }}
             onDragLeave={() => setOver((o) => (o === l.id ? null : o))}
             onDrop={() => {
-              if (drag && drag !== l.id) {
-                const targetIndex = scene.layers.findIndex((x) => x.id === l.id);
+              if (drag && drag !== l.id && layers.some((x) => x.id === drag)) {
+                const targetIndex = layers.findIndex((x) => x.id === l.id);
                 dispatch([{ op: "reorderLayer", layerId: drag, index: targetIndex }], "Reorder");
               }
               setDrag(null);
@@ -166,6 +199,17 @@ function LayersPanel() {
             <span className="st-layer__actions">
               <button
                 className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm"
+                aria-label={scope === "global" ? "Move to this scene only" : "Show on every scene"}
+                title={scope === "global" ? "Move to this scene only" : "Show on every scene (logo, menu, call to action)"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  dispatch([{ op: "moveLayerToScene", layerId: l.id, sceneId: scope === "global" ? sceneId : GLOBAL_SCENE_ID }], scope === "global" ? "Move to scene" : "Show on every scene");
+                }}
+              >
+                {scope === "global" ? <ArrowDownToLine size={13} /> : <Globe size={13} />}
+              </button>
+              <button
+                className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm"
                 aria-label={l.hidden ? "Show layer" : "Hide layer"}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -188,9 +232,6 @@ function LayersPanel() {
           </div>
         );
       })}
-      <p className="st-hint" style={{ marginTop: 12 }}>
-        Drag to reorder · double-click to rename · Shift-click to multi-select
-      </p>
     </div>
   );
 }
@@ -280,6 +321,54 @@ function AddPanel() {
               }}
             >
               <Film /> Video
+            </button>
+            <button
+              className="st-tile"
+              onClick={async () => {
+                const list = await pickMedia({ type: "image", multiple: true, title: "Choose gallery images" });
+                if (list.length) insert(makeGallery(doc, artboard, h, list.slice(0, 60)), list.slice(0, 60));
+              }}
+            >
+              <LayoutGrid /> Gallery
+            </button>
+          </>
+        )}
+      </div>
+      <p className="st-label" style={{ marginTop: 14 }}>
+        Effects
+      </p>
+      <div className="st-tiles">
+        <button className="st-tile" title="Snow, dust, bokeh, confetti, rain, embers or stars" onClick={() => insert(makeEffect(doc, artboard, h, "particles"))}>
+          <Sparkles /> {EFFECT_LABELS.particles}
+        </button>
+        <button className="st-tile" title="A slowly moving colour field" onClick={() => insert(makeEffect(doc, artboard, h, "gradientFlow"))}>
+          <Waves /> {EFFECT_LABELS.gradientFlow}
+        </button>
+        <button className="st-tile" title="An endless line of text" onClick={() => insert(makeEffect(doc, artboard, h, "marquee"))}>
+          <TextCursorInput /> {EFFECT_LABELS.marquee}
+        </button>
+        {canUpload && (
+          <>
+            <button
+              className="st-tile"
+              title="An endless strip of images"
+              onClick={async () => {
+                const list = await pickMedia({ type: "image", multiple: true, title: "Choose filmstrip images" });
+                if (list.length) insert(makeEffect(doc, artboard, h, "filmstrip", list.slice(0, 40)), list.slice(0, 40));
+              }}
+            >
+              <GalleryHorizontal /> {EFFECT_LABELS.filmstrip}
+            </button>
+            <button
+              className="st-tile"
+              title="Drag to compare two images"
+              onClick={async () => {
+                const list = await pickMedia({ type: "image", multiple: true, title: "Choose the before and after images (2)" });
+                if (list.length >= 2) insert(makeEffect(doc, artboard, h, "beforeAfter", list.slice(0, 2)), list.slice(0, 2));
+                else if (list.length) useEditor.getState().notify("error", "Choose two images: before, then after.");
+              }}
+            >
+              <SplitSquareHorizontal /> {EFFECT_LABELS.beforeAfter}
             </button>
           </>
         )}

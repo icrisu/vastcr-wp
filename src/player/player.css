@@ -19,6 +19,34 @@
 .vx-dots { display: flex; gap: 8px; padding: 8px 10px; border-radius: 99px; background: rgba(0,0,0,.25); backdrop-filter: blur(6px); }
 .vx-dot { width: 8px; height: 8px; border-radius: 50% !important; background: rgba(255,255,255,.55) !important; transition: width .3s, background .3s; }
 .vx-dot[aria-current="true"] { width: 22px; border-radius: 99px !important; background: #fff !important; }
+/* Navigation styles (settings.nav → data-* on .vx-controls). */
+.vx-controls[data-at="sides"] { top: 0; align-items: flex-end; }
+.vx-controls[data-at="sides"] .vx-prev, .vx-controls[data-at="sides"] .vx-next { position: absolute; top: 50%; translate: 0 -50%; }
+.vx-controls[data-at="sides"] .vx-prev { left: max(12px, 2cqw); }
+.vx-controls[data-at="sides"] .vx-next { right: max(12px, 2cqw); }
+.vx-controls[data-arrows="square"] .vx-prev, .vx-controls[data-arrows="square"] .vx-next { border-radius: max(6px, .5cqw); }
+.vx-controls[data-arrows="minimal"] .vx-prev, .vx-controls[data-arrows="minimal"] .vx-next { background: none !important; box-shadow: none; }
+.vx-controls[data-arrows="minimal"] svg { width: 70%; height: 70%; stroke: #fff; stroke-width: 1.5; filter: drop-shadow(0 1px 6px rgba(0,0,0,.35)); }
+.vx-controls[data-theme="dark"] .vx-prev, .vx-controls[data-theme="dark"] .vx-next { background: rgba(17,17,17,.86) !important; }
+.vx-controls[data-theme="dark"] svg { stroke: #fff; }
+.vx-controls[data-theme="dark"][data-arrows="minimal"] svg { stroke: #111; filter: none; }
+.vx-controls[data-theme="dark"] .vx-dots { background: rgba(255,255,255,.55); }
+.vx-controls[data-theme="dark"] .vx-dot { background: rgba(17,17,17,.35) !important; }
+.vx-controls[data-theme="dark"] .vx-dot[aria-current="true"] { background: #111 !important; }
+.vx-controls[data-dots="lines"] .vx-dots, .vx-controls[data-dots="progress"] .vx-dots, .vx-controls[data-dots="numbers"] .vx-dots { background: none; backdrop-filter: none; }
+.vx-controls[data-dots="lines"] .vx-dot { width: max(22px, 2cqw); height: 3px; border-radius: 2px !important; }
+.vx-controls[data-dots="lines"] .vx-dot[aria-current="true"] { width: max(40px, 3.6cqw); }
+.vx-controls[data-dots="numbers"] .vx-dot { width: auto; height: auto; border-radius: 0 !important; background: none !important; color: rgba(255,255,255,.6); font: 600 max(12px, .9cqw)/1 Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: .04em; padding: 4px 2px; border-bottom: 2px solid transparent !important; }
+.vx-controls[data-dots="numbers"] .vx-dot[aria-current="true"] { color: #fff; border-bottom-color: currentColor !important; width: auto; }
+.vx-controls[data-theme="dark"][data-dots="numbers"] .vx-dot { color: rgba(17,17,17,.55); }
+.vx-controls[data-theme="dark"][data-dots="numbers"] .vx-dot[aria-current="true"] { color: #111; }
+.vx-controls[data-dots="progress"] .vx-dot { width: max(36px, 3cqw); height: 3px; border-radius: 2px !important; overflow: hidden; }
+.vx-controls[data-dots="progress"] .vx-dot[aria-current="true"] { width: max(36px, 3cqw); background: rgba(255,255,255,.35) !important; }
+.vx-controls[data-dots="progress"] .vx-dot::after { content: ""; display: block; height: 100%; width: 0; background: #fff; }
+.vx-controls[data-dots="progress"] .vx-dot[data-run]::after { animation: vx-progress var(--vx-dur, 6s) linear forwards; }
+.vx-controls[data-paused] .vx-dot::after { animation-play-state: paused !important; }
+.vx-controls[data-theme="dark"][data-dots="progress"] .vx-dot::after { background: #111; }
+@keyframes vx-progress { to { width: 100%; } }
 .vx-root :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .vx-sound { position: absolute; right: max(12px, 1.6cqw); top: max(12px, 1.6cqw); z-index: 6; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; background: rgba(0,0,0,.45); color: #fff; display: grid; place-items: center; backdrop-filter: blur(6px); }
 .vx-sound svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

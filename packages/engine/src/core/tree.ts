@@ -10,8 +10,15 @@ export function* walkLayers(layers: VLayer[], parent: VLayer | null = null): Gen
   }
 }
 
-export function findLayer(doc: Pick<VDocument, "scenes">, layerId: string): { scene: VScene; layer: VLayer; siblings: VLayer[]; index: number; parent: VLayer | null } | null {
-  for (const scene of doc.scenes) {
+type DocScenes = Pick<VDocument, "scenes"> & Partial<Pick<VDocument, "globals">>;
+
+/** Canvas scenes plus the global layers container (if any). */
+export function layerScenes(doc: DocScenes): VScene[] {
+  return doc.globals ? [...doc.scenes, doc.globals] : doc.scenes;
+}
+
+export function findLayer(doc: DocScenes, layerId: string): { scene: VScene; layer: VLayer; siblings: VLayer[]; index: number; parent: VLayer | null } | null {
+  for (const scene of layerScenes(doc)) {
     for (const hit of walkLayers(scene.layers)) {
       if (hit.layer.id === layerId) return { scene, ...hit };
     }
@@ -19,9 +26,9 @@ export function findLayer(doc: Pick<VDocument, "scenes">, layerId: string): { sc
   return null;
 }
 
-export function allLayers(doc: Pick<VDocument, "scenes">): { scene: VScene; layer: VLayer }[] {
+export function allLayers(doc: DocScenes): { scene: VScene; layer: VLayer }[] {
   const out: { scene: VScene; layer: VLayer }[] = [];
-  for (const scene of doc.scenes) for (const { layer } of walkLayers(scene.layers)) out.push({ scene, layer });
+  for (const scene of layerScenes(doc)) for (const { layer } of walkLayers(scene.layers)) out.push({ scene, layer });
   return out;
 }
 
@@ -33,12 +40,12 @@ export function referencedAssetIds(doc: VDocument): Set<string> {
     if (x?.assetId) ids.add(x.assetId);
     if (x?.posterAssetId) ids.add(x.posterAssetId);
   };
-  for (const scene of doc.scenes) {
+  for (const scene of layerScenes(doc)) {
     fill(scene.background);
     for (const { layer } of walkLayers(scene.layers)) {
       if (layer.type === "image" || layer.type === "video") ids.add(layer.assetId);
       if (layer.type === "video" && layer.posterAssetId) ids.add(layer.posterAssetId);
-      if (layer.type === "gallery") layer.assetIds.forEach((a) => ids.add(a));
+      if (layer.type === "gallery" || layer.type === "effect") layer.assetIds.forEach((a) => ids.add(a));
       if (layer.type === "text") fill(layer.background);
       if (layer.type === "shape") fill(layer.fill);
       if ((layer.type === "product-card" || layer.type === "hotspot") && layer.product?.snapshot?.imageAssetId) ids.add(layer.product.snapshot.imageAssetId);

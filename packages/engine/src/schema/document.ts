@@ -11,8 +11,8 @@ import { z } from "zod";
  * space); times are milliseconds; angles are degrees; opacity is 0..1.
  */
 
-import { DOC_SCHEMA } from "./constants";
-export { DOC_SCHEMA };
+import { DOC_SCHEMA, GLOBAL_SCENE_ID } from "./constants";
+export { DOC_SCHEMA, GLOBAL_SCENE_ID };
 
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, "ids use letters, digits, _ and -");
 const color = z.string().regex(/^(#[0-9a-fA-F]{3,8}|transparent|currentColor|var\(--vx-[a-z0-9-]+\))$/, "hex colour, transparent, or a brand token var(--vx-…)");
@@ -94,7 +94,7 @@ export const ImageFilter = z.object({
 });
 
 /** Animatable properties. Values are offsets from the layer's frame except opacity (absolute multiplier). */
-export const AnimProperty = z.enum(["x", "y", "scale", "rotate", "opacity", "blur", "clip"]);
+export const AnimProperty = z.enum(["x", "y", "scale", "rotate", "opacity", "blur", "clip", "skewX", "rotateY"]);
 export const Easing = z.enum([
   "linear",
   "ease",
@@ -127,6 +127,22 @@ export const PresetName = z.enum([
   "kenBurns",
   "float",
   "pulse",
+  "flipIn",
+  "skewIn",
+  "dropIn",
+  "maskWipeDown",
+  "elasticIn",
+  "slideOutUp",
+  "zoomOutExit",
+  "blurOut",
+  "revealOut",
+  "sway",
+  "breathe",
+  "drift",
+  "spin",
+  "shake",
+  "pop",
+  "wiggle",
 ]);
 
 export const Animation = z.object({
@@ -141,7 +157,20 @@ export const Animation = z.object({
   easing: Easing.default("easeOutCubic"),
   iterations: z.number().int().min(1).max(1000).optional(),
   /** Explicit keyframe tracks; when present they replace the preset. */
-  tracks: z.array(Track).max(7).optional(),
+  tracks: z.array(Track).max(9).optional(),
+  /**
+   * Text layers only: play this animation per word or letter instead of on the whole box.
+   * `stagger` is the delay between units (ms); `typewriter` reveals letters instantly,
+   * spread over the duration (preset/tracks are then ignored).
+   */
+  split: z
+    .object({
+      by: z.enum(["chars", "words"]),
+      stagger: z.number().min(0).max(2000).default(40),
+      order: z.enum(["forward", "reverse", "center", "edges", "random"]).default("forward"),
+      typewriter: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 export const ProductRef = z.object({
@@ -175,6 +204,26 @@ const LayerBase = {
   radius: z.number().min(0).max(2000).optional(),
   shadow: Shadow.optional(),
   blendMode: z.enum(["normal", "multiply", "screen", "overlay", "soft-light", "difference"]).optional(),
+  /**
+   * Website-only interaction (Studio shows the resting state; video export ignores it).
+   * hover: CSS on devices that can hover. cursor: tilt (3D toward the pointer), magnetic
+   * (pulled toward a nearby pointer) or depth (moves against the pointer across the stage).
+   */
+  interact: z
+    .object({
+      hover: z
+        .object({
+          scale: z.number().min(0.5).max(2).default(1),
+          /** Upward move on hover, base-artboard px. */
+          lift: z.number().min(-200).max(200).default(0),
+          brightness: z.number().min(0).max(2).default(1),
+          shadow: z.boolean().optional(),
+          duration: z.number().min(50).max(2000).default(300),
+        })
+        .optional(),
+      cursor: z.object({ kind: z.enum(["tilt", "magnetic", "depth"]), strength: z.number().min(0).max(1).default(0.5) }).optional(),
+    })
+    .optional(),
 };
 
 export const TextLayer = z.object({
@@ -262,8 +311,72 @@ export const GalleryLayer = z.object({
   gap: z.number().min(0).max(200).default(12),
 });
 
+/**
+ * Ambient effects. Animated kinds (particles, gradientFlow, marquee, filmstrip) are drawn on a
+ * <canvas> by one shared, stateless draw(ctx, layer, t) function (src/shared/effects), so Studio,
+ * the website and video export show the same frame for the same time. beforeAfter is DOM.
+ */
+export const EffectFx = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("particles"),
+    preset: z.enum(["snow", "dust", "bokeh", "confetti", "rain", "embers", "stars"]),
+    /** 1 = the preset's natural amount for a 1440×900 area. */
+    density: z.number().min(0.1).max(4).default(1),
+    size: z.number().min(0.2).max(4).default(1),
+    speed: z.number().min(0).max(4).default(1),
+    /** Sideways drift, -1 (left) .. 1 (right). */
+    wind: z.number().min(-1).max(1).default(0),
+    colors: z.array(color).min(1).max(6),
+    seed: z.number().int().min(0).max(1_000_000).default(1),
+  }),
+  z.object({
+    kind: z.literal("gradientFlow"),
+    colors: z.array(color).min(2).max(6),
+    speed: z.number().min(0).max(4).default(1),
+    /** Blob size relative to the box. */
+    scale: z.number().min(0.3).max(3).default(1),
+    seed: z.number().int().min(0).max(1_000_000).default(1),
+  }),
+  z.object({
+    kind: z.literal("marquee"),
+    items: z.array(shortText).min(1).max(20),
+    separator: z.string().max(8).default("•"),
+    /** Artboard px per second. */
+    speed: z.number().min(5).max(2000).default(80),
+    direction: z.enum(["left", "right"]).default("left"),
+    style: TextStyle,
+    /** Band colour behind the text (the strip stays readable when it reflows on mobile). */
+    background: color.optional(),
+  }),
+  z.object({
+    kind: z.literal("filmstrip"),
+    speed: z.number().min(0).max(2000).default(40),
+    direction: z.enum(["left", "right"]).default("left"),
+    itemWidth: z.number().min(40).max(4000).default(360),
+    gap: z.number().min(0).max(400).default(16),
+    radius: z.number().min(0).max(400).default(0),
+  }),
+  z.object({
+    kind: z.literal("beforeAfter"),
+    /** Divider position 0..1 from the left (the "after" image shows right of it). */
+    position: z.number().min(0).max(1).default(0.5),
+    beforeLabel: shortText.optional(),
+    afterLabel: shortText.optional(),
+    handleColor: color.default("#ffffff"),
+  }),
+]);
+
+export const EffectLayer = z.object({
+  ...LayerBase,
+  type: z.literal("effect"),
+  /** Images: filmstrip frames in order; beforeAfter uses [before, after]. */
+  assetIds: z.array(id).max(40).default([]),
+  fx: EffectFx,
+});
+
 type LayerT =
   | z.infer<typeof TextLayer>
+  | z.infer<typeof EffectLayer>
   | z.infer<typeof ImageLayer>
   | z.infer<typeof VideoLayer>
   | z.infer<typeof ShapeLayer>
@@ -278,7 +391,7 @@ export const GroupLayer: z.ZodType<Extract<LayerT, { type: "group" }>> = z.lazy(
 ) as never;
 
 export const Layer: z.ZodType<LayerT> = z.lazy(() =>
-  z.union([TextLayer, ImageLayer, VideoLayer, ShapeLayer, ButtonLayer, HotspotLayer, ProductCardLayer, GalleryLayer, GroupLayer]),
+  z.union([TextLayer, ImageLayer, VideoLayer, ShapeLayer, ButtonLayer, HotspotLayer, ProductCardLayer, GalleryLayer, EffectLayer, GroupLayer]),
 ) as never;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -678,6 +791,15 @@ export const Settings = z.object({
   loop: z.boolean().default(true),
   /** Slider: show arrows/dots. */
   controls: z.boolean().default(true),
+  /** Slider navigation style (shown when `controls` is on). */
+  nav: z
+    .object({
+      arrows: z.enum(["round", "square", "minimal", "none"]).default("round"),
+      arrowsAt: z.enum(["bottom", "sides"]).default("bottom"),
+      dots: z.enum(["dots", "lines", "numbers", "progress", "none"]).default("dots"),
+      theme: z.enum(["light", "dark"]).default("light"),
+    })
+    .optional(),
   /** Website embed max width in px (0 = full width). */
   maxWidth: z.number().int().min(0).max(8000).default(0),
   /** Background behind the stage on the website. */
@@ -698,6 +820,12 @@ export const Document = z.object({
   tokens: Tokens.optional(),
   artboards: z.array(Artboard).min(1).max(8),
   scenes: z.array(Scene).min(1).max(100),
+  /**
+   * Global layers (logo, menu, a persistent call to action) shown above every canvas scene,
+   * like a scene of their own with id "global". Their motion runs on project time: it plays
+   * once and holds while slides change. Website: drawn once over the slides.
+   */
+  globals: Scene.optional(),
   assets: z.record(id, Asset),
   audio: z.object({ tracks: z.array(AudioTrack).max(16) }).default({ tracks: [] }),
   settings: Settings,

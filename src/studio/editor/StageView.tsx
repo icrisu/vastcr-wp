@@ -1,8 +1,9 @@
 import { memo, type CSSProperties, type ReactNode } from "react";
 import type { VArtboard, VDocument, VLayer, VScene } from "@vastcr/engine/core";
-import { baseArtboard, isHiddenOn, resolveFontSize, resolveFrame, sampleLayer, sceneHeight, stateToCss } from "@vastcr/engine/core";
+import { baseArtboard, clipInsets, isHiddenOn, PERSPECTIVE, resolveFontSize, resolveFrame, sampleLayer, sceneHeight, sceneTimeline, splitPlan, splitTokens, stateTransform, type LayerState, type SplitPlan } from "@vastcr/engine/core";
 import { cq, fillCss, frameStyle, shadowCss, textCss } from "../../shared/layout";
 import { fontCategory } from "../../shared/fonts";
+import { EffectView } from "./EffectView";
 
 type Props = {
   doc: VDocument;
@@ -50,10 +51,30 @@ export const StageView = memo(function StageView({ doc, scene, artboard, time, l
             renderTextEditor={renderTextEditor}
           />
         ))}
+        {/* Global layers sit above every scene and run on project time (they play once). */}
+        {doc.globals?.layers.map((layer) => (
+          <LayerView
+            key={layer.id}
+            doc={doc}
+            layer={layer}
+            base={base}
+            artboard={artboard}
+            time={time === null ? null : time + sceneStart(doc, scene.id)}
+            layerProps={layerProps}
+            editingTextId={editingTextId}
+            renderTextEditor={renderTextEditor}
+          />
+        ))}
       </div>
     </div>
   );
 });
+
+/** Project time at which a scene starts (0 for the first, and for scenes not in the document). */
+export function sceneStart(doc: VDocument, sceneId: string): number {
+  const i = doc.scenes.findIndex((s) => s.id === sceneId);
+  return i > 0 ? sceneTimeline(doc).starts[i] : 0;
+}
 
 function LayerView({
   doc,
@@ -79,9 +100,16 @@ function LayerView({
   const W = artboard.width;
   const outer: Record<string, string | undefined> = { ...frameStyle(f, artboard), zIndex: undefined };
   if (layer.blendMode && layer.blendMode !== "normal") outer.mixBlendMode = layer.blendMode;
-  const anim = time === null ? null : stateToCss(sampleLayer(layer, time), 1);
-  const animStyle: Record<string, string | undefined> = anim
-    ? { transform: anim.transform.replace(/translate\(([-\d.]+)px, ([-\d.]+)px\)/, (_m, x, y) => `translate(${cq(+x, base.width)}, ${cq(+y, base.width)})`), opacity: anim.opacity, filter: anim.filter === "none" ? undefined : anim.filter.replace(/blur\(([-\d.]+)px\)/, (_m, b) => `blur(${cq(+b, base.width)})`), clipPath: anim.clipPath === "none" ? undefined : anim.clipPath }
+  const st = time === null ? null : sampleLayer(layer, time);
+  const u = (px: number) => cq(px, base.width);
+  const [ct, cr, cb, cl] = st ? clipInsets(st) : [0, 0, 0, 0];
+  const animStyle: Record<string, string | undefined> = st
+    ? {
+        transform: stateTransform(st, u, undefined, u(base.width * PERSPECTIVE)),
+        opacity: String(st.opacity),
+        filter: st.blur > 0 ? `blur(${u(st.blur)})` : undefined,
+        clipPath: st.clip > 0 ? `inset(${ct}% ${cr}% ${cb}% ${cl}%)` : undefined,
+      }
     : {};
   // Non-frame sizes (radius, shadow, motion offsets) scale like the frame: in base units.
   const radius = layer.radius ? cq(layer.radius, base.width) : undefined;
@@ -121,6 +149,8 @@ function LayerContent({
       if (editing && renderTextEditor) return <>{renderTextEditor(layer)}</>;
       const Tag = layer.tag as "p";
       const style = { ...textCss({ ...layer.style, fontSize: fs(layer.style.fontSize) }, base, fontCategory), ...fillCss(layer.background, doc.assets), padding: layer.padding ? cq(layer.padding, W) : undefined };
+      const plan = splitPlan(layer);
+      const counter = { i: 0 };
       return (
         <Tag className="vx-text" data-valign={layer.style.verticalAlign} style={css(style)}>
           {layer.paragraphs.map((p, i) => (
@@ -130,7 +160,7 @@ function LayerContent({
                   key={j}
                   style={{ fontWeight: r.bold ? 700 : undefined, fontStyle: r.italic ? "italic" : undefined, textDecoration: r.underline ? "underline" : undefined, color: r.color, display: "inline" }}
                 >
-                  {r.text}
+                  {plan ? <SplitRun text={r.text} plan={plan} counter={counter} time={time} baseWidth={W} /> : r.text}
                 </span>
               ))}
             </span>
@@ -221,6 +251,8 @@ function LayerContent({
         </div>
       );
     }
+    case "effect":
+      return <EffectView doc={doc} layer={layer} base={base} time={time} />;
     case "gallery":
       return (
         <div className="vx-gallery" data-layout={layer.layout} style={{ gridTemplateColumns: layer.layout === "strip" ? undefined : `repeat(${layer.columns}, 1fr)`, gap: cq(layer.gap, W) }}>
@@ -244,4 +276,55 @@ function MissingAsset() {
       Missing media
     </div>
   );
+}
+
+/** Inline style of one split unit at time t (same sampler as layers). */
+export function unitStyle(st: LayerState | null, baseWidth: number): CSSProperties {
+  if (!st) return {};
+  const u = (px: number) => cq(px, baseWidth);
+  const [t, r, b, l] = clipInsets(st);
+  return {
+    transform: stateTransform(st, u, undefined, u(baseWidth * PERSPECTIVE)),
+    opacity: st.opacity,
+    filter: st.blur > 0 ? `blur(${u(st.blur)})` : undefined,
+    clipPath: st.clip > 0 ? `inset(${t}% ${r}% ${b}% ${l}%)` : undefined,
+  };
+}
+
+/**
+ * A run split into word/letter units (`.vx-u`, numbered in document order via `counter`).
+ * Letters of one word sit in a no-wrap `.vx-w` box so words never break mid-word.
+ */
+function SplitRun({ text, plan, counter, time, baseWidth }: { text: string; plan: SplitPlan; counter: { i: number }; time: number | null; baseWidth: number }) {
+  const out: ReactNode[] = [];
+  let word: ReactNode[] = [];
+  const flush = () => {
+    if (!word.length) return;
+    out.push(
+      <span key={`w${out.length}`} className="vx-w">
+        {word}
+      </span>,
+    );
+    word = [];
+  };
+  for (const tok of splitTokens(text, plan.by)) {
+    if (!tok.unit) {
+      flush();
+      out.push(tok.text);
+      continue;
+    }
+    const i = counter.i++;
+    const anims = plan.units[i];
+    const node = anims ? (
+      <span key={`u${i}`} className="vx-u" data-u={i} style={unitStyle(time === null ? null : sampleLayer({ animations: anims }, time), baseWidth)}>
+        {tok.text}
+      </span>
+    ) : (
+      tok.text
+    );
+    if (plan.by === "chars") word.push(node);
+    else out.push(node);
+  }
+  flush();
+  return <>{out}</>;
 }

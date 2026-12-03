@@ -1,5 +1,5 @@
 import type { VBrand, VDocument, VFlowBlock, VFlowBox, VFlowNode, VNodeStyle, VScene, VTokens } from "../schema/document";
-import { createBlankDocument } from "./blank";
+import { cleanBrand, createBlankDocument } from "./blank";
 import { newId } from "../core/tree";
 import { tokenRef } from "../core/flow";
 
@@ -122,7 +122,8 @@ export function createBlankPage(title: string, brand?: Partial<VBrand> | null, i
   const doc = createBlankDocument("page", title, id);
   doc.scenes = [section("Section 1", [container([])])];
   doc.tokens = tokensFromBrand(brand);
-  if (brand?.colors?.primary && brand.fonts) doc.brand = brand as VBrand;
+  const clean = cleanBrand(brand);
+  if (clean && brand?.fonts) doc.brand = clean;
   return doc;
 }
 

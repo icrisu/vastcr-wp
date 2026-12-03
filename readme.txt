@@ -56,6 +56,7 @@ Users who can edit posts can create and edit their own projects; publishing requ
 == Credits ==
 
 * Video export uses [Mediabunny](https://mediabunny.dev) (MPL-2.0) with its AAC encoder (MPL-2.0, loaded only in browsers without a native AAC encoder), [modern-screenshot](https://github.com/qq15725/modern-screenshot) (MIT) and the browser's WebCodecs API; rendering happens entirely in your browser.
+* Studio interface: [Lucide](https://lucide.dev) icons (ISC), [Zustand](https://github.com/pmndrs/zustand) (MIT) and [Zod](https://zod.dev) (MIT).
 * Bundled fonts: Inter, Manrope, Space Grotesk, Fraunces, Playfair Display, Cormorant Garamond, DM Serif Display — SIL Open Font License 1.1 (license files in assets/fonts).
 
 == Changelog ==

@@ -28,9 +28,17 @@ class ActionBlocks implements IHook {
 	 */
 	public static function register_block(): void {
 		wp_register_script(
+			'vastcr-quick-edit',
+			VASTCR_URL . '/blocks/project/quick-edit.js',
+			array( 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n', 'wp-api-fetch' ),
+			VASTCR_VERSION,
+			true
+		);
+		wp_register_style( 'vastcr-quick-edit', VASTCR_URL . '/blocks/project/editor.css', array(), VASTCR_VERSION );
+		wp_register_script(
 			'vastcr-project-editor-script',
 			VASTCR_URL . '/blocks/project/index.js',
-			array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n', 'wp-api-fetch', 'wp-server-side-render' ),
+			array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n', 'wp-api-fetch', 'wp-server-side-render', 'vastcr-quick-edit' ),
 			VASTCR_VERSION,
 			true
 		);
@@ -38,6 +46,7 @@ class ActionBlocks implements IHook {
 			VASTCR_PATH . 'blocks/project',
 			array(
 				'editor_script'   => 'vastcr-project-editor-script',
+				'editor_style'    => 'vastcr-quick-edit',
 				'render_callback' => static fn( $attrs ) => ActionShortcode::render( array( 'id' => (int) ( $attrs['id'] ?? 0 ) ) ),
 			)
 		);
