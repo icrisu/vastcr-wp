@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Minus, Plus, Maximize2 } from "lucide-react";
+import { Minus, Plus, Maximize2, X } from "lucide-react";
 import type { VArtboard, VFrame, VLayer, VScene } from "@vastcr/engine/core";
 import { baseArtboard, resolveFrame, sceneHeight, isHiddenOn, sceneTimeline } from "@vastcr/engine/core";
 import type { VOperation } from "@vastcr/engine/ops";
@@ -410,6 +410,7 @@ function Preview({ fit, viewportRef }: { fit: number; viewportRef: React.RefObje
   const artboard = useEditor(currentArtboard)!;
   const playing = useEditor((s) => s.playing);
   const [t, setT] = useState(0);
+  const [hintClosed, setHintClosed] = useState(false);
   const { starts, total } = useMemo(() => sceneTimeline(doc), [doc]);
 
   useEffect(() => {
@@ -417,8 +418,10 @@ function Preview({ fit, viewportRef }: { fit: number; viewportRef: React.RefObje
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      setT((x) => (x + (now - last)) % Math.max(1, total));
+      // Read the delta now: React may run the updater after `last` has moved on, which would add 0.
+      const dt = now - last;
       last = now;
+      setT((x) => (x + dt) % Math.max(1, total));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -430,6 +433,16 @@ function Preview({ fit, viewportRef }: { fit: number; viewportRef: React.RefObje
   const width = Math.min(artboard.width * fit, artboard.width);
   return (
     <section className="st-canvas" aria-label="Preview">
+      {scroll && doc.scenes.length > 1 && !hintClosed && (
+        <div className="st-preview-hint" role="note">
+          <span>
+            <strong>Scroll story:</strong> scroll down to see the next scene. For a slideshow, switch <em>Scroll story</em> to <em>Slider</em> in the top bar.
+          </span>
+          <button type="button" className="st-preview-hint__close" aria-label="Dismiss hint" onClick={() => setHintClosed(true)}>
+            <X size={14} />
+          </button>
+        </div>
+      )}
       <div className="st-canvas__viewport" ref={viewportRef} style={{ placeItems: scroll ? "start center" : "center" }}>
         {scroll ? (
           <div style={{ width, display: "flex", flexDirection: "column" }}>

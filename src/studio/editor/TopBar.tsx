@@ -91,6 +91,26 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
             return { value: a.id, label: <Icon />, title: `${a.name} · ${a.width}×${a.height}` };
           })}
         />
+        {!pageMode && (
+          <>
+            <div className="st-vsep" />
+            <span className="st-top__label" aria-hidden="true">
+              Plays as
+            </span>
+            <select
+              className="st-select st-top__presentation"
+              aria-label="Presentation on the website"
+              title="How this project plays on the website"
+              value={doc.settings.presentation}
+              onChange={(e) => dispatch([{ op: "updateSettings", patch: { presentation: e.target.value as typeof doc.settings.presentation } }], "Presentation")}
+            >
+              <option value="scroll">Scroll story</option>
+              <option value="slider">Slider</option>
+              <option value="single">Single scene</option>
+              <option value="video">Video</option>
+            </select>
+          </>
+        )}
       </div>
 
       <div className="st-top__right">
