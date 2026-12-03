@@ -5,9 +5,9 @@ import type { CursorPayload, Payload } from "./types";
  * can hover and without reduced motion. Each effect writes CSS variables that the
  * renderer's rules map onto the `translate` / `rotate` properties; CSS transitions do
  * the smoothing, so there is no animation loop here.
- *   depth    — moves against the pointer across the whole stage (mouse parallax)
- *   magnetic — pulled toward the pointer when it comes near
- *   tilt     — turns in 3D toward the pointer while hovered
+ *   depth:    moves against the pointer across the whole stage (mouse parallax)
+ *   magnetic: pulled toward the pointer when it comes near
+ *   tilt:     turns in 3D toward the pointer while hovered
  */
 export function startInteract(root: HTMLElement, payload: Payload) {
   if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;

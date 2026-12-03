@@ -311,7 +311,7 @@ class ExperimentService {
 		$letter               = self::LETTERS[ count( $e['variants'] ) ];
 		$name                 = sprintf( /* translators: %s: variant letter. */ __( 'Variant %s', 'vastcr' ), strtoupper( $letter ) );
 		$doc                  = $row['doc'];
-		$doc['meta']['title'] = get_the_title( $page_id ) . ' — ' . $name;
+		$doc['meta']['title'] = get_the_title( $page_id ) . ': ' . $name;
 		$vid                  = wp_insert_post(
 			array(
 				'post_type'   => Project::POST_TYPE,

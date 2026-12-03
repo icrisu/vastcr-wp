@@ -88,7 +88,7 @@ export function Home({ route }: { route: string }) {
             <div className="st-empty">
               <Sparkles size={28} color="#c9bfff" />
               <h2>Create your first project</h2>
-              <p>Design a lookbook, landing page or campaign on a real canvas — or connect VASTCR Cloud and ask your AI assistant to create one for you.</p>
+              <p>Design a lookbook, landing page or campaign on a real canvas, or connect VASTCR Cloud and ask your AI assistant to create one for you.</p>
               <button className="st-btn st-btn--primary st-btn--lg" onClick={() => setCreating(true)}>
                 <Plus /> New project
               </button>
@@ -191,7 +191,7 @@ function ProjectCard({ project, onChanged }: { project: ProjectSummary; onChange
                 onClick={async () => {
                   try {
                     const page = await api.convertToPage(project.id);
-                    notify("success", "Page created — its motion sections stay editable.");
+                    notify("success", "Page created. Its motion sections stay editable.");
                     navigate(`/project/${page.id}`);
                   } catch (e) {
                     notify("error", (e as Error).message);

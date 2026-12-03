@@ -72,7 +72,7 @@ export function validateDocument(input: unknown): { ok: true; doc: VDocument; is
   return { ok: true, doc, issues };
 }
 
-/** JSON Schema (draft 2020-12) of the document — consumed by the PHP validator and MCP docs. */
+/** JSON Schema (draft 2020-12) of the document, consumed by the PHP validator and MCP docs. */
 export function documentJsonSchema(): Record<string, unknown> {
   return z.toJSONSchema(Document, { target: "draft-2020-12", unrepresentable: "any", io: "input" }) as Record<string, unknown>;
 }

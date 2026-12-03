@@ -1,4 +1,4 @@
-=== VASTCR — AI Creative Studio ===
+=== VASTCR: AI Creative Studio ===
 Contributors: vastcr
 Tags: slider, landing page, lookbook, animation, ai
 Requires at least: 6.5
@@ -14,12 +14,12 @@ Design animated lookbooks, landing pages, sliders, social creatives and product 
 
 VASTCR is a visual creative studio for WordPress. Build editorial lookbooks, scroll-storytelling landing pages, sliders, social media creatives and product advertisements on a real design canvas with layers, a timeline, keyframes, responsive artboards and audio.
 
-* **Studio** — a full-screen editor with layers, properties, scenes, responsive artboards (desktop, tablet, mobile, square, portrait, story), undo/redo and revisions.
-* **Motion** — entrance, exit and loop animations, keyframes and easing on a timeline. Visitors who prefer reduced motion see a still version.
-* **WooCommerce** — product cards and shoppable hotspots that always show live prices and links.
-* **Fast on the frontend** — projects are rendered as semantic HTML on the server. A small player script adds the motion and loads only the features a project uses.
-* **Works offline from the cloud** — your projects and media stay in your WordPress site and keep working without any external service.
-* **AI agents (optional)** — connect the site to VASTCR Cloud and let Claude, ChatGPT or another MCP client create and refine projects for you. Everything an assistant creates is saved as a draft.
+* **Studio**: a full-screen editor with layers, properties, scenes, responsive artboards (desktop, tablet, mobile, square, portrait, story), undo/redo and revisions.
+* **Motion**: entrance, exit and loop animations, keyframes and easing on a timeline. Visitors who prefer reduced motion see a still version.
+* **WooCommerce**: product cards and shoppable hotspots that always show live prices and links.
+* **Fast on the frontend**: projects are rendered as semantic HTML on the server. A small player script adds the motion and loads only the features a project uses.
+* **Works offline from the cloud**: your projects and media stay in your WordPress site and keep working without any external service.
+* **AI agents (optional)**: connect the site to VASTCR Cloud and let Claude, ChatGPT or another MCP client create and refine projects for you. Everything an assistant creates is saved as a draft.
 
 Embed a project with the "VASTCR Project" block or the `[vastcr id="123"]` shortcode.
 
@@ -35,7 +35,7 @@ This plugin works fully without any external service. Connecting to VASTCR Cloud
 * Official templates (optional): when you or a connected AI assistant uses an official template, the site downloads the template package (JSON) and its images from the VASTCR template CDN referenced by VASTCR Cloud, verifies the package checksum, and stores the result in your Media Library. No executable code is downloaded. Studio's Templates screen lists the official catalog from VASTCR Cloud only after the site is connected.
 * Music library (optional): after the site is connected, Studio's video export lists background music tracks from VASTCR Cloud. A track is downloaded to your browser only when you preview it or use it in a video; nothing about your site or project is sent.
 
-Terms of Service: https://vastcr.com/en/terms — Privacy Policy: https://vastcr.com/en/privacy
+Terms of Service: https://vastcr.com/en/terms. Privacy Policy: https://vastcr.com/en/privacy
 
 == Installation ==
 
@@ -57,7 +57,7 @@ Users who can edit posts can create and edit their own projects; publishing requ
 
 * Video export uses [Mediabunny](https://mediabunny.dev) (MPL-2.0) with its AAC encoder (MPL-2.0, loaded only in browsers without a native AAC encoder), [modern-screenshot](https://github.com/qq15725/modern-screenshot) (MIT) and the browser's WebCodecs API; rendering happens entirely in your browser.
 * Studio interface: [Lucide](https://lucide.dev) icons (ISC), [Zustand](https://github.com/pmndrs/zustand) (MIT) and [Zod](https://zod.dev) (MIT).
-* Bundled fonts: Inter, Manrope, Space Grotesk, Fraunces, Playfair Display, Cormorant Garamond, DM Serif Display — SIL Open Font License 1.1 (license files in assets/fonts).
+* Bundled fonts: Inter, Manrope, Space Grotesk, Fraunces, Playfair Display, Cormorant Garamond, DM Serif Display. SIL Open Font License 1.1 (license files in assets/fonts).
 
 == Changelog ==
 

@@ -5,7 +5,7 @@ const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 
 /**
  * Typed, serialisable editing operations. Studio's undo stack, VASTCR Cloud's MCP
- * tools and template application all go through these — one implementation.
+ * tools and template application all go through these: one implementation.
  * Patches are deep-merged objects (arrays are replaced, null deletes a key).
  */
 export const Operation = z.discriminatedUnion("op", [

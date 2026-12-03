@@ -87,7 +87,7 @@ function Ov({ k, ed, children }: { k: string | string[]; ed: ReturnType<typeof u
   return (
     <div className="st-ov" data-on={on}>
       {children}
-      {on && <button className="st-ov__dot" title={`Overridden on ${ed.artboard.name} — click to reset`} onClick={() => ed.reset(keys)} />}
+      {on && <button className="st-ov__dot" title={`Overridden on ${ed.artboard.name}. Click to reset`} onClick={() => ed.reset(keys)} />}
     </div>
   );
 }
@@ -105,7 +105,7 @@ function TokenNumber({ label, value, group, onChange, min = 0, max = 400 }: { la
   return (
     <div className="st-tnum">
       <select className="st-select" aria-label={`${label} token`} value={ref ? ref.key : value === undefined ? "" : "custom"} onChange={(e) => onChange(e.target.value === "" ? null : e.target.value === "custom" ? (resolved ?? 0) : tokenRef(group, e.target.value))}>
-        <option value="">—</option>
+        <option value="">None</option>
         {keys.map((k) => (
           <option key={k} value={k}>
             {k} · {(doc.tokens?.[group] as Record<string, number>)[k]}
@@ -818,7 +818,7 @@ function StyleTab({ t, ed }: { t: Target; ed: ReturnType<typeof useStyleEditor> 
           <Ov k="fontWeight" ed={ed}>
             <Field label="Weight">
               <select className="st-select" value={s.fontWeight ?? ""} onChange={(e) => ed.set({ fontWeight: e.target.value ? Number(e.target.value) : null })}>
-                <option value="">—</option>
+                <option value="">None</option>
                 {[300, 400, 500, 600, 700, 800, 900].map((w) => (
                   <option key={w}>{w}</option>
                 ))}
@@ -918,7 +918,7 @@ function DesignPanel() {
             try {
               const r = await api.brand();
               dispatch([{ op: "setTokens", tokens: tokensFromBrand(r.brand) }], "Tokens from brand");
-              notify("success", r.brand ? "Design tokens updated from your brand." : "No brand saved yet — using neutral defaults.");
+              notify("success", r.brand ? "Design tokens updated from your brand." : "No brand saved yet, so neutral defaults are used.");
             } catch (e) {
               notify("error", (e as Error).message);
             }

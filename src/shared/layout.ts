@@ -2,7 +2,7 @@ import type { VArtboard, VAsset, VFill, VFrame, VLayer, VTextStyle, VDocument } 
 
 /**
  * Layout conventions shared by Studio's canvas and the PHP server renderer
- * (app/Services/Renderer.php mirrors these functions — keep them in sync).
+ * (app/Services/Renderer.php mirrors these functions, so keep them in sync).
  *
  * Everything is expressed in container-query width units (cqw) of the stage, so one
  * artboard scales fluidly with its container and text keeps its proportions:

@@ -9,7 +9,7 @@ type Status = { blockTheme: boolean; name: string; stylesheet: string; canInstal
 
 /**
  * Theme builder: turns your design tokens and VASTCR header/footer sections into a
- * WordPress block theme — files are style.css, theme.json and HTML templates only (no
+ * WordPress block theme: files are style.css, theme.json and HTML templates only (no
  * PHP), downloaded as a zip or applied to the active block theme in the database.
  */
 export function ThemeBuilder() {
@@ -37,7 +37,7 @@ export function ThemeBuilder() {
       a.href = URL.createObjectURL(new Blob([bin], { type: "application/zip" }));
       a.download = r.filename;
       a.click();
-      notify("success", `${r.filename} — ${r.files.length} files, no PHP. Upload it in Appearance → Themes → Add New.`);
+      notify("success", `${r.filename}: ${r.files.length} files, no PHP. Upload it in Appearance → Themes → Add New.`);
     } catch (e) {
       notify("error", (e as Error).message);
     } finally {
@@ -77,7 +77,7 @@ export function ThemeBuilder() {
           <div className="st-home__hero">
             <div>
               <h1>Theme</h1>
-              <p>Use your VASTCR design everywhere on the site — as a real WordPress block theme.</p>
+              <p>Use your VASTCR design everywhere on the site, as a real WordPress block theme.</p>
             </div>
           </div>
           <section className="st-panel-card">
@@ -103,7 +103,7 @@ export function ThemeBuilder() {
               {select(footerId, setFooterId, "Footer", "Site title + ©")}
             </div>
             <p className="st-hint" style={{ margin: "4px 0 16px" }}>
-              <ShieldCheck size={12} /> The theme contains only style.css, theme.json, HTML templates and the fonts you use — never PHP. Header and footer sections stay editable in VASTCR and update everywhere when you republish them.
+              <ShieldCheck size={12} /> The theme contains only style.css, theme.json, HTML templates and the fonts you use. Never PHP. Header and footer sections stay editable in VASTCR and update everywhere when you republish them.
             </p>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button className="st-btn st-btn--primary st-btn--lg" disabled={busy} onClick={download}>

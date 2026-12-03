@@ -107,11 +107,11 @@ export function Settings({ route }: { route: string }) {
               <>
                 <dl style={{ display: "grid", gridTemplateColumns: "160px 1fr", gap: "8px 12px", margin: "0 0 18px" }}>
                   <dt className="st-hint">VASTCR account</dt>
-                  <dd style={{ margin: 0 }}>{status.account ?? "—"}</dd>
+                  <dd style={{ margin: 0 }}>{status.account ?? "Not set"}</dd>
                   <dt className="st-hint">Acts as WordPress user</dt>
-                  <dd style={{ margin: 0 }}>{status.actsAs ?? "—"}</dd>
+                  <dd style={{ margin: 0 }}>{status.actsAs ?? "Not set"}</dd>
                   <dt className="st-hint">Connected</dt>
-                  <dd style={{ margin: 0 }}>{status.connectedAt ? new Date(status.connectedAt).toLocaleString() : "—"}</dd>
+                  <dd style={{ margin: 0 }}>{status.connectedAt ? new Date(status.connectedAt).toLocaleString() : "Not set"}</dd>
                 </dl>
                 <p className="st-hint" style={{ marginBottom: 14 }}>
                   <ShieldCheck size={13} style={{ verticalAlign: -2 }} /> AI assistants can only do what this WordPress user is allowed to do. Everything they create is saved as a draft.
@@ -123,7 +123,7 @@ export function Settings({ route }: { route: string }) {
             ) : (
               <>
                 <ul style={{ margin: "0 0 18px", padding: 0, listStyle: "none", display: "grid", gap: 8 }}>
-                  {["Ask Claude or ChatGPT to create lookbooks, campaigns and ads from your products.", "Projects and media stay on this site — VASTCR Cloud never stores them.", "Disconnect at any time."].map((t) => (
+                  {["Ask Claude or ChatGPT to create lookbooks, campaigns and ads from your products.", "Projects and media stay on this site. VASTCR Cloud never stores them.", "Disconnect at any time."].map((t) => (
                     <li key={t} className="st-inline" style={{ alignItems: "flex-start" }}>
                       <CheckCircle2 size={15} color="var(--st-accent)" style={{ marginTop: 2, flex: "none" }} /> {t}
                     </li>

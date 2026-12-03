@@ -1,5 +1,5 @@
 /**
- * engine/core — the small, dependency-free runtime shared by Studio, the frontend
+ * engine/core: the small, dependency-free runtime shared by Studio, the frontend
  * player and the video exporter. Imports from the schema module are type-only, so
  * zod never ends up in the player bundle.
  */

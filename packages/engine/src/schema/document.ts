@@ -829,7 +829,7 @@ export const Document = z.object({
   assets: z.record(id, Asset),
   audio: z.object({ tracks: z.array(AudioTrack).max(16) }).default({ tracks: [] }),
   settings: Settings,
-  /** Fonts used by the project (families) — loaded by the player/exporter. */
+  /** Fonts used by the project (families), loaded by the player/exporter. */
   fonts: z.array(z.object({ family: z.string().max(120), source: z.enum(["system", "google", "local"]).default("system"), weights: z.array(z.number().int()).max(9).optional() })).max(10).default([]),
 });
 

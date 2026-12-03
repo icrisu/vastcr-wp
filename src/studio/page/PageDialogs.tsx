@@ -92,7 +92,7 @@ export function PageSettingsDialog({ onClose }: { onClose: () => void }) {
             <div className="st-choice">
               <button aria-pressed={s.layout === "canvas"} onClick={() => setS({ ...s, layout: "canvas" })}>
                 <b>Full canvas</b>
-                <small>Only your page — no theme header or footer. Best for landing pages.</small>
+                <small>Only your page, no theme header or footer. Best for landing pages.</small>
               </button>
               <button aria-pressed={s.layout === "theme"} onClick={() => setS({ ...s, layout: "theme" })}>
                 <b>Inside the theme</b>
@@ -106,7 +106,7 @@ export function PageSettingsDialog({ onClose }: { onClose: () => void }) {
                 <option value={0}>None</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.title} — {p.price}
+                    {p.title} · {p.price}
                   </option>
                 ))}
               </select>
@@ -256,7 +256,7 @@ export function ExperimentDialog({ onClose }: { onClose: () => void }) {
       <Dialog title="A/B test" onClose={onClose} width={560}>
         {e?.status === "completed" && (
           <p className="st-hint" style={{ marginBottom: 12 }}>
-            Last test “{e.name}” ended — winner: <b>{e.variants.find((v) => v.id === e.winner)?.name}</b>.
+            Last test “{e.name}” ended. Winner: <b>{e.variants.find((v) => v.id === e.winner)?.name}</b>.
           </p>
         )}
         <NewExperiment
@@ -291,7 +291,7 @@ export function ExperimentDialog({ onClose }: { onClose: () => void }) {
           )}
           <span style={{ flex: 1 }} />
           {e.status === "running" ? (
-            <button className="st-btn" disabled={busy} onClick={() => run(() => api.experimentAction(project.id, "pause"), "Paused — everyone sees the original.")}>
+            <button className="st-btn" disabled={busy} onClick={() => run(() => api.experimentAction(project.id, "pause"), "Paused. Everyone sees the original.")}>
               <Pause /> Pause
             </button>
           ) : (
@@ -303,7 +303,7 @@ export function ExperimentDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <div className="st-abstatus" data-status={e.status}>
-        <FlaskConical size={14} /> {e.status === "running" ? `Running since ${new Date(e.startedAt!).toLocaleDateString()}` : e.status === "paused" ? "Paused" : "Draft — edit the variants, then start"}
+        <FlaskConical size={14} /> {e.status === "running" ? `Running since ${new Date(e.startedAt!).toLocaleDateString()}` : e.status === "paused" ? "Paused" : "Draft: edit the variants, then start"}
         <span style={{ marginLeft: "auto" }}>
           Primary goal:{" "}
           <select className="st-select" style={{ width: "auto", height: 24 }} value={e.primaryGoal} onChange={(ev) => run(() => api.updateExperiment(project.id, { primaryGoal: ev.target.value }))}>
@@ -346,7 +346,7 @@ export function ExperimentDialog({ onClose }: { onClose: () => void }) {
                 {pct(r.rate)}
                 {r.uplift !== null && <small data-up={r.uplift >= 0}> {r.uplift >= 0 ? "+" : ""}{pct(r.uplift)}</small>}
               </span>
-              <span>{p === null ? "—" : <span className="st-meter"><i style={{ width: pct(p) }} />{pct(p)}</span>}</span>
+              <span>{p === null ? "n/a" : <span className="st-meter"><i style={{ width: pct(p) }} />{pct(p)}</span>}</span>
               <span className="st-abrow__actions">
                 {v.docId ? (
                   <button className="st-btn st-btn--ghost" title="Edit this variant" onClick={() => (onClose(), navigate(`/project/${v.docId}`))}>
@@ -372,7 +372,7 @@ export function ExperimentDialog({ onClose }: { onClose: () => void }) {
       )}
       <div className="st-abverdict">
         {!verdict.enoughData
-          ? "Collecting data — results become reliable after at least 100 visitors per variant and 10 conversions."
+          ? "Collecting data. Results become reliable after at least 100 visitors per variant and 10 conversions."
           : verdict.decisive && verdict.leader
             ? `${e.variants.find((v) => v.id === verdict.leader)?.name} is the clear winner (≥ 95% probability). You can end the test with the trophy button.`
             : "No clear winner yet. Keep the test running."}

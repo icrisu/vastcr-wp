@@ -180,7 +180,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     try {
       const res = await api.publishProject(project.id);
       set({ project: { ...project, status: "published", publishedRevision: res.publishedRevision, hasUnpublished: false } });
-      get().notify("success", project.isPage ? "Published — your page is live." : "Published. Embed it with the VASTCR block or " + res.shortcode);
+      get().notify("success", project.isPage ? "Published. Your page is live." : "Published. Embed it with the VASTCR block or " + res.shortcode);
     } catch (err) {
       get().notify("error", err instanceof Error ? err.message : "Publish failed");
     }

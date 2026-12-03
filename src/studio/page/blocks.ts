@@ -89,7 +89,7 @@ export const BLOCKS: BlockDef[] = [
       faqSchema: true,
       items: [
         { id: newId("q"), title: "How long does shipping take?", body: [{ runs: [{ text: "Orders ship within 24 hours and arrive in 2–4 working days." }] }] },
-        { id: newId("q"), title: "Can I return my order?", body: [{ runs: [{ text: "Yes — you have 30 days to return anything, free of charge." }] }] },
+        { id: newId("q"), title: "Can I return my order?", body: [{ runs: [{ text: "Yes, you have 30 days to return anything, free of charge." }] }] },
       ],
     }),
   },
@@ -108,7 +108,7 @@ export const BLOCKS: BlockDef[] = [
       ],
     }),
   },
-  { key: "testimonial", name: "Testimonial", group: "Conversion", icon: Quote, make: () => ({ id: newId("n"), type: "testimonial", quote: [{ runs: [{ text: "The quality is outstanding — I've already ordered twice." }] }], author: "Maria P.", role: "Verified buyer", rating: 5 }) },
+  { key: "testimonial", name: "Testimonial", group: "Conversion", icon: Quote, make: () => ({ id: newId("n"), type: "testimonial", quote: [{ runs: [{ text: "The quality is outstanding. I've already ordered twice." }] }], author: "Maria P.", role: "Verified buyer", rating: 5 }) },
 ];
 
 export const COMMERCE_BLOCKS = { productCard: ShoppingBag, addToCart: ShoppingCart, embed: Clapperboard, section: PanelsTopLeft };

@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       VASTCR — AI Creative Studio
+ * Plugin Name:       VASTCR: AI Creative Studio
  * Plugin URI:        https://vastcr.com
  * Description:       A premium visual creative studio for WordPress: design animated lookbooks, landing pages, sliders, social creatives and product ads, and let AI agents create them for you.
  * Version:           0.1.0

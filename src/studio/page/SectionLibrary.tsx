@@ -54,7 +54,7 @@ export function SectionLibrary({ onPick, compact }: { onPick: (presetId: string)
             }}
             onDragEnd={() => setDrag(null)}
             onClick={() => onPick(p.id)}
-            title={`${p.name} — click or drag onto the page`}
+            title={`${p.name}: click or drag onto the page`}
           >
             <PresetThumb preset={p} tokens={tokens} artboards={artboards} />
             <span>{p.name}</span>

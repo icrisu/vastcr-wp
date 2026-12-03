@@ -1,6 +1,6 @@
 {
   "name": "vastcr/vastcr",
-  "description": "VASTCR Studio — AI-native visual creation for WordPress.",
+  "description": "VASTCR Studio: AI-native visual creation for WordPress.",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",
   "require": {

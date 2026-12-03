@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Attachment ids and media URLs are not portable between sites. An imported document
  * gets its media re-homed into this site's Media Library (reused when already present,
- * downloaded otherwise — only from the declared source host, via WordPress's SSRF-safe
+ * downloaded otherwise: only from the declared source host, via WordPress's SSRF-safe
  * HTTP API), product references remapped by SKU, and is saved as a draft.
  */
 class TransferService {

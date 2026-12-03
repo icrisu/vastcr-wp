@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Loads the Studio bundle only on the VASTCR screen. All executable code is bundled
- * locally in assets/build — nothing executable is loaded from VASTCR Cloud.
+ * locally in assets/build. Nothing executable is loaded from VASTCR Cloud.
  */
 class ActionEnqueue implements IHook {
 

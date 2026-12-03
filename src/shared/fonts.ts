@@ -3,7 +3,7 @@ import registry from "../../assets/fonts/fonts.json";
 export type FontFace = { file: string; weight: string; style: string };
 export type FontEntry = { family: string; category: "sans" | "serif" | "display"; faces: FontFace[] };
 
-/** Bundled, OFL-licensed fonts (assets/fonts). Served locally — no third-party font CDN. */
+/** Bundled, OFL-licensed fonts (assets/fonts). Served locally, no third-party font CDN. */
 export const FONTS = registry as FontEntry[];
 
 export function fontCategory(family: string): "sans" | "serif" | "display" {

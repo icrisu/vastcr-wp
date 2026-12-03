@@ -398,7 +398,7 @@ function TypeSection({ layer, doc }: { layer: VLayer; doc: VDocument }) {
     case "hotspot":
       return (
         <Section title="Hotspot">
-          <p className="st-hint" style={{ marginBottom: 8 }}>{layer.product?.snapshot?.title ? `Product: ${layer.product.snapshot.title}` : "Not linked to a product — add one from the Shop tab."}</p>
+          <p className="st-hint" style={{ marginBottom: 8 }}>{layer.product?.snapshot?.title ? `Product: ${layer.product.snapshot.title}` : "Not linked to a product. Add one from the Shop tab."}</p>
           <Field label="Tooltip text">
             <input className="st-input" value={layer.label ?? ""} onChange={(e) => u.patch(layer.id, { label: e.target.value.slice(0, 200) }, "Hotspot label", true)} />
           </Field>

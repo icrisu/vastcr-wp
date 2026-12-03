@@ -5,7 +5,7 @@ import path from "node:path";
 /**
  * Two builds into assets/build (selected with VX_TARGET):
  *  - studio: classic IIFE script using WordPress's own React (handles react, react-dom,
- *    react-jsx-runtime) — React is never bundled (WordPress.org requirement).
+ *    react-jsx-runtime). React is never bundled (WordPress.org requirement).
  *  - player: ES module (script module) with lazily loaded feature chunks. No React.
  */
 export default defineConfig(({ mode }): UserConfig => {

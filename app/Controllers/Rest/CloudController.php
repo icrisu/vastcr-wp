@@ -32,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Every request must carry a valid HMAC signature with this site's connection secret
  * (fresh timestamp, single-use nonce). The request then runs as the WordPress user
- * the connection is bound to, and every action re-checks that user's capabilities —
+ * the connection is bound to, and every action re-checks that user's capabilities:
  * VASTCR Cloud and the AI agent are never trusted for authorisation.
  * Only this narrow, typed set of actions exists: no file, option or code access.
  */

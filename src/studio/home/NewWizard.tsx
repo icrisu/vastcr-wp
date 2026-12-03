@@ -19,7 +19,7 @@ type Source = "scratch" | "product" | "template";
 type Step = "what" | "source" | "pick" | "brand";
 
 const WHATS: { key: What; name: string; desc: string; icon: typeof PanelsTopLeft }[] = [
-  { key: "page", name: "Landing page", desc: "A real page with its own URL — sections, products, forms, A/B tests.", icon: PanelsTopLeft },
+  { key: "page", name: "Landing page", desc: "A real page with its own URL: sections, products, forms, A/B tests.", icon: PanelsTopLeft },
   { key: "lookbook", name: "Lookbook", desc: "An editorial, shoppable scroll story.", icon: BookOpen },
   { key: "slider", name: "Slider or hero", desc: "Animated heroes, sliders and carousels to embed anywhere.", icon: GalleryHorizontalEnd },
   { key: "other", name: "Video & social", desc: "Posts, stories, ads and short videos.", icon: Clapperboard },
@@ -207,7 +207,7 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
                 <button className="st-wcard" aria-pressed={source === "product"} onClick={() => setSource("product")}>
                   <ShoppingBag />
                   <b>From {multi ? "products" : "a product"}</b>
-                  <small>{multi ? "Pick products — images, names and live prices flow in." : "Pick a product — the page is built around it, prices stay live."}</small>
+                  <small>{multi ? "Pick products. Images, names and live prices flow in." : "Pick a product. The page is built around it and prices stay live."}</small>
                 </button>
               )}
               <button className="st-wcard" aria-pressed={source === "scratch"} onClick={() => setSource("scratch")}>
@@ -219,7 +219,7 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
                 <a className="st-wcard" href={`${boot().cloud.cloudUrl ?? boot().cloudUrl}/dashboard`} target="_blank" rel="noreferrer">
                   <Sparkles />
                   <b>Describe it</b>
-                  <small>Ask your AI assistant in VASTCR Cloud — it builds it here for you.</small>
+                  <small>Ask your AI assistant in VASTCR Cloud and it builds it here for you.</small>
                 </a>
               )}
             </div>

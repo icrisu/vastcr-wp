@@ -67,7 +67,7 @@ export function breakpointOrder(artboards: VArtboard[]): VArtboard[] {
 
 /**
  * The effective style of a node (or section) on an artboard: the base style, then
- * every override from the widest breakpoint down to the requested one — the same
+ * every override from the widest breakpoint down to the requested one (the same
  * cascade the renderers produce with nested @container rules.
  */
 export function resolveNodeStyle(target: { style?: VNodeStyle; overrides?: Record<string, VNodeStyle> }, artboards: VArtboard[], artboardId?: string): VNodeStyle {

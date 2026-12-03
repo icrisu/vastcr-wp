@@ -6,7 +6,7 @@ import { StageView } from "../editor/StageView";
 
 /**
  * Template gallery: facets with counts (format, industry, effect), search (words or a whole
- * sentence), cards that play their motion on hover — one card at a time — and a full-screen
+ * sentence), cards that play their motion on hover (one card at a time) and a full-screen
  * preview that cycles scenes and artboards. Shared by the New wizard and the Templates screen.
  */
 

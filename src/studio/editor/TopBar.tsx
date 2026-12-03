@@ -143,7 +143,7 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
                 const r = await api.previewLink(project.id);
                 await navigator.clipboard?.writeText(r.url).catch(() => undefined);
                 window.open(r.url, "_blank", "noopener");
-                notify("info", "Preview opened — the link is copied and works for 7 days.");
+                notify("info", "Preview opened. The link is copied and works for 7 days.");
               }}
             >
               <Link2 /> Preview
@@ -213,7 +213,7 @@ function SaveIndicator() {
   if (state === "conflict")
     return (
       <span className="st-save" data-state={state} title={err ?? ""}>
-        <AlertTriangle size={11} /> Changed elsewhere —{" "}
+        <AlertTriangle size={11} /> Changed elsewhere,{" "}
         <button className="st-btn st-btn--ghost" style={{ height: 18, padding: "0 4px", color: "inherit" }} onClick={() => window.location.reload()}>
           reload
         </button>

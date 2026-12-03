@@ -1,6 +1,6 @@
 <?php
 /**
- * Block theme export and install — without writing PHP.
+ * Block theme export and install, without writing PHP.
  *
  * @package Vastcr
  */

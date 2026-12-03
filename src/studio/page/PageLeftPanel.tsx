@@ -91,7 +91,7 @@ function AddBlocks() {
             {BLOCKS.filter((b) => b.group === g).map((b) => {
               const Icon = b.icon;
               return (
-                <button key={b.key} className="st-block" title={b.hint ?? `${b.name} — click or drag onto the page`} {...dragProps({ kind: "block", key: b.key })} onClick={() => void dropPayload({ kind: "block", key: b.key }, null)}>
+                <button key={b.key} className="st-block" title={b.hint ?? `${b.name}: click or drag onto the page`} {...dragProps({ kind: "block", key: b.key })} onClick={() => void dropPayload({ kind: "block", key: b.key }, null)}>
                   <Icon />
                   <span>{b.name}</span>
                 </button>
@@ -245,7 +245,7 @@ function ProjectsPanel() {
             <span className="st-pitem__body">
               <b>{p.title}</b>
               <small>
-                {p.type} · {p.status === "published" ? "live" : "draft — publish it to show on the site"}
+                {p.type} · {p.status === "published" ? "live" : "draft, publish it to show on the site"}
               </small>
             </span>
             <span className="st-pitem__actions">
