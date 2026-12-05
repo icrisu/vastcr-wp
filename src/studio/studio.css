@@ -118,6 +118,7 @@ body.vastcr-app-screen #wpcontent { height: 100vh; }
 /* ── Logo ── */
 .st-logo { font-weight: 850; letter-spacing: -.045em; font-size: 17px; color: #fff; text-decoration: none; }
 .st-logo b { color: var(--st-accent); font-weight: 850; }
+.st-logo:hover, .st-logo:focus, .st-logo:active { color: #fff; box-shadow: none; }
 
 /* ───────────── Home (projects) ───────────── */
 .st-home { position: absolute; inset: 0; display: grid; grid-template-columns: 232px 1fr; background: radial-gradient(60% 55% at 12% 110%, rgba(124,102,255,.55), transparent 70%), radial-gradient(55% 50% at 92% 105%, rgba(61,220,151,.28), transparent 70%), radial-gradient(40% 35% at 50% 120%, rgba(255,122,168,.25), transparent 70%), #07070b; }
