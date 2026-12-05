@@ -624,35 +624,3 @@ input[type="range"] { width: 100%; accent-color: var(--st-accent); }
 .st-tpreview__stage { border-radius: 12px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5); flex: none; }
 @media (max-width: 900px) { .st-gallery { grid-template-columns: 1fr; } .st-gallery__side { position: static; max-height: none; } }
 
-/* First-run intro (onboarding/Onboarding.tsx): one question per screen, tiles move on by themselves. */
-.st-ob { position: fixed; inset: 0; z-index: 100002; display: grid; grid-template-rows: auto 1fr auto; background: #07070b; color: #f4f3fb; overflow: auto; }
-.st-ob__glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 55% at 12% 110%, rgba(124,102,255,.55), transparent 70%), radial-gradient(55% 50% at 92% 105%, rgba(61,220,151,.28), transparent 70%), radial-gradient(40% 35% at 50% 120%, rgba(255,122,168,.25), transparent 70%); }
-.st-ob__top { position: relative; display: flex; justify-content: space-between; padding: 18px 22px; }
-.st-ob__main { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 24px; text-align: center; animation: st-ob-in .45s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes st-ob-in { from { opacity: 0; transform: translateY(10px); } }
-.st-ob__logo { font-size: 20px; }
-.st-ob h1 { color: #f4f3fb; margin: 0; font-size: clamp(24px, 3vw, 34px); font-weight: 650; letter-spacing: -.02em; }
-.st-ob__lead { margin: -12px 0 0; color: #a7a5b8; }
-.st-ob__tiles { display: grid; grid-template-columns: repeat(4, 150px); gap: 12px; }
-.st-ob__tiles[data-count="5"] { grid-template-columns: repeat(5, 150px); }
-.st-ob__tile { display: grid; justify-items: center; align-content: center; gap: 12px; height: 118px; padding: 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 14px; background: rgba(255,255,255,.03); color: inherit; font: 600 14px/1.3 Inter, system-ui, sans-serif; cursor: pointer; transition: background .2s, border-color .2s, opacity .3s, transform .3s; }
-.st-ob__tile svg { width: 22px; height: 22px; opacity: .9; }
-.st-ob__tile:hover, .st-ob__tile:focus-visible { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.25); }
-.st-ob__tile[data-state="picked"] { background: var(--st-accent); border-color: var(--st-accent); transform: scale(1.04); }
-.st-ob__tile[data-state="fading"] { opacity: .15; }
-.st-ob__brand { display: flex; gap: 18px; align-items: flex-start; text-align: left; }
-.st-ob__swatch, .st-ob__font { display: grid; gap: 8px; font-size: 12px; color: #a7a5b8; }
-.st-ob__swatch span { position: relative; display: block; width: 64px; height: 64px; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
-.st-ob__swatch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.st-ob__font .st-select { width: 200px; }
-.st-ob__sample { color: #f4f3fb; font-size: 20px; }
-.st-ob__picks { display: grid; grid-template-columns: repeat(3, minmax(220px, 300px)); gap: 16px; }
-.st-ob__pick { display: grid; gap: 8px; padding: 0 0 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.03); color: inherit; font: inherit; cursor: pointer; text-align: left; }
-.st-ob__pick b { padding: 0 12px; font-size: 13.5px; }
-.st-ob__pick:hover { border-color: var(--st-accent); }
-.st-ob__dots { position: relative; display: flex; justify-content: center; gap: 8px; margin: 0; padding: 0 0 26px; list-style: none; }
-.st-ob__dots li { width: 7px; height: 7px; border-radius: 99px; background: rgba(255,255,255,.3); transition: width .3s, background .3s; }
-.st-ob__dots li[aria-current] { width: 24px; background: #fff; }
-@media (max-width: 860px) { .st-ob__tiles, .st-ob__tiles[data-count="5"] { grid-template-columns: repeat(2, 150px); } .st-ob__picks { grid-template-columns: 1fr; } .st-ob__brand { flex-direction: column; } }
-@media (prefers-reduced-motion: reduce) { .st-ob__main { animation: none; } .st-ob__tile { transition: none; } }
-.st-ob__error { margin: 0; color: #ff9a9a; }

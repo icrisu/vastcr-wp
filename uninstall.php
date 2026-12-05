@@ -14,7 +14,7 @@ $vastcr_settings = get_option( 'vastcr_settings', array() );
 // Forget the VASTCR Cloud connection secret in all cases.
 delete_option( 'vastcr_connection' );
 delete_transient( 'vastcr_pairing' );
-delete_metadata( 'user', 0, 'vastcr_onboarding', '', true ); // First-run answers.
+delete_metadata( 'user', 0, 'vastcr_onboarding', '', true ); // Old first-run answers.
 wp_clear_scheduled_hook( 'vastcr_daily_housekeeping' ); // Legacy (removed in db v2).
 
 // Cloud idempotency receipts are tied to the connection.

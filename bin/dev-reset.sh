@@ -94,7 +94,7 @@ if ( $ids ) { echo "Note: these still embed a VASTCR project (now empty):\n"; fo
 
 if [ "$ACTIVATE" -eq 1 ]; then
   wp plugin activate "$SLUG" >/dev/null
-  echo "Done. $SLUG is active again with empty tables: Studio opens on the first-run intro."
+  echo "Done. $SLUG is active again with empty tables: Studio opens on an empty Projects page."
 else
   echo "Done. $SLUG is deactivated (activate it to start fresh)."
 fi

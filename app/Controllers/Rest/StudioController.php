@@ -84,28 +84,6 @@ class StudioController extends BaseRestController {
 			)
 		);
 
-		// First-run onboarding answers (per user). Used to rank templates; no personal data.
-		register_rest_route(
-			self::NS,
-			'/onboarding',
-			array(
-				'methods'             => WP_REST_Server::EDITABLE,
-				'permission_callback' => $can_edit,
-				'callback'            => static function ( WP_REST_Request $r ) {
-					$p      = (array) $r->get_json_params();
-					$clean  = static fn( $v ) => is_string( $v ) ? substr( sanitize_key( $v ), 0, 40 ) : '';
-					$answer = array(
-						'done'   => true,
-						'focus'  => $clean( $p['focus'] ?? '' ),
-						'first'  => $clean( $p['first'] ?? '' ),
-						'picked' => $clean( $p['picked'] ?? '' ),
-					);
-					update_user_meta( get_current_user_id(), 'vastcr_onboarding', $answer );
-					return self::ok( $answer );
-				},
-			)
-		);
-
 		register_rest_route(
 			self::NS,
 			'/products/categories',

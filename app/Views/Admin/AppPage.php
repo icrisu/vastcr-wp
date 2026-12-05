@@ -45,7 +45,6 @@ class AppPage {
 			'cloud'       => class_exists( CloudConnection::class ) ? CloudConnection::public_status() : array( 'connected' => false ),
 			'cloudUrl'    => OptionUtils::cloud_url(),
 			'assetsUrl'   => esc_url_raw( VASTCR_URL . '/assets/' ),
-			'onboarding'  => (object) ( is_array( get_user_meta( $user->ID, 'vastcr_onboarding', true ) ) ? get_user_meta( $user->ID, 'vastcr_onboarding', true ) : array() ),
 		);
 	}
 

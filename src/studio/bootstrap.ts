@@ -10,8 +10,6 @@ export type Bootstrap = {
   cloud: { connected: boolean; account?: string | null; connectedAt?: string | null; cloudUrl?: string };
   cloudUrl: string;
   assetsUrl: string;
-  /** First-run answers (empty until the intro was finished or skipped). */
-  onboarding: { done?: boolean; focus?: string; first?: string; picked?: string };
 };
 
 let cached: Bootstrap | null = null;

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Copy, ExternalLink, FolderOpen, MoreHorizontal, Plus, Search, Sparkles, Trash2, PanelsTopLeft } from "lucide-react";
 import type { VDocument } from "@vastcr/engine/core";
-import { Onboarding } from "../onboarding/Onboarding";
 import { api, type ProjectSummary } from "../api";
 import { boot } from "../bootstrap";
 import { navigate } from "../App";
@@ -22,11 +21,6 @@ export function Home({ route }: { route: string }) {
     if (isNew) setCreating(true);
   }, [isNew, route]);
   const notify = useEditor((s) => s.notify);
-  // First run: a short intro for new users (no projects yet, intro not finished or skipped).
-  const [intro, setIntro] = useState(false);
-  useEffect(() => {
-    if (items && !items.length && !search && !type && !boot().onboarding?.done && !isNew) setIntro(true);
-  }, [items, search, type, isNew]);
 
   const load = useCallback(() => {
     api
@@ -104,14 +98,6 @@ export function Home({ route }: { route: string }) {
           )}
         </div>
       </main>
-      {intro && (
-        <Onboarding
-          onDone={() => {
-            boot().onboarding = { ...boot().onboarding, done: true };
-            setIntro(false);
-          }}
-        />
-      )}
       {creating && (
         <NewWizard
           onClose={() => {
