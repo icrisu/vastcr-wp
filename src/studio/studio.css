@@ -120,8 +120,8 @@ body.vastcr-app-screen #wpcontent { height: 100vh; }
 .st-logo b { color: var(--st-accent); font-weight: 850; }
 
 /* ───────────── Home (projects) ───────────── */
-.st-home { position: absolute; inset: 0; display: grid; grid-template-columns: 232px 1fr; }
-.st-home__nav { border-right: 1px solid var(--st-border); background: var(--st-panel); padding: 18px 14px; display: flex; flex-direction: column; gap: 4px; }
+.st-home { position: absolute; inset: 0; display: grid; grid-template-columns: 232px 1fr; background: radial-gradient(60% 55% at 12% 110%, rgba(124,102,255,.55), transparent 70%), radial-gradient(55% 50% at 92% 105%, rgba(61,220,151,.28), transparent 70%), radial-gradient(40% 35% at 50% 120%, rgba(255,122,168,.25), transparent 70%), #07070b; }
+.st-home__nav { border-right: 1px solid rgba(255,255,255,.06); background: rgba(255,255,255,.02); padding: 18px 14px; display: flex; flex-direction: column; gap: 4px; }
 .st-home__nav .st-logo { padding: 2px 8px 18px; display: block; }
 .st-navlink { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 8px; color: var(--st-muted); text-decoration: none; cursor: pointer; border: 0; background: none; width: 100%; font-weight: 550; }
 .st-navlink:hover { background: var(--st-hover); color: var(--st-text); }
