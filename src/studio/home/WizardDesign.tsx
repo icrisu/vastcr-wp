@@ -7,6 +7,15 @@ import { BrandInline } from "./BrandInline";
 import { RecipePreview } from "./RecipePreview";
 import type { Product } from "../api";
 
+/** What the picked content is, so designs made for it come first. */
+export type Focus = "products" | "entries" | "images" | null;
+
+const GROUPS: Record<NonNullable<Focus>, { label: string; test: (r: TemplateRecipe) => boolean }[]> = {
+  products: [{ label: "Made for your products", test: (r) => !!r.wantsProduct }, { label: "More designs (use your product photos)", test: () => true }],
+  entries: [{ label: "Made for your entries", test: (r) => !!r.wantsProduct }, { label: "More designs (use your entry images)", test: () => true }],
+  images: [{ label: "Made for your images", test: (r) => !!r.wantsImages }, { label: "More designs (use your images)", test: () => true }],
+};
+
 /** Id of the "Blank canvas" choice in the design step (a page uses the page-blank recipe). */
 export const BLANK = "__blank";
 
@@ -22,6 +31,7 @@ export function WizardDesign({
   thumb,
   selectedDoc,
   picked,
+  focus,
   name,
   title,
   onTitle,
@@ -40,7 +50,9 @@ export function WizardDesign({
   thumb: (r: TemplateRecipe) => VDocument | null;
   /** The selected design, composed with the live brand and name. Null for a blank canvas. */
   selectedDoc: VDocument | null;
+  /** Picked products, for page previews (empty for other content). */
   picked: Product[];
+  focus: Focus;
   name: string;
   title: string;
   onTitle: (t: string) => void;
@@ -51,10 +63,7 @@ export function WizardDesign({
   /** Shown above the gallery (the content picker when arriving from the Templates screen). */
   above?: React.ReactNode;
 }) {
-  const groups = useMemo(
-    () => (picked.length ? [{ label: "Made for your products", test: (r: TemplateRecipe) => !!r.wantsProduct }, { label: "More designs (use your product photos)", test: () => true }] : undefined),
-    [picked.length],
-  );
+  const groups = useMemo(() => (focus ? GROUPS[focus] : undefined), [focus]);
   const pagePreview = (doc: VDocument) => <RecipePreview composed={doc} products={picked} />;
   const selected = recipes.find((r) => r.id === selectedId);
   return (
@@ -89,7 +98,7 @@ export function WizardDesign({
           {selected && selectedId !== BLANK && (
             <small>
               {selected.description}
-              {selected.wantsProduct && !picked.length && " Add products to see your own."}
+              {selected.wantsProduct && !focus && " Add products or entries to see your own."}
             </small>
           )}
         </div>

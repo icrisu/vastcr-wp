@@ -2,7 +2,7 @@ import type { VAnimation, VAsset, VBrand, VDocument, VFill, VLayer, VProjectType
 import { cleanBrand, createBlankDocument } from "../blank";
 import { adaptSceneToArtboard } from "../adapt";
 import { applyOperations } from "../../ops/apply";
-import type { CatalogProduct } from "../lookbook";
+import { isEntry, type CatalogProduct } from "../lookbook";
 
 /**
  * Small, pure toolkit for code-built templates. A template is a function of its inputs
@@ -43,7 +43,20 @@ export class Kit {
     this.products = (input.products ?? []).filter((p) => !!p);
     // Image slots: media picks first, then product photos, then placeholder art.
     for (const a of input.images ?? []) this.slotIds.push(this.addAsset(a));
-    for (const p of this.products) if (p.image) this.slotIds.push(this.addAsset({ id: `wp${p.image.wpId}`, kind: "image", src: p.image.src, wpId: p.image.wpId, width: p.image.width, height: p.image.height, alt: (p.image.alt || p.title).slice(0, 500) }));
+    const wp = (im: NonNullable<CatalogProduct["image"]>, title: string) => this.addAsset({ id: `wp${im.wpId}`, kind: "image", src: im.src, wpId: im.wpId, width: im.width, height: im.height, alt: (im.alt || title).slice(0, 500) });
+    for (const p of this.products) if (p.image) this.slotIds.push(wp(p.image, p.title));
+    // Then gallery images (ACF or meta galleries of entries), after every main photo.
+    for (const p of this.products) for (const im of p.gallery ?? []) if (!this.doc.assets[`wp${im.wpId}`]) this.slotIds.push(wp(im, p.title));
+  }
+
+  /** True when the content is posts or custom post type entries: no prices, no cart. */
+  get entries(): boolean {
+    return this.products.length > 0 && this.products.every(isEntry);
+  }
+
+  /** The call to action for an item: the template's shop label, or "Read more" for entries. */
+  cta(p: CatalogProduct | undefined, shop: string): string {
+    return isEntry(p) ? "Read more" : shop;
   }
 
   id(prefix: string): string {
@@ -138,7 +151,8 @@ export class Kit {
       name: label,
       type: "button",
       label,
-      href,
+      // The document schema needs a link: an item without a page of its own falls back to "#".
+      href: href || "#",
       variant: o.variant ?? "solid",
       background: o.bg,
       color: o.color,
@@ -156,7 +170,8 @@ export class Kit {
   }
 
   /** A live product card (price stays current on the website). */
-  card(p: CatalogProduct, fr: Frame, theme: { background: string; color: string; accent: string }, font: string, show: Partial<{ image: boolean; title: boolean; price: boolean; button: boolean }> = {}, animations: VAnimation[] = [], extra: Partial<VLayer> = {}): VLayer {
+  card(p: CatalogProduct, fr: Frame, theme: { background: string; color: string; accent: string }, font: string, show: Partial<{ image: boolean; title: boolean; price: boolean; button: boolean }> = {}, animations: VAnimation[] = [], extra: Partial<VLayer> = {}): VLayer | null {
+    if (isEntry(p)) return this.entryCard(p, fr, theme, font, { image: true, title: true, button: true, ...show }, animations, extra);
     this.fonts.add(font);
     const imageAssetId = p.image ? `wp${p.image.wpId}` : undefined;
     return {
@@ -172,6 +187,25 @@ export class Kit {
       animations,
       ...extra,
     } as VLayer;
+  }
+
+  /**
+   * An entry's card: no product binding, no price. Photo, title and a "Read more" link to
+   * the entry. A price-only slot (no image, title or button) becomes just the link, or
+   * nothing when the entry has no page of its own (admin-only types such as menu items).
+   */
+  private entryCard(p: CatalogProduct, fr: Frame, theme: { background: string; color: string; accent: string }, font: string, show: { image: boolean; title: boolean; button: boolean }, animations: VAnimation[], extra: Partial<VLayer>): VLayer | null {
+    const [, , w, h] = fr;
+    const link = (box: Frame) => this.button(this.cta(p, ""), p.url, box, { bg: theme.color, color: theme.background === "transparent" ? theme.color : theme.background, font, size: 15, variant: "outline" });
+    if (!show.image && !show.title) return p.url ? ({ ...link([fr[0], fr[1], Math.min(w, 180), Math.min(h, 48)]), animations, ...extra } as VLayer) : null;
+    const imgH = show.image ? Math.round(h * 0.68) : 0;
+    const asset = p.image ? `wp${p.image.wpId}` : null;
+    return this.group(p.title.slice(0, 60), fr, [
+      theme.background !== "transparent" && this.rect("Card", [0, 0, w, h], theme.background, [], { radius: 6 }),
+      show.image && asset && this.doc.assets[asset] ? ({ id: this.id("l"), name: p.title.slice(0, 60), type: "image", assetId: asset, fit: "cover", focalX: 0.5, focalY: 0.5, alt: this.doc.assets[asset]!.alt ?? p.title, frame: this.f([16, 16, w - 32, imgH - 16]), animations: [], radius: 4 } as VLayer) : null,
+      show.title && this.text("Title", "p", p.title.slice(0, 120), [20, imgH + 16, w - 40, 60], { fontFamily: font, fontSize: 22, fontWeight: 600, lineHeight: 1.2, color: theme.color }),
+      show.button && !!p.url && link([20, h - 64, Math.min(w - 40, 180), 44]),
+    ], animations, extra);
   }
 
   scene(name: string, o: { duration?: number; bg: VFill | string; layers: (VLayer | null | false)[]; transition?: VTransition; label?: string; heights?: Record<string, number> }): VScene {

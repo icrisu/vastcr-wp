@@ -1,14 +1,14 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, PanelsTopLeft, BookOpen, GalleryHorizontalEnd, Clapperboard, X, ShoppingBag, Images } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, PanelsTopLeft, BookOpen, GalleryHorizontalEnd, Clapperboard, X, ShoppingBag, Images, Files, FilePlus2 } from "lucide-react";
 import type { VAsset, VBrand, VDocument, VProjectType } from "@vastcr/engine/core";
 import { RECIPES, composeFromRecipe, createBlankDocument, type CatalogProduct, type TemplateRecipe } from "@vastcr/engine/build";
-import { api, type Product } from "../api";
+import { api, ApiError, type ContentType, type Entry, type Product } from "../api";
 import { boot } from "../bootstrap";
 import { navigate } from "../App";
 import { useEditor } from "../store";
 import { PROJECT_TYPES } from "../projectTypes";
-import { WizardContent } from "./WizardContent";
-import { BLANK, WizardDesign } from "./WizardDesign";
+import { WizardContent, type Source } from "./WizardContent";
+import { BLANK, WizardDesign, type Focus } from "./WizardDesign";
 
 type What = "page" | "lookbook" | "slider" | "other";
 type Step = "what" | "content" | "design";
@@ -24,6 +24,18 @@ const WHATS: { key: What; name: string; desc: string; icon: typeof PanelsTopLeft
 const FORMATS_FOR: Record<What, string[]> = { page: ["page", "onepage"], lookbook: ["lookbook"], slider: ["hero", "slider", "carousel"], other: ["social", "ad", "video"] };
 
 const STEP_LABEL: Record<Step, string> = { what: "What", content: "Content", design: "Design" };
+const SOURCE_STEP: Record<Source, string> = { woo: "Products", entries: "Entries", images: "Images", scratch: "Content" };
+
+/** Types that start from a source (Woo products, entries, your images or scratch). */
+const SOURCED: What[] = ["slider", "lookbook"];
+const storedSource = (w: What): Source | null => {
+  try {
+    const v = window.localStorage.getItem(`vastcr.wizard.source.${w}`);
+    return v === "woo" || v === "entries" || v === "images" || v === "scratch" ? v : null;
+  } catch {
+    return null;
+  }
+};
 const DEFAULT_BRAND: VBrand = { colors: { primary: "#8c6a4f" }, fonts: { heading: "Fraunces", body: "Inter" } };
 
 /** Template id from "#/new?template=<id>" (the Templates screen links here). */
@@ -34,6 +46,10 @@ function templateFromHash(): string | null {
 
 function toCatalog(p: Product): CatalogProduct {
   return { id: p.id, sku: p.sku, title: p.title, url: p.url, price: p.price, regularPrice: p.regularPrice, shortDescription: p.shortDescription, image: p.image };
+}
+
+function entryToCatalog(e: Entry): CatalogProduct {
+  return { id: e.id, kind: "entry", title: e.title, url: e.url, price: "", shortDescription: e.excerpt, image: e.image, gallery: e.gallery };
 }
 
 /**
@@ -51,9 +67,11 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
   const [otherType, setOtherType] = useState<VProjectType>("social");
   const [images, setImages] = useState<VAsset[]>([]);
   const [title, setTitle] = useState("");
-  const [products, setProducts] = useState<Product[]>([]);
   const [picked, setPicked] = useState<Product[]>([]);
-  const [q, setQ] = useState("");
+  const [source, setSourceState] = useState<Source>(() => (woo ? "woo" : "images"));
+  const [entryTypes, setEntryTypes] = useState<ContentType[] | null>(null);
+  const [entryType, setEntryType] = useState("");
+  const [pickedEntries, setPickedEntries] = useState<Entry[]>([]);
   const [recipeId, setRecipeId] = useState<string>(preset?.id ?? "");
   const [brand, setBrand] = useState<VBrand>(DEFAULT_BRAND);
   const [brandLoaded, setBrandLoaded] = useState(false);
@@ -74,10 +92,42 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
       .finally(() => setBrandLoaded(true));
   }, []);
   useEffect(() => {
-    if (!woo) return;
-    const t = setTimeout(() => api.products({ search: q, limit: 24 }).then((r) => setProducts(r.items)).catch(() => setProducts([])), q ? 250 : 0);
-    return () => clearTimeout(t);
-  }, [q, woo]);
+    api
+      .contentTypes()
+      .then((list) => {
+        setEntryTypes(list);
+        // Custom types first: posts and pages are the fallback.
+        setEntryType((list.find((t) => t.name !== "post" && t.name !== "page") ?? list[0])?.name ?? "");
+      })
+      .catch(() => setEntryTypes([]));
+  }, []);
+
+  const sourced = SOURCED.includes(what);
+  /** Whether a source can be chosen on this site. */
+  const usable = (s: Source) => (s === "woo" ? woo : s === "entries" ? !!entryTypes?.length : true);
+  const setSource = (s: Source) => {
+    if (!usable(s)) return;
+    setSourceState(s);
+    try {
+      window.localStorage.setItem(`vastcr.wizard.source.${what}`, s);
+    } catch {
+      // Private mode: the choice is just not remembered.
+    }
+  };
+  // Each type remembers its last source; fall back when it is not available here
+  // (entries are accepted while the post types are still loading, checked below).
+  useEffect(() => {
+    if (!sourced) return;
+    const s = storedSource(what);
+    setSourceState(s && (usable(s) || (s === "entries" && entryTypes === null)) ? s : woo ? "woo" : "images");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [what]);
+  useEffect(() => {
+    if (entryTypes && !entryTypes.length && source === "entries") setSourceState(woo ? "woo" : "images");
+  }, [entryTypes, source, woo]);
+  /** The content step a sourced type shows; landing pages and video & social keep the combined one. */
+  const mode = sourced && source !== "scratch" ? source : "combined";
+  const scratch = sourced && source === "scratch";
 
   const multi = what !== "page";
   // A landing page takes one product: keep the first when switching to it.
@@ -89,7 +139,11 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
   const recipes = useMemo(() => RECIPES.filter((r) => FORMATS_FOR[what].includes(r.format) && r.id !== "page-blank"), [what]);
   const name = title.trim() || (picked[0] && what === "page" ? picked[0].title : `Untitled ${WHATS.find((w) => w.key === what)!.name.toLowerCase()}`);
   const placeholderBase = `${boot().assetsUrl}templates/`;
-  const catalog = useMemo(() => picked.map(toCatalog), [picked]);
+  const catalog = useMemo(() => (mode === "entries" ? pickedEntries.map(entryToCatalog) : mode === "images" ? [] : picked.map(toCatalog)), [mode, picked, pickedEntries]);
+  /** Content images: none in "your images" mode with nothing picked is fine, samples fill in. */
+  const focus: Focus = mode === "images" ? (images.length ? "images" : null) : catalog.length ? (mode === "entries" ? "entries" : "products") : null;
+  /** Designs made for the content at hand. */
+  const fits = (r: TemplateRecipe) => (focus === "images" ? !!r.wantsImages : focus ? !!r.wantsProduct : true);
 
   /** What the design step builds for a choice: exactly what Create will make. */
   const compose = (id: string, b: VBrand, docName: string): { doc: VDocument; pageProductId?: number } | null => {
@@ -112,11 +166,11 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const selectedDoc = useMemo(() => (recipeId ? (compose(recipeId, brand, name)?.doc ?? null) : null), [recipeId, brand, name, images, catalog, what]);
 
-  /** First design to show selected: a product design when products are picked, else the most popular. */
-  const firstPick = (list: TemplateRecipe[]) => (picked.length ? list.find((r) => r.wantsProduct) : undefined) ?? list.find((r) => r.popular) ?? list[0];
+  /** First design to show selected: one made for the content at hand, else the most popular. */
+  const firstPick = (list: TemplateRecipe[]) => (focus ? list.find((r) => fits(r) && r.popular) ?? list.find(fits) : undefined) ?? list.find((r) => r.popular) ?? list[0];
   const toDesign = () => {
     const current = recipes.find((r) => r.id === recipeId);
-    if (recipeId !== BLANK && (!current || (picked.length > 0 && !current.wantsProduct && !preset))) setRecipeId(firstPick(recipes)?.id ?? BLANK);
+    if (recipeId !== BLANK && (!current || (focus && !fits(current) && !preset))) setRecipeId(firstPick(recipes)?.id ?? BLANK);
     setStep("design");
   };
 
@@ -138,18 +192,71 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
       if (doc.type === "page" && productId) await api.savePageSettings(project.id, { productId }).catch(() => undefined);
       navigate(`/project/${project.id}`);
     } catch (e) {
+      // The server lists what it rejected (JSON pointer + reason): keep it for bug reports.
+      if (e instanceof ApiError && e.data?.issues) console.warn("[VASTCR] Create rejected:", e.data.issues);
       notify("error", (e as Error).message);
       setBusy(false);
     }
   };
 
-  const steps: Step[] = ["what", "content", "design"];
+  const label = (s: Step) => (s === "content" && sourced ? SOURCE_STEP[source] : STEP_LABEL[s]);
+  const steps: Step[] = scratch ? ["what"] : ["what", "content", "design"];
   const at = steps.indexOf(step);
   const back = () => setStep(step === "design" ? "content" : "what");
-  const next = () => (step === "what" ? setStep("content") : toDesign());
-  const contentLabel = picked.length || images.length ? `Continue with ${[picked.length && `${picked.length} product${picked.length > 1 ? "s" : ""}`, images.length && `${images.length} image${images.length > 1 ? "s" : ""}`].filter(Boolean).join(" and ")}` : "Continue with samples";
+  const next = () => (scratch ? void create(BLANK) : step === "what" ? setStep("content") : toDesign());
+  const count = (n: number, one: string, many: string) => n > 0 && `${n} ${n > 1 ? many : one}`;
+  const contentLabel = (() => {
+    const parts = [mode === "entries" ? count(pickedEntries.length, "entry", "entries") : mode === "images" ? false : count(picked.length, "product", "products"), count(images.length, "image", "images")].filter(Boolean);
+    return parts.length ? `Continue with ${parts.join(" and ")}` : "Continue with samples";
+  })();
 
-  const content = (compact?: boolean) => <WizardContent multi={multi} products={products} picked={picked} onPick={setPicked} q={q} onSearch={setQ} images={images} onImages={setImages} compact={compact} />;
+  const content = (compact?: boolean) => (
+    <WizardContent
+      mode={mode}
+      multi={multi}
+      picked={picked}
+      onPick={setPicked}
+      entryTypes={entryTypes ?? []}
+      entryType={entryType}
+      onEntryType={setEntryType}
+      pickedEntries={pickedEntries}
+      onPickEntries={setPickedEntries}
+      images={images}
+      onImages={setImages}
+      compact={compact}
+    />
+  );
+  const whatName = what === "slider" ? "slider" : WHATS.find((w) => w.key === what)!.name.toLowerCase();
+  const SOURCES: { key: Source; name: string; desc: string; off?: React.ReactNode; icon: typeof PanelsTopLeft }[] = [
+    {
+      key: "woo",
+      name: "WooCommerce products",
+      desc: "Search your shop and pick products. Photos, names and live prices flow in.",
+      icon: ShoppingBag,
+      off: !woo && (
+        <>
+          WooCommerce is not installed or activated.
+          {boot().user.canManage && (
+            <>
+              {" "}
+              <a href={`${boot().adminUrl}plugin-install.php?s=woocommerce&tab=search&type=term`} onClick={(e) => e.stopPropagation()}>
+                Get WooCommerce
+              </a>
+            </>
+          )}
+        </>
+      ),
+    },
+    {
+      key: "entries",
+      name: "Posts & custom post types",
+      desc: "Portfolios, trips, events, recipes… with their featured image and image fields.",
+      icon: Files,
+      off: entryTypes !== null && !entryTypes.length && "No post types with published entries yet.",
+    },
+    { key: "images", name: "Your images", desc: "Upload photos or pick them from the media library.", icon: Images },
+    { key: "scratch", name: "Start from scratch", desc: `An empty ${whatName} in your brand. Build it your way.`, icon: FilePlus2 },
+  ];
 
   return (
     <div className="st-wizard" role="dialog" aria-modal="true" aria-label="Create">
@@ -165,12 +272,12 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
                   <span>
                     <Check size={11} />
                   </span>
-                  {STEP_LABEL[s]}
+                  {label(s)}
                 </button>
               ) : (
                 <>
                   <span>{i + 1}</span>
-                  {STEP_LABEL[s]}
+                  {label(s)}
                 </>
               )}
             </li>
@@ -198,7 +305,7 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
               })}
             </div>
             {what === "other" && (
-              <div className="st-types" style={{ marginTop: 18 }}>
+              <div className="st-types st-wsub">
                 {PROJECT_TYPES.filter((t) => !["page", "lookbook", "slider"].includes(t.type)).map((t) => {
                   const Icon = t.icon;
                   return (
@@ -213,12 +320,41 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
                 })}
               </div>
             )}
+            {sourced && (
+              <div className="st-wsub">
+                <h2 className="st-wsub__title">Start from</h2>
+                <div className="st-types st-types--sources">
+                  {SOURCES.map((s) => {
+                    const Icon = s.icon;
+                    const off = !!s.off;
+                    return (
+                      <button
+                        key={s.key}
+                        type="button"
+                        className="st-type"
+                        aria-pressed={!off && source === s.key}
+                        aria-disabled={off || undefined}
+                        onClick={() => setSource(s.key)}
+                        onDoubleClick={() => !off && (setSource(s.key), s.key === "scratch" ? void create(BLANK) : setStep("content"))}
+                      >
+                        <span className="st-type__icon">
+                          <Icon />
+                        </span>
+                        <span className="st-type__name">{s.name}</span>
+                        <span className="st-type__desc">{s.desc}</span>
+                        {off && <span className="st-type__off">{s.off}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </>
         )}
 
         {step === "content" && (
           <>
-            <h1>What goes in it?</h1>
+            <h1>{mode === "woo" ? "Which products?" : mode === "entries" ? "Which entries?" : mode === "images" ? "Which images?" : "What goes in it?"}</h1>
             <p className="st-wlead">Optional. Every design on the next step is shown with what you add here.</p>
             {content()}
           </>
@@ -232,7 +368,8 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
             onCreate={(id) => void create(id)}
             thumb={thumb}
             selectedDoc={selectedDoc}
-            picked={picked}
+            picked={mode === "combined" ? picked : []}
+            focus={focus}
             name={name}
             title={title}
             onTitle={setTitle}
@@ -246,8 +383,17 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
                   <button type="button" className="st-btn" aria-expanded={contentOpen} onClick={() => setContentOpen(!contentOpen)}>
                     {woo && <ShoppingBag size={14} />}
                     <Images size={14} />
-                    {picked.length || images.length ? contentLabel.replace("Continue with", "Using") : woo ? "Add products / images" : "Add your images"}
+                    {contentLabel !== "Continue with samples" ? contentLabel.replace("Continue with", "Using") : woo ? "Add products / images" : "Add your content"}
                   </button>
+                  {contentOpen && sourced && (
+                    <div className="st-wchips st-wchips--tabs" role="tablist" aria-label="Content">
+                      {(["woo", "entries", "images"] as Source[]).filter(usable).map((s) => (
+                        <button key={s} type="button" role="tab" aria-selected={source === s} aria-pressed={source === s} onClick={() => setSource(s)}>
+                          {SOURCE_STEP[s]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {contentOpen && content(true)}
                 </div>
               )
@@ -269,8 +415,8 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
             {busy ? "Creating…" : "Create & open"} <ArrowRight />
           </button>
         ) : (
-          <button className="st-btn st-btn--primary st-btn--lg" onClick={next}>
-            {step === "content" ? contentLabel : "Continue"} <ArrowRight />
+          <button className="st-btn st-btn--primary st-btn--lg" disabled={busy} onClick={next}>
+            {scratch ? (busy ? "Creating…" : `Create blank ${whatName}`) : step === "content" ? contentLabel : "Continue"} <ArrowRight />
           </button>
         )}
       </footer>

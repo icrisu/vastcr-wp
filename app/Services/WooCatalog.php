@@ -31,14 +31,44 @@ class WooCatalog {
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function search( array $args = array() ): array {
+		return self::query( $args, min( 50, max( 1, (int) ( $args['limit'] ?? 20 ) ) ) );
+	}
+
+	/**
+	 * One page of a search plus whether another page follows (asks for one extra
+	 * product instead of counting, which is slow on large catalogs).
+	 *
+	 * @param array<string,mixed> $args search, category (slug), limit, page, orderby.
+	 * @return array{items: array<int,array<string,mixed>>, hasMore: bool}
+	 */
+	public static function search_page( array $args = array() ): array {
+		$limit = min( 50, max( 1, (int) ( $args['limit'] ?? 20 ) ) );
+		unset( $args['ids'] );
+		$items = self::query( $args, $limit + 1 );
+		return array(
+			'items'   => array_slice( $items, 0, $limit ),
+			'hasMore' => count( $items ) > $limit,
+		);
+	}
+
+	/**
+	 * Runs the product query.
+	 *
+	 * @param array<string,mixed> $args  Search arguments.
+	 * @param int                 $limit Products to ask for.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function query( array $args, int $limit ): array {
 		if ( ! self::available() ) {
 			return array();
 		}
+		$page  = max( 1, (int) ( $args['page'] ?? 1 ) );
+		$size  = min( 50, max( 1, (int) ( $args['limit'] ?? $limit ) ) );
 		$query = array(
 			'status'     => 'publish',
 			'visibility' => 'visible',
-			'limit'      => min( 50, max( 1, (int) ( $args['limit'] ?? 20 ) ) ),
-			'page'       => max( 1, (int) ( $args['page'] ?? 1 ) ),
+			'limit'      => $limit,
+			'offset'     => ( $page - 1 ) * $size,
 			'orderby'    => in_array( $args['orderby'] ?? '', array( 'date', 'popularity', 'price', 'title' ), true ) ? $args['orderby'] : 'date',
 			'order'      => 'DESC',
 		);
@@ -51,7 +81,7 @@ class WooCatalog {
 		if ( ! empty( $args['ids'] ) && is_array( $args['ids'] ) ) {
 			$query['include'] = array_map( 'absint', array_slice( $args['ids'], 0, 50 ) );
 			$query['limit']   = count( $query['include'] );
-			unset( $query['visibility'] );
+			unset( $query['visibility'], $query['offset'] );
 		}
 		$products = wc_get_products( $query );
 		return array_values( array_filter( array_map( array( self::class, 'normalize' ), $products ) ) );

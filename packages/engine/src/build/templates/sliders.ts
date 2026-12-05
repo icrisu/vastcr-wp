@@ -1,5 +1,5 @@
 import type { VDocument } from "../../schema/document";
-import type { CatalogProduct } from "../lookbook";
+import { isEntry, type CatalogProduct } from "../lookbook";
 import type { TemplateDef, TemplateInput } from "./kit";
 import { Kit } from "./kit";
 
@@ -26,7 +26,7 @@ function items(input: TemplateInput, fallback: { title: string; price: string; t
 const studio: TemplateDef = {
   id: "slider-studio",
   name: "Architecture practice",
-  description: "Three slides with three different compositions — split, full-bleed, manifesto — tied together by one quiet type system and clip-panel reveals.",
+  description: "Three slides with three different compositions (split, full-bleed, manifesto) tied together by one quiet type system and clip-panel reveals.",
   format: "slider",
   type: "slider",
   goal: "story",
@@ -125,8 +125,8 @@ const roastery: TemplateDef = {
           k.text("Notes", "p", (p.shortDescription || "").slice(0, 120), [704, 450, 480, 64], { fontFamily: B, fontSize: 18, lineHeight: 1.55, color: c.ink }, [k.anim("fadeIn", 800, 900)]),
           p.stand
             ? k.text("Price", "p", p.price, [704, 540, 240, 40], { fontFamily: B, fontSize: 26, fontWeight: 700, color: c.ink }, [k.anim("fadeIn", 950, 900)])
-            : k.card(p, [704, 536, 260, 44], { background: "transparent", color: c.ink, accent: c.ink }, B, { image: false, title: false, button: false }, [k.anim("fadeIn", 950, 900)]),
-          k.button("Add to bag", p.url, [704, 604, 190, 56], { bg: c.ink, color: c.field, font: B, size: 16 }, [k.anim("fadeIn", 1100, 900)], { interact: { hover: { scale: 1.05, lift: 0, brightness: 1.1, duration: 200 } } }),
+            : !isEntry(p) && k.card(p, [704, 536, 260, 44], { background: "transparent", color: c.ink, accent: c.ink }, B, { image: false, title: false, button: false }, [k.anim("fadeIn", 950, 900)]),
+          !!p.url && k.button(k.cta(p, "Add to bag"), p.url, [704, 604, 190, 56], { bg: c.ink, color: c.field, font: B, size: 16 }, [k.anim("fadeIn", 1100, 900)], { interact: { hover: { scale: 1.05, lift: 0, brightness: 1.1, duration: 200 } } }),
         ],
       });
     });

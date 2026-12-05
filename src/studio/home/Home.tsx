@@ -239,7 +239,7 @@ function FlowThumb({ doc }: { doc: VDocument }) {
 
 export function BackToWp() {
   return (
-    <a className="st-navlink" href={boot().adminUrl}>
+    <a className="st-btn st-btn--primary st-backwp" href={boot().adminUrl}>
       <ArrowLeft /> WordPress admin
     </a>
   );

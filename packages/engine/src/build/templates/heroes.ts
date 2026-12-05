@@ -107,7 +107,7 @@ const summit: TemplateDef = {
         k.hasImages && k.img("Product", 0, [840, 170, 470, 560], [k.anim("slideUp", 500, 1300, { intensity: 0.6 }), k.anim("float", 1800, 7000, { kind: "loop", intensity: 0.4 })], { fit: "contain", interact: { cursor: { kind: "depth", strength: 0.9 } } }),
         k.text("Claim", "h1", p ? p.title : "Built for the long way up", [96, 300, 620, 170], { fontFamily: H, fontSize: 68, fontWeight: 500, lineHeight: 1.02, letterSpacing: -0.03, color: granite }, [k.anim("revealUp", 700, 1200)]),
         k.text("Detail", "p", p?.shortDescription?.slice(0, 140) || "Three-layer shell, 410 g, packs into its own pocket. Tested on winter ridges, not in a lab.", [100, 492, 460, 84], { fontFamily: B, fontSize: 18, lineHeight: 1.55, color: "#4a525b" }, [k.anim("fadeIn", 1200, 900)]),
-        k.button(p ? "Shop the shell" : "Shop the range", p?.url ?? "#shop", [96, 604, 210, 58], { bg: signal, color: "#ffffff", font: B, size: 16 }, [k.anim("fadeIn", 1400, 900)], { interact: { hover: { scale: 1.04, lift: 3, brightness: 1.05, duration: 250 } } }),
+        k.button(p ? k.cta(p, "Shop the shell") : "Shop the range", p?.url || "#shop", [96, 604, 210, 58], { bg: signal, color: "#ffffff", font: B, size: 16 }, [k.anim("fadeIn", 1400, 900)], { interact: { hover: { scale: 1.04, lift: 3, brightness: 1.05, duration: 250 } } }),
       ],
     });
     return k.finish();

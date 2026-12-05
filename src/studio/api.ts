@@ -61,6 +61,20 @@ export type Product = {
   shortDescription: string;
 };
 
+/** A post or custom post type entry (ContentCatalog::normalize). */
+export type Entry = {
+  id: number;
+  type: string;
+  title: string;
+  url: string;
+  excerpt: string;
+  image: Product["image"];
+  gallery: NonNullable<Product["image"]>[];
+};
+export type ContentType = { name: string; label: string; count: number };
+
+const query = (q: Record<string, unknown>) => new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+
 export type PageSettings = {
   layout: "canvas" | "theme";
   productId: number;
@@ -97,8 +111,10 @@ export const api = {
   trashProject: (id: number) => request<{ id: number }>("DELETE", `projects/${id}`),
   revisions: (id: number) => request<{ revision: number; source: string; created_at: string }[]>("GET", `projects/${id}/revisions`),
   revision: (id: number, rev: number) => request<{ doc: VDocument }>("GET", `projects/${id}/revisions/${rev}`),
-  products: (q: { search?: string; category?: string; limit?: number }) =>
-    request<{ available: boolean; items: Product[] }>("GET", `products?${new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]))}`),
+  products: (q: { search?: string; category?: string; limit?: number; page?: number }) => request<{ available: boolean; items: Product[]; hasMore: boolean }>("GET", `products?${query(q)}`),
+  productCategories: () => request<{ id: number; slug: string; name: string; count: number; parent: number }[]>("GET", "products/categories"),
+  contentTypes: () => request<ContentType[]>("GET", "content/types"),
+  contentEntries: (q: { type: string; search?: string; limit?: number; page?: number }) => request<{ items: Entry[]; hasMore: boolean }>("GET", `content/entries?${query(q)}`),
   pageSettings: (id: number) => request<PageSettings>("GET", `pages/${id}/settings`),
   savePageSettings: (id: number, patch: Partial<PageSettings>) => request<PageSettings>("PUT", `pages/${id}/settings`, patch),
   convertToPage: (id: number) => request<ProjectFull>("POST", `projects/${id}/convert-to-page`),

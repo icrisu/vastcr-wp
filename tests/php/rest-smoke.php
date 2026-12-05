@@ -55,4 +55,29 @@ wp_set_current_user( 1 );
 wp_delete_post( $id, true );
 $check( 'document rows deleted with post', null === \Vastcr\Repositories\DocumentRepository::get( $id ) );
 
+// Content sources for the New project wizard.
+$types = $req( 'GET', '/content/types' )->get_data()['data'] ?? null;
+$check( 'content types listed', is_array( $types ) );
+$check( 'content types exclude VASTCR and products', is_array( $types ) && ! array_intersect( array( 'vastcr_project', 'vastcr_page', 'product', 'attachment' ), array_column( $types, 'name' ) ) );
+$get = function ( $route, $params ) {
+	$r = new WP_REST_Request( 'GET', '/vastcr/v1' . $route );
+	$r->set_query_params( $params );
+	return rest_do_request( $r );
+};
+$check( 'entries reject unknown type', 400 === $get( '/content/entries', array( 'type' => 'vastcr_project' ) )->get_status() );
+$made = array();
+for ( $i = 0; $i < 3; $i++ ) {
+	$made[] = wp_insert_post( array( 'post_title' => "Smoke entry $i", 'post_status' => 'publish', 'post_type' => 'post', 'post_content' => 'Body' ) );
+}
+$p1 = $get( '/content/entries', array( 'type' => 'post', 'search' => 'Smoke entry', 'limit' => 2 ) )->get_data()['data'] ?? array();
+$check( 'entries page 1 has 2 and more', 2 === count( $p1['items'] ?? array() ) && true === ( $p1['hasMore'] ?? null ) );
+$p2 = $get( '/content/entries', array( 'type' => 'post', 'search' => 'Smoke entry', 'limit' => 2, 'page' => 2 ) )->get_data()['data'] ?? array();
+$check( 'entries page 2 has the rest', 1 === count( $p2['items'] ?? array() ) && false === ( $p2['hasMore'] ?? null ) );
+$check( 'entry shape', isset( $p1['items'][0]['url'], $p1['items'][0]['excerpt'] ) && array_key_exists( 'gallery', $p1['items'][0] ) );
+foreach ( $made as $m ) {
+	wp_delete_post( $m, true );
+}
+$prod = $get( '/products', array( 'limit' => 1 ) )->get_data()['data'] ?? array();
+$check( 'products report hasMore', array_key_exists( 'hasMore', $prod ) && array_key_exists( 'available', $prod ) );
+
 echo implode( "\n", $results ) . "\n";

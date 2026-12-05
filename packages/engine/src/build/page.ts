@@ -278,7 +278,7 @@ export const SECTION_PRESETS: SectionPreset[] = [
               text("h2", i.headline ?? "Loved by thousands", { style: { fontSize: textSize("3xl"), textAlign: "center" } }),
               grid(
                 [
-                  ["Beautifully made — it feels even better than it looks.", "Ana M."],
+                  ["Beautifully made. It feels even better than it looks.", "Ana M."],
                   ["Fast delivery and the kindest support team I've dealt with.", "David R."],
                   ["My third order. That says it all.", "Ioana P."],
                 ].map(([q, a]) => ({ id: newId("n"), type: "testimonial", quote: [{ runs: [{ text: q }] }], author: a, role: "Verified buyer", rating: 5 }) as VFlowBlock),

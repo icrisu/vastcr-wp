@@ -1,11 +1,11 @@
 import type { VAsset, VBrand, VDocument } from "../schema/document";
 import { createBlankPage, sectionPreset, type SectionPresetInput } from "./page";
-import { buildLookbook, type CatalogProduct } from "./lookbook";
+import { buildLookbook, isEntry, type CatalogProduct } from "./lookbook";
 import { TEMPLATES, templateById, type Industry, type TemplateFormat } from "./templates";
 
 /**
  * Template recipes: a template is a list of section presets plus how to fill them, not a
- * frozen document. composeFromRecipe() is pure — the same inputs give the same page in
+ * frozen document. composeFromRecipe() is pure: the same inputs give the same page in
  * Studio's wizard, in template previews and in VASTCR Cloud. Product fields used by
  * bound blocks stay live (resolved on render from the page's product).
  */
@@ -70,7 +70,7 @@ export const RECIPES: TemplateRecipe[] = [
     keywords: ["sale", "discount", "offer", "urgent", "landing page"],
     wantsProduct: true,
     sections: [
-      { preset: "hero-centered", input: { headline: "48 hours only", body: "Our best prices of the season — while stock lasts." }, fromProduct: true },
+      { preset: "hero-centered", input: { headline: "48 hours only", body: "Our best prices of the season, while stock lasts." }, fromProduct: true },
       { preset: "product-spotlight" },
       { preset: "testimonials-3" },
       { preset: "cta-banner", input: { headline: "Don't miss it" }, fromProduct: true },
@@ -166,7 +166,7 @@ export function composeFromRecipe(r: TemplateRecipe, input: ComposeInput): Compo
     const t = templateById(r.templateId ?? r.id);
     if (!t) throw new Error(`Unknown template "${r.templateId ?? r.id}"`);
     const doc = t.build({ title: input.title, brand: input.brand, products, images: input.images, placeholderBase: input.placeholderBase });
-    return { doc, pageProductId: t.wantsProduct ? products[0]?.id : undefined };
+    return { doc, pageProductId: t.wantsProduct && products[0] && !isEntry(products[0]) ? products[0].id : undefined };
   }
   if (r.kind === "lookbook" || r.kind === "slider") {
     const doc = buildLookbook({ title: input.title, products, brand: input.brand ?? null, mood: r.mood, intro: input.intro, images: input.images, placeholderBase: input.placeholderBase });
@@ -209,5 +209,5 @@ export function composeFromRecipe(r: TemplateRecipe, input: ComposeInput): Compo
   }
   if (p) doc.meta.description = (p.shortDescription ?? "").slice(0, 1000) || undefined;
   if (!doc.meta.description) delete doc.meta.description;
-  return { doc, pageProductId: p?.id };
+  return { doc, pageProductId: p && !isEntry(p) ? p.id : undefined };
 }

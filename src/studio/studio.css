@@ -129,6 +129,8 @@ body.vastcr-app-screen #wpcontent { height: 100vh; }
 .st-navlink[aria-current="page"] { background: var(--st-raised); color: #fff; }
 .st-navlink svg { width: 16px; height: 16px; }
 .st-home__navfoot { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
+.st-backwp { width: 100%; justify-content: center; text-decoration: none; }
+.st-backwp:hover, .st-backwp:focus, .st-backwp:active { color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.06) inset, 0 6px 20px -6px rgba(105,80,243,.6); }
 .st-home__main { overflow: auto; }
 .st-home__inner { max-width: 1320px; margin: 0 auto; padding: 36px 40px 80px; }
 .st-home__hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
@@ -561,6 +563,33 @@ input[type="range"] { width: 100%; accent-color: var(--st-accent); }
 .st-wcontent__skip { margin: 0; padding: 0 4px; color: var(--st-muted); font-size: 12.5px; line-height: 1.55; }
 .st-wcontent__cloud { display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; color: #c9bfff; font-size: 12.5px; text-decoration: none; }
 .st-wcontent__cloud:hover { color: #fff; }
+
+/* Wizard: "Start from" sources under Slider and Lookbook, search picker extras (ItemPicker.tsx). */
+.st-wsub { max-width: 1000px; margin: 22px auto 0; }
+.st-wsub__title { margin: 0 0 10px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--st-muted); font-weight: 700; }
+.st-types--sources { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.st-type[aria-disabled="true"] { cursor: default; opacity: .62; }
+.st-type[aria-disabled="true"]:hover { border-color: var(--st-border); background: var(--st-bg); }
+.st-type__off { font-size: 11.5px; line-height: 1.45; color: var(--st-warning, #f3c06b); }
+.st-type__off a { color: #c9bfff; }
+.st-wcontent--single { grid-template-columns: minmax(0, 640px); justify-content: center; }
+.st-wcontent--single .st-wimages { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+.st-wsource__clear { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--st-muted); cursor: pointer; }
+.st-wsource__clear:hover { background: var(--st-hover); color: #fff; }
+.st-wchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.st-wchips button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--st-border); border-radius: 99px; background: none; color: var(--st-text); font: inherit; font-size: 12.5px; cursor: pointer; }
+.st-wchips button:hover { border-color: var(--st-border-strong); }
+.st-wchips button[aria-pressed="true"] { border-color: var(--st-accent); background: var(--st-accent-soft); color: #fff; }
+.st-wchips button small { color: var(--st-faint); font-size: 11px; }
+.st-wchips--tabs { margin: 12px 0 0; }
+.st-wtype { margin: 0 0 14px; max-width: 280px; }
+.st-wtray__full { padding: 0 8px !important; background: none !important; color: var(--st-muted); }
+.st-wproduct:disabled { cursor: not-allowed; opacity: .45; }
+.st-wproduct--skel { min-height: 170px; cursor: default; background: linear-gradient(100deg, var(--st-panel) 30%, var(--st-raised) 50%, var(--st-panel) 70%); background-size: 300% 100%; animation: st-skel 1.2s ease-in-out infinite; }
+.st-wproducts--compact .st-wproduct--skel { min-height: 140px; }
+@keyframes st-skel { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .st-wproduct--skel { animation: none; } }
+.st-wmore { display: flex; margin: 14px auto 0; }
 
 /* Wizard step 3: design gallery and preview panel (WizardDesign.tsx). */
 .st-wdesign { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 28px; align-items: start; }
