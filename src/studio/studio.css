@@ -505,8 +505,8 @@ input[type="range"] { width: 100%; accent-color: var(--st-accent); }
 .st-cmdk__item small { color: var(--st-faint); }
 
 /* ═════════════════ New project wizard ═════════════════ */
-.st-wizard { position: fixed; inset: 0; z-index: 10030; display: grid; grid-template-rows: 64px 1fr 76px; background: radial-gradient(80% 60% at 50% 0%, rgba(124,102,255,.12), transparent 70%), var(--st-bg); animation: st-fade .2s; }
-.st-wizard__top { display: flex; align-items: center; gap: 24px; padding: 0 24px; border-bottom: 1px solid var(--st-border); }
+.st-wizard { position: fixed; inset: 0; z-index: 10030; display: grid; grid-template-rows: 64px 1fr 76px; background: radial-gradient(60% 55% at 12% 110%, rgba(124,102,255,.55), transparent 70%), radial-gradient(55% 50% at 92% 105%, rgba(61,220,151,.28), transparent 70%), radial-gradient(40% 35% at 50% 120%, rgba(255,122,168,.25), transparent 70%), #07070b; animation: st-fade .2s; }
+.st-wizard__top { display: flex; align-items: center; gap: 24px; padding: 0 24px; border-bottom: 1px solid rgba(255,255,255,.06); }
 .st-wizard__steps { display: flex; gap: 6px; margin: 0 auto; padding: 0; list-style: none; }
 .st-wizard__steps li { display: flex; align-items: center; gap: 8px; padding: 0 12px 0 6px; height: 30px; border-radius: 999px; color: var(--st-faint); font-weight: 600; font-size: 12.5px; }
 .st-wizard__steps li span { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--st-raised); font-size: 11px; }
@@ -518,7 +518,7 @@ input[type="range"] { width: 100%; accent-color: var(--st-accent); }
 .st-wizard__body > h1 { font-size: 32px; letter-spacing: -.03em; color: #fff; margin: 0 0 24px; font-weight: 750; text-align: center; }
 .st-wpick > h2 { font-size: 15px; color: #fff; margin: 0 0 12px; }
 .st-wlead { text-align: center; color: var(--st-muted); margin: -12px 0 28px; font-size: 14px; }
-.st-wizard__foot { display: flex; align-items: center; justify-content: space-between; padding: 0 32px; border-top: 1px solid var(--st-border); background: var(--st-panel); }
+.st-wizard__foot { display: flex; align-items: center; justify-content: space-between; padding: 0 32px; border-top: 1px solid rgba(255,255,255,.06); background: transparent; }
 .st-wcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; max-width: 1000px; margin: 0 auto; }
 .st-wcard { display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: 16px; border: 1px solid var(--st-border); background: var(--st-panel); color: var(--st-text); text-align: left; cursor: pointer; text-decoration: none; transition: border-color .15s, transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s; }
 .st-wcard:hover { border-color: var(--st-border-strong); transform: translateY(-2px); box-shadow: 0 24px 50px -24px rgba(0,0,0,.8); }
