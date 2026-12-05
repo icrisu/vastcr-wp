@@ -8,16 +8,47 @@ import { useEditor } from "../store";
 import { typeMeta } from "../projectTypes";
 import { RECIPES, composeFromRecipe, type TemplateRecipe } from "@vastcr/engine/build";
 import type { VDocument } from "@vastcr/engine/core";
-import { TemplateGallery } from "./TemplateGallery";
+import { TemplateGallery, FORMAT_LABEL } from "./TemplateGallery";
 
 type LocalTemplate = { id: number; name: string; type: string; source: string; description: string | null; scenes: number | null; createdAt: string };
 type OfficialTemplate = { slug: string; name: string; description: string | null; type: string; previewUrl: string | null };
+
+/**
+ * One filter key for all three sections: library recipes carry a format, saved and
+ * official templates carry a project type. Both map onto the same kinds.
+ */
+const KIND_OF: Record<string, string> = { carousel: "slider", onepage: "page", landing: "page", campaign: "page", product_ad: "ad" };
+const kindOf = (v: string) => KIND_OF[v] ?? v;
+const kindLabel = (k: string) => FORMAT_LABEL[k] ?? typeMeta(k as never)?.name ?? k;
+const LIBRARY = RECIPES.filter((r) => r.kind !== "page");
+
+/** Kind from "#/templates?type=<kind>", so a reload keeps the filter. */
+function kindFromHash(): string | null {
+  return /[?&]type=([a-z_]+)/.exec(window.location.hash)?.[1] ?? null;
+}
 
 export function Templates() {
   const notify = useEditor((s) => s.notify);
   const [items, setItems] = useState<LocalTemplate[] | null>(null);
   const [official, setOfficial] = useState<OfficialTemplate[] | null>(null);
   const cloud = boot().cloud;
+  const [kind, setKindState] = useState<string | null>(kindFromHash);
+  const setKind = (k: string | null) => {
+    setKindState(k);
+    window.history.replaceState(null, "", `#/templates${k ? `?type=${k}` : ""}`);
+  };
+  const counts = useMemo(() => {
+    const c = new Map<string, number>();
+    const add = (v: string) => c.set(kindOf(v), (c.get(kindOf(v)) ?? 0) + 1);
+    LIBRARY.forEach((r) => add(r.format));
+    items?.forEach((t) => add(t.type));
+    official?.forEach((t) => add(t.type));
+    return [...c].sort((a, b) => b[1] - a[1]);
+  }, [items, official]);
+  const total = counts.reduce((n, [, v]) => n + v, 0);
+  const mine = items?.filter((t) => !kind || kindOf(t.type) === kind) ?? null;
+  const theirs = official?.filter((t) => !kind || kindOf(t.type) === kind) ?? null;
+  const none = kind ? `No ${kindLabel(kind).toLowerCase()} templates here yet.` : "";
 
   const load = useCallback(() => {
     api.request<LocalTemplate[]>("GET", "templates").then(setItems).catch((e) => notify("error", e.message));
@@ -52,13 +83,25 @@ export function Templates() {
               <p>Original designs that fill with your brand, products and images. Hover to play, open to preview on every device.</p>
             </div>
           </div>
+          <div className="st-kinds" role="group" aria-label="Filter templates by type">
+            <button type="button" aria-pressed={!kind} onClick={() => setKind(null)}>
+              All <small>{total}</small>
+            </button>
+            {counts.map(([k, n]) => (
+              <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(kind === k ? null : k)}>
+                {kindLabel(k)} <small>{n}</small>
+              </button>
+            ))}
+          </div>
           <h2 className="st-section-title" style={{ marginTop: 0 }}>
             VASTCR library
           </h2>
-          <Library />
+          <Library kind={kind} empty={none} />
           <h2 className="st-section-title">Your templates</h2>
           {items === null ? (
             <div className="st-spinner" />
+          ) : items.length > 0 && mine!.length === 0 ? (
+            <p className="st-hint">{none}</p>
           ) : items.length === 0 ? (
             <div className="st-empty" style={{ padding: "40px 30px" }}>
               <LayoutTemplate size={26} color="#c9bfff" />
@@ -67,7 +110,7 @@ export function Templates() {
             </div>
           ) : (
             <div className="st-grid">
-              {items.map((t) => {
+              {mine!.map((t) => {
                 const Icon = typeMeta(t.type as never).icon;
                 return (
                   <div key={t.id} className="st-card" role="button" tabIndex={0} onClick={() => use(t)} onKeyDown={(e) => e.key === "Enter" && use(t)}>
@@ -109,14 +152,19 @@ export function Templates() {
             <div className="st-spinner" />
           ) : official.length === 0 ? (
             <p className="st-hint">The official library has no templates published yet.</p>
+          ) : theirs!.length === 0 ? (
+            <p className="st-hint">{none}</p>
           ) : (
             <div className="st-grid">
-              {official.map((t) => (
+              {theirs!.map((t) => (
                 <div key={t.slug} className="st-card" style={{ cursor: "default" }}>
                   <div className="st-card__thumb">{t.previewUrl ? <img src={t.previewUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Plus />}</div>
                   <div className="st-card__body">
                     <p className="st-card__title">{t.name}</p>
-                    <div className="st-card__meta">{t.description}</div>
+                    <div className="st-card__meta">
+                      <span>{kindLabel(kindOf(t.type))}</span>
+                      {t.description ? <span>· {t.description}</span> : null}
+                    </div>
                     <p className="st-hint" style={{ marginTop: 6 }}>
                       Ask your AI assistant to “create a project from the {t.name} template”.
                     </p>
@@ -132,7 +180,7 @@ export function Templates() {
 }
 
 /** Built-in templates (code recipes), previewed with the bundled placeholder art. */
-function Library() {
+function Library({ kind, empty }: { kind: string | null; empty: string }) {
   const base = `${boot().assetsUrl}templates/`;
   const compose = useMemo(() => {
     const cache = new Map<string, VDocument | null>();
@@ -141,5 +189,7 @@ function Library() {
       return cache.get(r.id)!;
     };
   }, [base]);
-  return <TemplateGallery recipes={RECIPES.filter((r) => r.kind !== "page")} onUse={(id) => navigate(`/new?template=${id}`)} compose={compose} />;
+  const recipes = useMemo(() => (kind ? LIBRARY.filter((r) => kindOf(r.format) === kind) : LIBRARY), [kind]);
+  if (recipes.length === 0) return <p className="st-hint">{empty}</p>;
+  return <TemplateGallery recipes={recipes} facets={["industry", "effect"]} onUse={(id) => navigate(`/new?template=${id}`)} compose={compose} />;
 }

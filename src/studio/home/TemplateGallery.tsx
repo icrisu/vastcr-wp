@@ -92,6 +92,7 @@ export function TemplateGallery({
   onUse,
   compose,
   initialFormat = null,
+  facets = ["format", "industry", "effect"],
   renderPagePreview,
 }: {
   recipes: TemplateRecipe[];
@@ -101,6 +102,8 @@ export function TemplateGallery({
   /** Builds the preview document of a recipe (in the user's brand/products). */
   compose: (r: TemplateRecipe) => VDocument | null;
   initialFormat?: string | null;
+  /** Facets shown in the sidebar (the Templates screen filters by format itself). */
+  facets?: (keyof Facets)[];
   /** Static preview for flow pages (Studio's flow renderer). */
   renderPagePreview?: (doc: VDocument) => React.ReactNode;
 }) {
@@ -133,7 +136,7 @@ export function TemplateGallery({
             </button>
           )}
         </label>
-        {(["format", "industry", "effect"] as const).map((key) => (
+        {facets.map((key) => (
           <div key={key} className="st-gallery__facet">
             <p className="st-label">{{ format: "Format", industry: "Made for", effect: "Effects" }[key]}</p>
             <button type="button" aria-pressed={!f[key]} onClick={() => setF({ ...f, [key]: null })}>

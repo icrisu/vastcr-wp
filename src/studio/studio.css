@@ -600,6 +600,11 @@ input[type="range"] { width: 100%; accent-color: var(--st-accent); }
 .st-gallery__facet button:hover { background: var(--st-raised); color: var(--st-text); }
 .st-gallery__facet button[aria-pressed="true"] { background: color-mix(in srgb, var(--st-accent) 18%, transparent); color: var(--st-text); }
 .st-gallery__facet small { font-variant-numeric: tabular-nums; opacity: .7; }
+.st-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 28px; }
+.st-kinds button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border: 1px solid var(--st-border); border-radius: 99px; background: none; color: var(--st-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.st-kinds button:hover { background: var(--st-raised); color: var(--st-text); }
+.st-kinds button[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--st-accent) 18%, transparent); color: var(--st-text); }
+.st-kinds small { font-variant-numeric: tabular-nums; opacity: .7; }
 .st-gallery__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
 .st-gallery__note { grid-column: 1 / -1; margin: 0; }
 .st-tcard { border-radius: 14px; overflow: hidden; background: var(--st-panel); border: 1px solid var(--st-border); transition: border-color .2s, transform .2s; }
