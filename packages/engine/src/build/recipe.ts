@@ -169,7 +169,7 @@ export function composeFromRecipe(r: TemplateRecipe, input: ComposeInput): Compo
     return { doc, pageProductId: t.wantsProduct ? products[0]?.id : undefined };
   }
   if (r.kind === "lookbook" || r.kind === "slider") {
-    const doc = buildLookbook({ title: input.title, products, brand: input.brand ?? null, mood: r.mood, intro: input.intro });
+    const doc = buildLookbook({ title: input.title, products, brand: input.brand ?? null, mood: r.mood, intro: input.intro, images: input.images, placeholderBase: input.placeholderBase });
     if (r.kind === "slider") {
       doc.type = "slider";
       doc.settings = { ...doc.settings, presentation: "slider", autoplay: true, loop: true, controls: true };

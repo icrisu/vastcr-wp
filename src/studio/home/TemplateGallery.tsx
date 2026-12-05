@@ -94,6 +94,9 @@ export function TemplateGallery({
   initialFormat = null,
   facets = ["format", "industry", "effect"],
   renderPagePreview,
+  groups,
+  leading,
+  layout = "sidebar",
 }: {
   recipes: TemplateRecipe[];
   selectedId?: string;
@@ -106,6 +109,12 @@ export function TemplateGallery({
   facets?: (keyof Facets)[];
   /** Static preview for flow pages (Studio's flow renderer). */
   renderPagePreview?: (doc: VDocument) => React.ReactNode;
+  /** Splits the grid under headings, in order; a recipe goes to the first group it passes. */
+  groups?: { label: string; test: (r: TemplateRecipe) => boolean }[];
+  /** A card placed before every template (the wizard's "Blank canvas"). */
+  leading?: React.ReactNode;
+  /** "panel": search and facets as one row above the grid, for narrow columns. */
+  layout?: "sidebar" | "panel";
 }) {
   const [q, setQ] = useState("");
   const [f, setF] = useState<Facets>({ format: initialFormat, industry: null, effect: null });
@@ -125,7 +134,7 @@ export function TemplateGallery({
   const sentence = q.trim().split(/\s+/).length >= 4;
 
   return (
-    <div className="st-gallery">
+    <div className={`st-gallery${layout === "panel" ? " st-gallery--panel" : ""}`}>
       <aside className="st-gallery__side" aria-label="Filters">
         <label className="st-gallery__search">
           {sentence ? <Sparkles size={14} /> : <Search size={14} />}
@@ -156,7 +165,14 @@ export function TemplateGallery({
       </aside>
       <div className="st-gallery__grid">
         {sentence && shown.length > 0 && <p className="st-hint st-gallery__note">Best matches for your description first.</p>}
-        {shown.map((r) => (
+        {leading}
+        {sections(shown, groups).map(({ label, list }) => [
+          label && list.length > 0 && (
+            <h3 key={`g-${label}`} className="st-gallery__group">
+              {label} <small>{list.length}</small>
+            </h3>
+          ),
+          ...list.map((r) => (
           <div key={r.id} className="st-tcard" aria-selected={selectedId === r.id} onPointerEnter={() => setHover(r.id)} onPointerLeave={() => setHover((h) => (h === r.id ? null : h))}>
             <button type="button" className="st-tcard__thumb" onClick={() => (onSelect ? onSelect(r.id) : setPreview(r.id))} onDoubleClick={() => onUse(r.id)} aria-label={`${r.name}: ${onSelect ? "select" : "preview"}`}>
               <Thumb recipe={r} compose={compose} live={hover === r.id} renderPagePreview={renderPagePreview} />
@@ -184,7 +200,8 @@ export function TemplateGallery({
               </button>
             </div>
           </div>
-        ))}
+        )),
+        ])}
         {!shown.length && (
           <div className="st-empty" style={{ gridColumn: "1 / -1", padding: 40 }}>
             <h2>Nothing matches yet</h2>
@@ -195,6 +212,17 @@ export function TemplateGallery({
       {preview && <PreviewModal recipe={recipes.find((r) => r.id === preview)!} compose={compose} onClose={() => setPreview(null)} onUse={() => onUse(preview)} renderPagePreview={renderPagePreview} />}
     </div>
   );
+}
+
+/** The shown recipes split into the given groups (one unnamed group when there are none). */
+function sections(list: TemplateRecipe[], groups?: { label: string; test: (r: TemplateRecipe) => boolean }[]): { label: string; list: TemplateRecipe[] }[] {
+  if (!groups?.length) return [{ label: "", list }];
+  const left = new Set(list);
+  return groups.map((g) => {
+    const mine = list.filter((r) => left.has(r) && g.test(r));
+    mine.forEach((r) => left.delete(r));
+    return { label: g.label, list: mine };
+  });
 }
 
 /** Milliseconds since `on` became true, advanced every frame (0 when off). */
@@ -241,6 +269,43 @@ function Fitted({ ab, children, ratio = 16 / 10 }: { ab: { width: number; height
 
 const DEVICE_ICON: Record<string, typeof Monitor> = { desktop: Monitor, tablet: Tablet, mobile: Smartphone, square: Square, portrait: RectangleVertical, story: Smartphone, landscape: RectangleHorizontal };
 
+/** The scene playing at time t when the document's scenes run one after another, and the time inside it. */
+function sceneAt(doc: VDocument, t: number): { scene: VDocument["scenes"][number]; local: number } {
+  const total = doc.scenes.reduce((s, x) => s + x.duration, 0);
+  let local = t % Math.max(1, total);
+  for (const s of doc.scenes) {
+    if (local < s.duration) return { scene: s, local };
+    local -= s.duration;
+  }
+  return { scene: doc.scenes[0], local: 0 };
+}
+
+/**
+ * A composed design playing through all its scenes, like the slider or video would (flow
+ * pages use the static page preview). Restarts when the document changes.
+ */
+export function LivePreview({ doc, renderPagePreview }: { doc: VDocument | null; renderPagePreview?: (doc: VDocument) => React.ReactNode }) {
+  const t = useClock(!!doc && doc.type !== "page", doc);
+  if (!doc) return <span className="st-tcard__empty">Blank canvas</span>;
+  if (doc.type === "page") return <>{renderPagePreview?.(doc)}</>;
+  const ab = doc.artboards[0];
+  const { scene, local } = sceneAt(doc, t);
+  return (
+    <>
+      <Fitted ab={ab}>
+        <StageView doc={doc} scene={scene} artboard={ab} time={local} />
+      </Fitted>
+      {doc.scenes.length > 1 && (
+        <span className="st-livepreview__dots" aria-hidden>
+          {doc.scenes.map((s) => (
+            <i key={s.id} data-on={s === scene} />
+          ))}
+        </span>
+      )}
+    </>
+  );
+}
+
 function PreviewModal({ recipe, compose, onClose, onUse, renderPagePreview }: { recipe: TemplateRecipe; compose: (r: TemplateRecipe) => VDocument | null; onClose: () => void; onUse: () => void; renderPagePreview?: (doc: VDocument) => React.ReactNode }) {
   const doc = useMemo(() => compose(recipe), [compose, recipe]);
   const [abId, setAbId] = useState(doc?.artboards[0].id ?? "");
@@ -253,17 +318,7 @@ function PreviewModal({ recipe, compose, onClose, onUse, renderPagePreview }: { 
   }, [onClose]);
   if (!doc) return null;
   const ab = doc.artboards.find((a) => a.id === abId) ?? doc.artboards[0];
-  // Cycle through the scenes like the slider/video would.
-  const total = doc.scenes.reduce((s, x) => s + x.duration, 0);
-  let local = t % Math.max(1, total);
-  let scene = doc.scenes[0];
-  for (const s of doc.scenes) {
-    if (local < s.duration) {
-      scene = s;
-      break;
-    }
-    local -= s.duration;
-  }
+  const { scene, local } = sceneAt(doc, t);
   const maxW = ab.height > ab.width ? `min(92vw, ${Math.round((ab.width / ab.height) * 72)}vh)` : `min(92vw, ${Math.round((ab.width / ab.height) * 72)}vh, 1200px)`;
   return (
     <div className="st-tpreview" role="dialog" aria-modal="true" aria-label={`Preview: ${recipe.name}`} onClick={(e) => e.target === e.currentTarget && onClose()}>

@@ -10,10 +10,16 @@ function asSlider(doc: VDocument, nav: NonNullable<VDocument["settings"]["nav"]>
   return doc;
 }
 
-/** Products, or stand-ins with the template's own names when the shop has none yet. */
+/** Most products a product slider shows (one slide each, or three per carousel slide). */
+const MAX_ITEMS = 9;
+
+/**
+ * The picked products (photo or not: Kit fills a missing photo from the user's images or
+ * placeholder art), or stand-ins with the template's own names when none were picked.
+ */
 function items(input: TemplateInput, fallback: { title: string; price: string; text: string }[]): (CatalogProduct & { stand?: boolean })[] {
-  const real = (input.products ?? []).filter((p) => p.image);
-  if (real.length) return real.slice(0, fallback.length);
+  const real = input.products ?? [];
+  if (real.length) return real.slice(0, MAX_ITEMS);
   return fallback.map((f, i) => ({ id: -(i + 1), title: f.title, url: "#shop", price: f.price, shortDescription: f.text, image: null, stand: true }));
 }
 

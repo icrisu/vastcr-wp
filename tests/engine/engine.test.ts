@@ -179,4 +179,15 @@ describe("lookbook generator", () => {
     expect(errors).toEqual([]);
     expect(report.score).toBeGreaterThanOrEqual(70);
   });
+  it("keeps products without a photo (placeholder art) and previews stand-ins without products", () => {
+    const noPhoto = products.map((p, i) => (i % 2 ? { ...p, image: null } : p));
+    const doc = buildLookbook({ title: "Mixed", products: noPhoto, placeholderBase: "https://site.test/ph/" });
+    expect(validateDocument(doc).ok).toBe(true);
+    expect(doc.scenes.length).toBe(7);
+    expect(Object.keys(doc.assets).some((k) => k.startsWith("ph"))).toBe(true);
+    const sample = buildLookbook({ title: "Sample", products: [], placeholderBase: "https://site.test/ph/" });
+    expect(validateDocument(sample).ok).toBe(true);
+    expect(sample.scenes.length).toBeGreaterThan(1);
+    expect(JSON.stringify(sample)).not.toContain('"productId"');
+  });
 });
