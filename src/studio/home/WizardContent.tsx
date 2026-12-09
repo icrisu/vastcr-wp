@@ -11,6 +11,9 @@ export const MAX_PRODUCTS = 9;
 /** Most images from the media library. */
 export const MAX_IMAGES = 12;
 
+/** Content-type dropdown value for WooCommerce products. */
+export const WOO = "__woo";
+
 /** Where a slider or lookbook starts from (chosen under the type on the first step). */
 export type Source = "woo" | "entries" | "images" | "scratch";
 
@@ -53,7 +56,7 @@ export function WizardContent({
 }) {
   const woo = boot().woocommerce;
   const showProducts = mode === "woo" || (mode === "combined" && woo);
-  const main = showProducts ? <ProductPicker multi={multi} picked={picked} onPick={onPick} compact={compact} /> : mode === "entries" ? <EntryPicker types={entryTypes} type={entryType} onType={onEntryType} picked={pickedEntries} onPick={onPickEntries} compact={compact} /> : null;
+  const main = showProducts ? <ProductPicker multi={multi} picked={picked} onPick={onPick} compact={compact} /> : mode === "entries" ? <EntryPicker types={entryTypes} type={entryType} onType={onEntryType} picked={pickedEntries} onPick={onPickEntries} products={picked} onProducts={onPick} compact={compact} /> : null;
 
   if (mode === "images") {
     return (
@@ -66,7 +69,7 @@ export function WizardContent({
     <div className={`st-wcontent${compact ? " st-wcontent--compact" : ""}${main ? "" : " st-wcontent--nowoo"}`}>
       {main}
       <div className="st-wcontent__side">
-        <ImagesSection images={images} onImages={onImages} lead={main ? `Used first, before ${mode === "entries" ? "entry" : "product"} photos. Leave empty to use those.` : "Leave empty to use the design's own art."} />
+        <ImagesSection images={images} onImages={onImages} lead={main ? `Used first, before ${mode === "entries" && entryType !== WOO ? "entry" : "product"} photos. Leave empty to use those.` : "Leave empty to use the design's own art."} />
         {!compact && <p className="st-wcontent__skip">Nothing to add yet? Just continue: every design comes with sample content you can replace later.</p>}
         {!compact && boot().cloud.connected && (
           <a className="st-wcontent__cloud" href={`${boot().cloud.cloudUrl ?? boot().cloudUrl}/dashboard`} target="_blank" rel="noreferrer">
@@ -79,7 +82,7 @@ export function WizardContent({
 }
 
 /** WooCommerce products, searched on the server, with category chips. */
-function ProductPicker({ multi, picked, onPick, compact }: { multi: boolean; picked: Product[]; onPick: (list: Product[]) => void; compact?: boolean }) {
+function ProductPicker({ multi, picked, onPick, compact, head }: { multi: boolean; picked: Product[]; onPick: (list: Product[]) => void; compact?: boolean; head?: React.ReactNode }) {
   const [cats, setCats] = useState<{ value: string; label: string }[]>([]);
   useEffect(() => {
     api
@@ -100,32 +103,40 @@ function ProductPicker({ multi, picked, onPick, compact }: { multi: boolean; pic
       hint={multi ? `Pick up to ${MAX_PRODUCTS}. Photos, names and live prices flow into the design.` : "The page is built around it and the price stays live."}
       filters={cats}
       compact={compact}
+      head={head}
     />
   );
 }
 
-/** Entries of a post type, with the type as chips (a menu when there are many). */
-function EntryPicker({ types, type, onType, picked, onPick, compact }: { types: ContentType[]; type: string; onType: (t: string) => void; picked: Entry[]; onPick: (list: Entry[]) => void; compact?: boolean }) {
+/**
+ * Entries of one content type, chosen in a dropdown: WooCommerce products (when active),
+ * posts and pages, then custom post types. One type at a time: switching clears the picks.
+ */
+function EntryPicker({ types, type, onType, picked, onPick, products, onProducts, compact }: { types: ContentType[]; type: string; onType: (t: string) => void; picked: Entry[]; onPick: (list: Entry[]) => void; products: Product[]; onProducts: (list: Product[]) => void; compact?: boolean }) {
+  const woo = boot().woocommerce;
   const label = types.find((t) => t.name === type)?.label ?? "Entries";
-  const head =
-    types.length > 1 &&
-    (types.length <= 5 ? (
-      <div className="st-wchips" role="group" aria-label="Post type">
-        {types.map((t) => (
-          <button key={t.name} type="button" aria-pressed={t.name === type} onClick={() => onType(t.name)}>
-            {t.label} <small>{t.count}</small>
-          </button>
-        ))}
-      </div>
-    ) : (
-      <select className="st-select st-wtype" value={type} onChange={(e) => onType(e.target.value)} aria-label="Post type">
-        {types.map((t) => (
-          <option key={t.name} value={t.name}>
-            {t.label} ({t.count})
-          </option>
-        ))}
+  const core = types.filter((t) => t.name === "post" || t.name === "page");
+  const custom = types.filter((t) => t.name !== "post" && t.name !== "page");
+  const option = (t: ContentType) => (
+    <option key={t.name} value={t.name}>
+      {t.label} ({t.count})
+    </option>
+  );
+  const head = (
+    <div className="st-wtype">
+      <select className="st-select" value={type} onChange={(e) => onType(e.target.value)} aria-label="Content type">
+        {woo && (
+          <optgroup label="Shop">
+            <option value={WOO}>WooCommerce products</option>
+          </optgroup>
+        )}
+        {core.length > 0 && <optgroup label="Content">{core.map(option)}</optgroup>}
+        {custom.length > 0 && <optgroup label="Custom post types">{custom.map(option)}</optgroup>}
       </select>
-    ));
+      {(type === WOO ? products : picked).length > 0 && <small className="st-hint">Changing the type clears your picks.</small>}
+    </div>
+  );
+  if (type === WOO) return <ProductPicker multi picked={products} onPick={onProducts} compact={compact} head={head} />;
   return (
     <ItemPicker<Entry>
       key={type}

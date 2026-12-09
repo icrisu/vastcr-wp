@@ -582,7 +582,9 @@ input[type="range"] { width: 100%; accent-color: var(--st-accent); }
 .st-wchips button[aria-pressed="true"] { border-color: var(--st-accent); background: var(--st-accent-soft); color: #fff; }
 .st-wchips button small { color: var(--st-faint); font-size: 11px; }
 .st-wchips--tabs { margin: 12px 0 0; }
-.st-wtype { margin: 0 0 14px; max-width: 280px; }
+.st-wtype { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; }
+.st-wtype .st-select { min-width: 240px; max-width: 100%; }
+.st-wtype .st-hint { margin: 0; }
 .st-wtray__full { padding: 0 8px !important; background: none !important; color: var(--st-muted); }
 .st-wproduct:disabled { cursor: not-allowed; opacity: .45; }
 .st-wproduct--skel { min-height: 170px; cursor: default; background: linear-gradient(100deg, var(--st-panel) 30%, var(--st-raised) 50%, var(--st-panel) 70%); background-size: 300% 100%; animation: st-skel 1.2s ease-in-out infinite; }

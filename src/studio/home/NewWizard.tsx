@@ -7,7 +7,7 @@ import { boot } from "../bootstrap";
 import { navigate } from "../App";
 import { useEditor } from "../store";
 import { PROJECT_TYPES } from "../projectTypes";
-import { WizardContent, type Source } from "./WizardContent";
+import { WOO, WizardContent, type Source } from "./WizardContent";
 import { BLANK, WizardDesign, type Focus } from "./WizardDesign";
 
 type What = "page" | "lookbook" | "slider" | "other";
@@ -96,15 +96,15 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
       .contentTypes()
       .then((list) => {
         setEntryTypes(list);
-        // Custom types first: posts and pages are the fallback.
-        setEntryType((list.find((t) => t.name !== "post" && t.name !== "page") ?? list[0])?.name ?? "");
+        // Custom types first: posts and pages, then WooCommerce products, are the fallback.
+        setEntryType((list.find((t) => t.name !== "post" && t.name !== "page") ?? list[0])?.name ?? (woo ? WOO : ""));
       })
       .catch(() => setEntryTypes([]));
   }, []);
 
   const sourced = SOURCED.includes(what);
   /** Whether a source can be chosen on this site. */
-  const usable = (s: Source) => (s === "woo" ? woo : s === "entries" ? !!entryTypes?.length : true);
+  const usable = (s: Source) => (s === "woo" ? woo : s === "entries" ? woo || !!entryTypes?.length : true);
   const setSource = (s: Source) => {
     if (!usable(s)) return;
     setSourceState(s);
@@ -123,7 +123,7 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [what]);
   useEffect(() => {
-    if (entryTypes && !entryTypes.length && source === "entries") setSourceState(woo ? "woo" : "images");
+    if (entryTypes && !entryTypes.length && !woo && source === "entries") setSourceState("images");
   }, [entryTypes, source, woo]);
   /** The content step a sourced type shows; landing pages and video & social keep the combined one. */
   const mode = sourced && source !== "scratch" ? source : "combined";
@@ -139,9 +139,18 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
   const recipes = useMemo(() => RECIPES.filter((r) => FORMATS_FOR[what].includes(r.format) && r.id !== "page-blank"), [what]);
   const name = title.trim() || (picked[0] && what === "page" ? picked[0].title : `Untitled ${WHATS.find((w) => w.key === what)!.name.toLowerCase()}`);
   const placeholderBase = `${boot().assetsUrl}templates/`;
-  const catalog = useMemo(() => (mode === "entries" ? pickedEntries.map(entryToCatalog) : mode === "images" ? [] : picked.map(toCatalog)), [mode, picked, pickedEntries]);
+  /** The entries step browsing WooCommerce products (from the content-type dropdown). */
+  const entryProducts = mode === "entries" && entryType === WOO;
+  const catalog = useMemo(() => (mode === "entries" && !entryProducts ? pickedEntries.map(entryToCatalog) : mode === "images" ? [] : picked.map(toCatalog)), [mode, entryProducts, picked, pickedEntries]);
+  /** One content type at a time: switching the dropdown clears what was picked. */
+  const changeEntryType = (t: string) => {
+    if (t === entryType) return;
+    setEntryType(t);
+    setPickedEntries([]);
+    setPicked([]);
+  };
   /** Content images: none in "your images" mode with nothing picked is fine, samples fill in. */
-  const focus: Focus = mode === "images" ? (images.length ? "images" : null) : catalog.length ? (mode === "entries" ? "entries" : "products") : null;
+  const focus: Focus = mode === "images" ? (images.length ? "images" : null) : catalog.length ? (mode === "entries" && !entryProducts ? "entries" : "products") : null;
   /** Designs made for the content at hand. */
   const fits = (r: TemplateRecipe) => (focus === "images" ? !!r.wantsImages : focus ? !!r.wantsProduct : true);
 
@@ -206,7 +215,7 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
   const next = () => (scratch ? void create(BLANK) : step === "what" ? setStep("content") : toDesign());
   const count = (n: number, one: string, many: string) => n > 0 && `${n} ${n > 1 ? many : one}`;
   const contentLabel = (() => {
-    const parts = [mode === "entries" ? count(pickedEntries.length, "entry", "entries") : mode === "images" ? false : count(picked.length, "product", "products"), count(images.length, "image", "images")].filter(Boolean);
+    const parts = [mode === "entries" && !entryProducts ? count(pickedEntries.length, "entry", "entries") : mode === "images" ? false : count(picked.length, "product", "products"), count(images.length, "image", "images")].filter(Boolean);
     return parts.length ? `Continue with ${parts.join(" and ")}` : "Continue with samples";
   })();
 
@@ -218,7 +227,7 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
       onPick={setPicked}
       entryTypes={entryTypes ?? []}
       entryType={entryType}
-      onEntryType={setEntryType}
+      onEntryType={changeEntryType}
       pickedEntries={pickedEntries}
       onPickEntries={setPickedEntries}
       images={images}
@@ -250,9 +259,9 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
     {
       key: "entries",
       name: "Posts & custom post types",
-      desc: "Portfolios, trips, events, recipes… with their featured image and image fields.",
+      desc: woo ? "Posts, pages, custom post types or shop products, with their featured image and image fields." : "Portfolios, trips, events, recipes… with their featured image and image fields.",
       icon: Files,
-      off: entryTypes !== null && !entryTypes.length && "No post types with published entries yet.",
+      off: !woo && entryTypes !== null && !entryTypes.length && "No post types with published entries yet.",
     },
     { key: "images", name: "Your images", desc: "Upload photos or pick them from the media library.", icon: Images },
     { key: "scratch", name: "Start from scratch", desc: `An empty ${whatName} in your brand. Build it your way.`, icon: FilePlus2 },
