@@ -281,11 +281,12 @@ body.vastcr-app-screen #wpcontent { height: 100vh; }
 .st-time__body { display: grid; grid-template-columns: 220px 1fr; min-height: 0; overflow: auto; position: relative; }
 .st-track-names { position: sticky; left: 0; z-index: 3; background: var(--st-panel); border-right: 1px solid var(--st-border); }
 .st-track-name { height: 30px; display: flex; align-items: center; gap: 7px; padding: 0 10px; border-bottom: 1px solid rgba(38,38,51,.6); white-space: nowrap; overflow: hidden; cursor: pointer; color: var(--st-muted); }
-.st-track-name[aria-selected="true"] { color: #fff; background: rgba(124,102,255,.08); }
+.st-track-name[aria-selected="true"] { color: #fff; background: rgba(124,102,255,.16); box-shadow: 2px 0 0 var(--st-accent) inset; }
 .st-track-name svg { width: 13px; height: 13px; flex: none; }
 .st-track-name[draggable="true"]:active { cursor: grabbing; }
 .st-track-name[draggable="true"] { padding-left: 8px; }
 .st-track-name svg.st-track-name__grip { width: 12px; height: 12px; margin-right: -3px; opacity: .35; cursor: grab; transition: opacity .15s; }
+.st-track-name[aria-selected="true"] svg.st-track-name__grip { opacity: .6; }
 .st-track-name:hover svg.st-track-name__grip { opacity: .8; }
 .st-track-name[data-dragging="true"] { opacity: .5; }
 .st-track-name[data-dragover="above"] { box-shadow: 0 2px 0 var(--st-accent) inset; }
@@ -296,7 +297,7 @@ body.vastcr-app-screen #wpcontent { height: 100vh; }
 .st-ruler i { position: absolute; top: 14px; width: 1px; height: 12px; background: var(--st-border-strong); }
 .st-ruler b { position: absolute; top: 3px; font-size: 10px; font-weight: 500; color: var(--st-faint); transform: translateX(3px); font-family: var(--st-mono); }
 .st-track { height: 30px; position: relative; border-bottom: 1px solid rgba(38,38,51,.6); }
-.st-track[aria-selected="true"] { background: rgba(124,102,255,.05); }
+.st-track[aria-selected="true"] { background: rgba(124,102,255,.1); }
 .st-anim { position: absolute; top: 5px; height: 20px; border-radius: 6px; background: linear-gradient(180deg, #7c66ff, #5c45e6); color: #fff; font-size: 10.5px; font-weight: 600; display: flex; align-items: center; padding: 0 8px; white-space: nowrap; overflow: hidden; cursor: grab; box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset; }
 .st-anim[data-kind="out"] { background: linear-gradient(180deg, #ff7aa8, #e0457d); }
 .st-anim[data-kind="loop"] { background: repeating-linear-gradient(135deg, #2c8f6f 0 8px, #27805f 8px 16px); }
