@@ -13,6 +13,7 @@
   --st-accent: #7c66ff;
   --st-accent-strong: #6950f3;
   --st-accent-soft: rgba(124, 102, 255, 0.16);
+  --st-selection: rgba(124, 102, 255, 0.55);
   --st-danger: #ff5c6c;
   --st-success: #3ddc97;
   --st-warning: #ffbe3d;
@@ -42,7 +43,7 @@ body.vastcr-app-screen #wpcontent { height: 100vh; }
 }
 .vastcr-app button, .vastcr-app input, .vastcr-app select, .vastcr-app textarea { font: inherit; color: inherit; }
 .vastcr-app :focus-visible { outline: 2px solid var(--st-accent); outline-offset: 1px; }
-.vastcr-app ::selection { background: var(--st-accent-soft); }
+.vastcr-app ::selection { background: var(--st-selection); color: #fff; }
 .vastcr-app ::-webkit-scrollbar { width: 10px; height: 10px; }
 .vastcr-app ::-webkit-scrollbar-thumb { background: #2a2a38; border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
 .vastcr-app ::-webkit-scrollbar-track { background: transparent; }
