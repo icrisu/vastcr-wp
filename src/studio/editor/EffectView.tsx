@@ -3,6 +3,8 @@ import type { VArtboard, VDocument } from "@vastcr/engine/core";
 import { colorResolver, drawEffect, marqueeFont, type DrawEnv, type EffectLayer } from "../../shared/effects";
 import { fontStack } from "../../shared/layout";
 import { fontCategory } from "../../shared/fonts";
+import { wireCompare } from "../../shared/compare";
+import { useEditor } from "../store";
 
 const font = (family: string) => fontStack(family, fontCategory(family));
 
@@ -75,15 +77,21 @@ function EffectCanvas({ doc, layer, base, time }: { doc: VDocument; layer: Effec
   return <canvas ref={ref} className="vx-fx" data-fx={layer.fx.kind} aria-hidden="true" />;
 }
 
-/** Before/after compare: same DOM as app/Services/Renderer.php::effect(); static in Studio. */
+/**
+ * Before/after compare: same DOM as app/Services/Renderer.php::effect(). Static while designing (a drag
+ * moves the layer); draggable in Preview, where the position is only local and never saved.
+ */
 function BeforeAfter({ doc, layer }: { doc: VDocument; layer: EffectLayer }) {
+  const interactive = useEditor((s) => s.mode === "preview");
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => (interactive && ref.current ? wireCompare(ref.current) : undefined), [interactive]);
   if (layer.fx.kind !== "beforeAfter") return null;
   const fx = layer.fx;
   const [b, a] = layer.assetIds;
   const pos = `${Math.round(fx.position * 10000) / 100}%`;
   const img = (id: string | undefined, alt: string) => (id && doc.assets[id] ? <img className="vx-ba__img" src={doc.assets[id].src} alt={alt} draggable={false} /> : null);
   return (
-    <div className="vx-ba" style={{ ["--vx-ba" as string]: pos, ["--vx-ba-c" as string]: fx.handleColor }}>
+    <div ref={ref} className="vx-ba" style={{ ["--vx-ba" as string]: pos, ["--vx-ba-c" as string]: fx.handleColor }}>
       {img(b, fx.beforeLabel ?? "")}
       <div className="vx-ba__after">{img(a, fx.afterLabel ?? "")}</div>
       {fx.beforeLabel ? (
@@ -96,7 +104,11 @@ function BeforeAfter({ doc, layer }: { doc: VDocument; layer: EffectLayer }) {
           {fx.afterLabel}
         </span>
       ) : null}
-      <span className="vx-ba__handle" aria-hidden="true" />
+      {interactive ? (
+        <span className="vx-ba__handle" role="slider" tabIndex={0} aria-orientation="horizontal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fx.position * 100)} aria-label="Compare before and after" />
+      ) : (
+        <span className="vx-ba__handle" aria-hidden="true" />
+      )}
     </div>
   );
 }

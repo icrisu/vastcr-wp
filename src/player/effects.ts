@@ -1,6 +1,7 @@
 
 import { colorResolver, drawEffect, CANVAS_FX, type DrawEnv, type EffectLayer } from "../shared/effects";
 import type { FxPayload, Payload } from "./types";
+import { wireCompare } from "../shared/compare";
 
 /**
  * Effect layers on the website (loaded only when a project has one).
@@ -72,36 +73,3 @@ function runCanvas(root: HTMLElement, c: HTMLCanvasElement, id: string, p: FxPay
   // A slide becoming active changes visibility, not intersection: restart on slide changes.
   root.addEventListener("vx:slide", start);
 }
-
-function wireCompare(host: HTMLElement) {
-  const box = host.querySelector<HTMLElement>(".vx-ba");
-  const handle = box?.querySelector<HTMLElement>(".vx-ba__handle");
-  if (!box || !handle) return;
-  let pos = parseFloat(getComputedStyle(box).getPropertyValue("--vx-ba")) || 50;
-  const set = (v: number) => {
-    pos = Math.max(0, Math.min(100, v));
-    box.style.setProperty("--vx-ba", `${pos}%`);
-    handle.setAttribute("aria-valuenow", String(Math.round(pos)));
-  };
-  const fromPointer = (e: PointerEvent) => {
-    const r = box.getBoundingClientRect();
-    set(((e.clientX - r.left) / r.width) * 100);
-  };
-  box.addEventListener("pointerdown", (e) => {
-    box.setPointerCapture(e.pointerId);
-    fromPointer(e);
-    handle.focus({ preventScroll: true });
-  });
-  box.addEventListener("pointermove", (e) => {
-    if (box.hasPointerCapture(e.pointerId)) fromPointer(e);
-  });
-  handle.addEventListener("keydown", (e) => {
-    const step = e.shiftKey ? 10 : 2;
-    const next = { ArrowLeft: pos - step, ArrowDown: pos - step, ArrowRight: pos + step, ArrowUp: pos + step, Home: 0, End: 100 }[e.key];
-    if (next === undefined) return;
-    e.preventDefault();
-    e.stopPropagation(); // keep slider arrow keys from changing slides
-    set(next);
-  });
-}
-

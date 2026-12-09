@@ -379,6 +379,8 @@ ul.st-vexport__warn { display: block; padding-left: 16px; margin: 6px 0 0; }
 .st-pwrap { display: block; position: relative; }
 .st-pwrap--motion { cursor: pointer; }
 .st-pwrap--motion > .vx-root { pointer-events: none; }
+.st-editor[data-mode="preview"] .vx-t-effect:has(> .vx-a > canvas.vx-fx) { pointer-events: none; }
+.vastcr-app .vx-ba__handle:focus-visible { outline: none; } /* the knob draws its own focus ring (stage.css) */
 .st-pmotion { position: absolute; top: 14px; right: 14px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(15,15,22,.82); color: #fff; font: 600 12px/1 var(--st-font); cursor: pointer; backdrop-filter: blur(6px); opacity: 0; transition: opacity .2s; }
 .st-pwrap--motion:hover .st-pmotion { opacity: 1; }
 .st-pempty { padding: 120px 20px; text-align: center; color: #888; font: 15px var(--st-font); }
