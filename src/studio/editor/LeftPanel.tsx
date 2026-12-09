@@ -157,9 +157,10 @@ function LayerList({ layers, scope, sceneId }: { layers: VLayer[]; scope: "scene
             aria-selected={selected}
             className="st-layer"
             data-hidden={l.hidden ? "true" : undefined}
-            data-dragover={over === l.id ? "true" : undefined}
+            data-dragover={drag && over === l.id && drag !== l.id && layers.some((x) => x.id === drag) ? (layers.findIndex((x) => x.id === drag) < layers.findIndex((x) => x.id === l.id) ? "above" : "below") : undefined}
             draggable
             onDragStart={() => setDrag(l.id)}
+            onDragEnd={() => (setDrag(null), setOver(null))}
             onDragOver={(e) => {
               e.preventDefault();
               setOver(l.id);

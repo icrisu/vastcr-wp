@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Copy, Pause, Play, Plus, SkipBack, Trash2, Music, Volume2, VolumeX, ZoomIn, ZoomOut, Eye, EyeOff, Lock, Unlock } from "lucide-react";
+import { ChevronDown, ChevronUp, Copy, Pause, Play, Plus, SkipBack, Trash2, Music, Volume2, VolumeX, ZoomIn, ZoomOut, Eye, EyeOff, Lock, Unlock, GripVertical } from "lucide-react";
 import type { VAnimation, VAudioTrack, VLayer, VScene } from "@vastcr/engine/core";
 import { animationTracks, newId, sampleLayer, splitEnd, countUnits, layerTexts } from "@vastcr/engine/core";
 import { addKeyframeAt, moveKeyframeTime } from "./keyframes";
@@ -104,7 +104,7 @@ export function Timeline() {
         >
           <div className="st-track-names">
             <div className="st-track-name st-track-name--head" />
-            {mode === "audio" ? <AudioNames /> : [...scene.layers].reverse().map((l) => <TrackName key={l.id} layer={l} />)}
+            {mode === "audio" ? <AudioNames /> : <TrackNames layers={scene.layers} />}
           </div>
           <div className="st-tracks" style={{ width: width * zoom + 16 }}>
             <Ruler duration={scene.duration} pxPerMs={pxPerMs} onScrub={setPlayhead} />
@@ -120,13 +120,70 @@ export function Timeline() {
   );
 }
 
-function TrackName({ layer }: { layer: VLayer }) {
+/** Layer names column, topmost first. Drag a row to change its stacking order. */
+function TrackNames({ layers }: { layers: VLayer[] }) {
+  const dispatch = useEditor((s) => s.dispatch);
+  const [drag, setDrag] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const end = () => (setDrag(null), setOver(null));
+  const index = (id: string | null) => layers.findIndex((x) => x.id === id);
+  return (
+    <>
+      {[...layers].reverse().map((l) => {
+        const from = index(drag);
+        const to = index(l.id);
+        // Moving to a higher z lands above the target row, a lower z below it.
+        const marker = drag && over === l.id && from >= 0 && from !== to ? (from < to ? "above" : "below") : undefined;
+        return (
+          <TrackName
+            key={l.id}
+            layer={l}
+            dragging={drag === l.id}
+            marker={marker}
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("text/plain", l.id);
+              setDrag(l.id);
+            }}
+            onDragOver={(e) => {
+              if (!drag) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "move";
+              setOver(l.id);
+            }}
+            onDragLeave={() => setOver((o) => (o === l.id ? null : o))}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (drag && drag !== l.id && from >= 0) dispatch([{ op: "reorderLayer", layerId: drag, index: to }], "Reorder layer");
+              end();
+            }}
+            onDragEnd={end}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+type RowDrag = Pick<React.HTMLAttributes<HTMLDivElement>, "onDragStart" | "onDragOver" | "onDragLeave" | "onDrop" | "onDragEnd">;
+
+function TrackName({ layer, dragging, marker, ...dnd }: { layer: VLayer; dragging: boolean; marker?: "above" | "below" } & RowDrag) {
   const selected = useEditor((s) => s.selection.includes(layer.id));
   const select = useEditor((s) => s.select);
   const dispatch = useEditor((s) => s.dispatch);
   const Icon = layerIcon(layer);
   return (
-    <div className="st-track-name" aria-selected={selected} data-hidden={layer.hidden ? "true" : undefined} onClick={() => select([layer.id])}>
+    <div
+      className="st-track-name"
+      aria-selected={selected}
+      data-hidden={layer.hidden ? "true" : undefined}
+      data-dragging={dragging ? "true" : undefined}
+      data-dragover={marker}
+      draggable
+      {...dnd}
+      onClick={() => select([layer.id])}
+    >
+      <GripVertical className="st-track-name__grip" aria-hidden="true" />
       <Icon />
       <span style={{ overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>{layer.name}</span>
       <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm st-track-name__tool" aria-label={layer.hidden ? "Show layer" : "Hide layer"} aria-pressed={!!layer.hidden} onClick={(e) => (e.stopPropagation(), dispatch([{ op: "updateLayer", layerId: layer.id, patch: { hidden: !layer.hidden } }], layer.hidden ? "Show layer" : "Hide layer"))}>
