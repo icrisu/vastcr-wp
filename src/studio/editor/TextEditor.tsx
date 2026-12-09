@@ -38,13 +38,26 @@ export function TextEditor({ layer, artboard }: { layer: TextLayer; artboard: VA
       if (s?.rangeCount && el.contains(s.anchorNode)) saved.current = s.getRangeAt(0).cloneRange();
       force((n) => n + 1);
     };
+    // Clicking elsewhere on the stage reselects, which unmounts this editor before the
+    // browser fires blur. Commit first, in the capture phase, while the DOM is intact.
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node | null;
+      if (t && (el.contains(t) || (t instanceof Element && t.closest(".st-rtb")))) return;
+      commitRef.current();
+    };
     document.addEventListener("selectionchange", remember);
-    return () => document.removeEventListener("selectionchange", remember);
+    document.addEventListener("pointerdown", onDown, true);
+    return () => {
+      document.removeEventListener("selectionchange", remember);
+      document.removeEventListener("pointerdown", onDown, true);
+    };
   }, []);
 
+  const done = useRef(false);
   const commit = () => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || done.current) return;
+    done.current = true;
     const paragraphs = readParagraphs(el);
     const changed = JSON.stringify(paragraphs) !== JSON.stringify(layer.paragraphs);
     if (changed && paragraphs.some((p) => p.runs.some((r) => r.text.trim()))) {
@@ -52,6 +65,8 @@ export function TextEditor({ layer, artboard }: { layer: TextLayer; artboard: VA
     }
     setEditingText(null);
   };
+  const commitRef = useRef(commit);
+  commitRef.current = commit;
 
   const doc = useEditor((s) => s.doc)!;
   const base = baseArtboard(doc);

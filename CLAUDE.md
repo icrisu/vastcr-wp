@@ -8,3 +8,10 @@
   - Not even as an empty-value placeholder: write "Not set", "None" or "n/a" instead.
   - Allowed: an unspaced en dash in number ranges ("2–4 days", "600–1200 ms").
   - Before finishing a change, check: `grep -rnI "—" --exclude-dir={node_modules,dist,build,vendor,.git} . | grep -v CLAUDE.md` should print nothing.
+
+## Workflow rules
+
+- **Always build when a feature or fix is complete**: run `npm run build` before reporting the work as done (after `npm run typecheck` and `npm run test`).
+  - If the build fails (including the player size check), fix it or report the failure with its output. Never call the work done on a failing build.
+  - Tell the user the build ran, so they only need to hard-reload the page (⌘+Shift+R).
+  - Skip it only for changes that don't touch built code (PHP-only, docs, readme).
