@@ -13,20 +13,30 @@ import "./player.css";
 const FPS = 30;
 const reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** One WAAPI keyframe. `threeD` must be the same for every frame of a series so transform lists interpolate. */
-export function css(s: LayerState, base: number, threeD = false): Keyframe {
+/**
+ * One WAAPI keyframe. `threeD` and `clip` must be the same for every frame of a series so the
+ * values interpolate. Without a reveal there is no clip-path at all: an `inset(0%)` held by
+ * `fill: both` would cut off text that overflows its box, which Studio shows.
+ */
+export function css(s: LayerState, base: number, threeD = false, clip = false): Keyframe {
   const u = (px: number) => `${((px / base) * 100).toFixed(4)}cqw`;
-  const [t, r, b, l] = clipInsets(s).map((v) => v.toFixed(2));
-  return {
+  const kf: Keyframe = {
     transform: stateTransform(s, u, threeD, `${(PERSPECTIVE * 100).toFixed(0)}cqw`),
     opacity: s.opacity,
     filter: s.blur > 0 ? `blur(${u(s.blur)})` : "blur(0px)",
-    clipPath: `inset(${t}% ${r}% ${b}% ${l}%)`,
   };
+  if (clip) {
+    const [t, r, b, l] = clipInsets(s).map((v) => v.toFixed(2));
+    kf.clipPath = `inset(${t}% ${r}% ${b}% ${l}%)`;
+  }
+  return kf;
 }
 
 /** Whether any frame of a series needs the 3D transform list. */
 export const needs3D = (frames: LayerState[]) => frames.some((s) => s.skewX !== 0 || s.rotateY !== 0);
+
+/** Whether any frame of a series reveals with a clip mask. */
+export const needsClip = (frames: LayerState[]) => frames.some((s) => s.clip > 0);
 
 class SceneMotion {
   anims: Animation[] = [];
@@ -66,7 +76,8 @@ class SceneMotion {
       const end = Math.max(...once.map((a) => a.start + a.duration));
       const frames = sampleLayerSeries({ animations: once }, end, FPS);
       const d3 = needs3D(frames);
-      const kfs = frames.map((s, i) => ({ ...css(s, base, d3), offset: i / (frames.length - 1) }));
+      const clip = needsClip(frames);
+      const kfs = frames.map((s, i) => ({ ...css(s, base, d3, clip), offset: i / (frames.length - 1) }));
       this.anims.push(el.animate(kfs, { duration: end, fill: "both", easing: "linear" }));
       this.total = Math.max(this.total, end);
     }
@@ -76,7 +87,8 @@ class SceneMotion {
       const states: LayerState[] = [];
       for (let i = 0; i < n; i++) states.push(sampleLayer({ animations: [local] }, (i / (n - 1)) * a.duration * 0.9999));
       const d3 = needs3D(states);
-      const kfs: Keyframe[] = states.map((st, i) => ({ ...css(st, base, d3), offset: i / (n - 1) }));
+      const clip = needsClip(states);
+      const kfs: Keyframe[] = states.map((st, i) => ({ ...css(st, base, d3, clip), offset: i / (n - 1) }));
       this.anims.push(loopEl.animate(kfs, { duration: a.duration, delay: a.start, iterations: a.iterations ?? Infinity, easing: "linear", fill: "both" }));
     }
   }
