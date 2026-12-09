@@ -140,8 +140,6 @@ export type ComposeInput = {
   brand?: Partial<VBrand> | null;
   /** Products chosen in the wizard (first = the page's product). */
   products?: CatalogProduct[];
-  /** Short line under the title (lookbooks). */
-  intro?: string;
   /** Images picked from the media library (templates use them before product photos). */
   images?: VAsset[];
   /** Plugin URL of the bundled placeholder art (…/assets/templates/), for previews without images. */
@@ -169,7 +167,7 @@ export function composeFromRecipe(r: TemplateRecipe, input: ComposeInput): Compo
     return { doc, pageProductId: t.wantsProduct && products[0] && !isEntry(products[0]) ? products[0].id : undefined };
   }
   if (r.kind === "lookbook" || r.kind === "slider") {
-    const doc = buildLookbook({ title: input.title, products, brand: input.brand ?? null, mood: r.mood, intro: input.intro, images: input.images, placeholderBase: input.placeholderBase });
+    const doc = buildLookbook({ title: input.title, products, brand: input.brand ?? null, mood: r.mood, images: input.images, placeholderBase: input.placeholderBase });
     if (r.kind === "slider") {
       doc.type = "slider";
       doc.settings = { ...doc.settings, presentation: "slider", autoplay: true, loop: true, controls: true };

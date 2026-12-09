@@ -173,7 +173,7 @@ describe("lookbook generator", () => {
     const doc = buildLookbook({ title: "Autumn Edit", products });
     const v = validateDocument(doc);
     expect(v.ok, JSON.stringify(v.issues)).toBe(true);
-    expect(doc.scenes.length).toBe(7);
+    expect(doc.scenes.length).toBe(6);
     const report = analyze2(doc);
     const errors = report.findings.filter((f) => f.severity === "error");
     expect(errors).toEqual([]);
@@ -183,12 +183,23 @@ describe("lookbook generator", () => {
     const noPhoto = products.map((p, i) => (i % 2 ? { ...p, image: null } : p));
     const doc = buildLookbook({ title: "Mixed", products: noPhoto, placeholderBase: "https://site.test/ph/" });
     expect(validateDocument(doc).ok).toBe(true);
-    expect(doc.scenes.length).toBe(7);
+    expect(doc.scenes.length).toBe(6);
     expect(Object.keys(doc.assets).some((k) => k.startsWith("ph"))).toBe(true);
     const sample = buildLookbook({ title: "Sample", products: [], placeholderBase: "https://site.test/ph/" });
     expect(validateDocument(sample).ok).toBe(true);
     expect(sample.scenes.length).toBeGreaterThan(1);
     expect(JSON.stringify(sample)).not.toContain('"productId"');
+  });
+  it("makes one scene per product, same motion, image side alternating, no closing grid", () => {
+    const nine = Array.from({ length: 9 }, (_, i) => ({ ...products[i % 6], id: 200 + i, title: `Look ${i + 1}`, image: { ...products[i % 6].image, wpId: 600 + i } }));
+    const doc = buildLookbook({ title: "Nine", products: nine });
+    expect(doc.scenes.length).toBe(9);
+    expect(JSON.stringify(doc)).not.toContain('"product-card"');
+    const images = doc.scenes.map((s) => s.layers.find((l) => l.type === "image")!);
+    images.forEach((img, i) => {
+      expect(img.frame.x).toBe(i % 2 === 0 ? 120 : 760);
+      expect(img.animations.find((a) => a.kind === "in")?.preset).toBe("revealLeft");
+    });
   });
 });
 

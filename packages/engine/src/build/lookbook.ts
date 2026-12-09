@@ -30,10 +30,6 @@ export const isEntry = (p: CatalogProduct | undefined): boolean => p?.kind === "
 export type LookbookInput = {
   title: string;
   products: CatalogProduct[];
-  /** Short intro line under the title. */
-  intro?: string;
-  /** Small label above the title (e.g. "Autumn / Winter"). */
-  eyebrow?: string;
   brand?: Partial<VBrand> | null;
   /** Light editorial (default) or a dark, high-contrast mood. */
   mood?: "light" | "dark";
@@ -52,14 +48,14 @@ const SAMPLES: { title: string; price: string; text: string }[] = [
   { title: "Canvas tote", price: "€45.00", text: "Heavy canvas, leather handles, a pocket for the small things." },
 ];
 
-type Palette = { bg: string; bg2: string; ink: string; muted: string; accent: string; accentText: string; dark: string; onDark: string };
+type Palette = { bg: string; bg2: string; ink: string; muted: string; accent: string };
 
 function palette(brand: LookbookInput["brand"], mood: LookbookInput["mood"]): Palette {
   const c = brand?.colors;
   const base: Palette =
     mood === "dark"
-      ? { bg: "#0f0e0d", bg2: "#171513", ink: "#f2ede6", muted: "#a59c91", accent: c?.primary ?? "#c8a27a", accentText: c?.primary ?? "#c8a27a", dark: "#f2ede6", onDark: "#0f0e0d" }
-      : { bg: c?.background ?? "#f3efe9", bg2: "#ffffff", ink: c?.text ?? "#141414", muted: c?.muted ?? "#5f574f", accent: c?.primary ?? "#8c6a4f", accentText: c?.primary ?? "#6f5240", dark: "#141414", onDark: "#f3efe9" };
+      ? { bg: "#0f0e0d", bg2: "#171513", ink: "#f2ede6", muted: "#a59c91", accent: c?.primary ?? "#c8a27a" }
+      : { bg: c?.background ?? "#f3efe9", bg2: "#ffffff", ink: c?.text ?? "#141414", muted: c?.muted ?? "#5f574f", accent: c?.primary ?? "#8c6a4f" };
   return base;
 }
 
@@ -86,34 +82,9 @@ function productAsset(p: CatalogProduct): VAsset | null {
   return { id: `wp${p.image.wpId}`, kind: "image", src: p.image.src, wpId: p.image.wpId, width: p.image.width, height: p.image.height, alt: (p.image.alt || p.title).slice(0, 500) };
 }
 
-/** A linked card for an entry: photo, title and a button to the entry (frames relative to the card). */
-function entryCard(p: CatalogProduct, photo: VAsset | null, fr: VLayer["frame"], c: { bg: string; ink: string; accent: string; H: string; B: string; cta: string }, animations: VAnimation[]): VLayer {
-  const w = fr.w;
-  const imgH = Math.round(fr.h * 0.62);
-  const children: VLayer[] = ([
-    { id: id("l"), name: "Card", type: "shape", shape: "rect", fill: { type: "solid", color: c.bg }, frame: { x: 0, y: 0, w, h: fr.h, rotation: 0, opacity: 1 }, radius: 4, animations: [], a11y: { decorative: true } } as VLayer,
-    ...(photo ? [{ id: id("l"), name: p.title, type: "image", assetId: photo.id, fit: "cover", focalX: 0.5, focalY: 0.5, alt: photo.alt || p.title, frame: { x: 0, y: 0, w, h: imgH, rotation: 0, opacity: 1 }, radius: 4, animations: [] } as VLayer] : []),
-    text("Card title", "h3", p.title.slice(0, 120), [20, imgH + 20, w - 40, 64], { fontFamily: c.H, fontSize: 22, lineHeight: 1.2, color: c.ink }),
-    p.url && ({
-      id: id("l"),
-      name: "Card link",
-      type: "button",
-      label: c.cta,
-      href: p.url || "#",
-      variant: "outline",
-      background: c.ink,
-      color: c.bg,
-      radius: 999,
-      style: { fontFamily: c.B, fontSize: 14, fontWeight: 600, letterSpacing: 0.04 },
-      frame: { x: 20, y: fr.h - 72, w: Math.min(180, w - 40), h: 48, rotation: 0, opacity: 1 },
-      animations: [],
-    } as VLayer),
-  ] as (VLayer | "" | undefined)[]).filter((l): l is VLayer => !!l);
-  return { id: id("l"), name: p.title.slice(0, 60), type: "group", frame: fr, children, animations } as VLayer;
-}
-
 /**
- * Builds a complete, premium editorial lookbook from real catalog products.
+ * Builds a complete, premium editorial lookbook from real catalog products: one scene per
+ * product with the same motion, the image alternating left and right. No cover, no grid.
  * The result is a valid vastcr.doc/1 document with desktop, tablet and mobile layouts.
  */
 export function buildLookbook(input: LookbookInput): VDocument {
@@ -145,56 +116,22 @@ export function buildLookbook(input: LookbookInput): VDocument {
   });
   for (const a of photos) if (a) doc.assets[a.id] ??= a;
   const scenes: VScene[] = [];
-  const W = 1440;
   const cta = input.ctaLabel ?? (entries ? "Read more" : "Shop now");
 
-  // ── Cover ──
-  const hero = products[0];
-  const coverLayers: VLayer[] = [
-    { id: id("l"), name: "Panel", type: "shape", shape: "rect", fill: { type: "solid", color: pal.bg2 }, frame: { x: 780, y: 0, w: 660, h: 900, rotation: 0, opacity: 1 }, animations: [anim("revealUp", 0, 1300, "in", 0, "easeInOutExpo")], a11y: { decorative: true } } as VLayer,
-    text("Eyebrow", "p", (input.eyebrow ?? "The Lookbook").toUpperCase(), [120, 214, 520, 24], { fontFamily: B, fontSize: 13, fontWeight: 600, letterSpacing: 0.28, color: pal.accentText }, [anim("fadeIn", 200, 900)]),
-    text("Title", "h1", input.title, [120, 252, 620, 330], { fontFamily: H, fontSize: 112, fontWeight: 400, lineHeight: 0.98, letterSpacing: -0.035, color: pal.ink }, [anim("revealUp", 320, 1300)]),
-    text("Intro", "p", input.intro ?? (entries ? `A considered selection of ${products.length} stories, each one a click away.` : `A considered edit of ${products.length} pieces. Shop every look directly from the page.`), [120, 600, 460, 90], { fontFamily: B, fontSize: 18, lineHeight: 1.6, color: pal.muted }, [anim("slideUp", 700, 1100, "in", 0.4)]),
-    {
-      id: id("l"),
-      name: "Cover CTA",
-      type: "button",
-      label: "Explore the edit",
-      href: hero?.url || "#",
-      variant: "solid",
-      background: pal.dark,
-      color: pal.onDark,
-      radius: 999,
-      style: { fontFamily: B, fontSize: 15, fontWeight: 600, letterSpacing: 0.04 },
-      frame: { x: 120, y: 724, w: 230, h: 56, rotation: 0, opacity: 1 },
-      animations: [anim("slideUp", 900, 1000, "in", 0.3)],
-    } as VLayer,
-  ];
-  const heroPhoto = photos[0];
-  if (hero && heroPhoto) {
-    const a = heroPhoto;
-    coverLayers.push(
-      { id: id("l"), name: hero.title, type: "image", assetId: a.id, fit: "cover", focalX: 0.5, focalY: 0.5, alt: a.alt || hero.title, frame: { x: 860, y: 110, w: 500, h: 640, rotation: 0, opacity: 1 }, radius: 4, animations: [anim("zoomOut", 250, 1800, "in", 0.6), anim("kenBurns", 2000, 14000, "loop", 0.4, "easeInOut")] } as VLayer,
-      text("Caption", "p", `No. 01 · ${hero.title}`, [860, 774, 500, 24], { fontFamily: B, fontSize: 13, letterSpacing: 0.06, color: pal.muted }, [anim("fadeIn", 1300, 900)]),
-    );
-  }
-  scenes.push({ id: id("s"), name: "Cover", duration: 4500, background: { type: "solid", color: pal.bg }, trigger: "enter", layers: coverLayers, label: input.title, heights: { desktop: 900 } });
-
-  // ── Looks ──
-  products.slice(1, 6).forEach((p, i) => {
-    const a = photos[i + 1];
+  // ── One scene per product: same motion everywhere, image side alternates ──
+  products.forEach((p, i) => {
+    const a = photos[i];
     const left = i % 2 === 0;
-    const dark = i % 3 === 2;
-    const bg = dark ? pal.dark : i % 2 ? pal.bg2 : pal.bg;
-    const ink = dark ? pal.onDark : pal.ink;
-    const muted = dark ? "#b9b1a6" : pal.muted;
+    const bg = i % 2 ? pal.bg2 : pal.bg;
+    const { ink, muted } = pal;
     const imgX = left ? 120 : 760;
     const txtX = left ? 780 : 120;
-    const n = String(i + 2).padStart(2, "0");
+    const n = String(i + 1).padStart(2, "0");
     const layers: VLayer[] = ([
-      a && ({ id: id("l"), name: p.title, type: "image", assetId: a.id, fit: "cover", focalX: 0.5, focalY: 0.5, alt: a.alt || p.title, frame: { x: imgX, y: 100, w: 560, h: 700, rotation: 0, opacity: 1 }, radius: 4, animations: [anim(left ? "revealLeft" : "revealUp", 0, 1400, "in", 1, "easeInOutExpo"), anim("kenBurns", 1500, 16000, "loop", 0.35, "easeInOut")] } as VLayer),
+      a && ({ id: id("l"), name: p.title, type: "image", assetId: a.id, fit: "cover", focalX: 0.5, focalY: 0.5, alt: a.alt || p.title, frame: { x: imgX, y: 100, w: 560, h: 700, rotation: 0, opacity: 1 }, radius: 4, animations: [anim("revealLeft", 0, 1400, "in", 1, "easeInOutExpo"), anim("kenBurns", 1500, 16000, "loop", 0.35, "easeInOut")] } as VLayer),
       text("Number", "p", n, [txtX, 180, 200, 70], { fontFamily: H, fontSize: 56, fontWeight: 300, lineHeight: 1, color: pal.accent, italic: true }, [anim("fadeIn", 300, 1000)]),
-      text("Look title", "h2", p.title, [txtX, 270, 520, 180], { fontFamily: H, fontSize: 68, fontWeight: 400, lineHeight: 1.02, letterSpacing: -0.025, color: ink }, [anim("revealUp", 450, 1200)]),
+      // The first look carries the page heading.
+      text("Look title", i === 0 ? "h1" : "h2", p.title, [txtX, 270, 520, 180], { fontFamily: H, fontSize: 68, fontWeight: 400, lineHeight: 1.02, letterSpacing: -0.025, color: ink }, [anim("revealUp", 450, 1200)]),
       !isEntry(p) && text("Price", "p", p.regularPrice ? `${p.price}  ·  was ${p.regularPrice}` : p.price, [txtX, 476, 420, 30], { fontFamily: B, fontSize: 17, fontWeight: 500, letterSpacing: 0.02, color: ink }, [anim("fadeIn", 800, 900)]),
       text("Description", "p", (p.shortDescription || "Designed to be lived in: an essential piece of this edit.").slice(0, 220), [txtX, isEntry(p) ? 476 : 528, 440, 120], { fontFamily: B, fontSize: 17, lineHeight: 1.65, color: muted }, [anim("slideUp", 900, 1000, "in", 0.35)]),
       !!p.url && {
@@ -226,39 +163,6 @@ export function buildLookbook(input: LookbookInput): VDocument {
     ] as (VLayer | null | false)[]).filter((l): l is VLayer => !!l);
     scenes.push({ id: id("s"), name: `Look ${n}`, duration: 4000, background: { type: "solid", color: bg }, trigger: "enter", layers, label: p.title, heights: { desktop: 900 } });
   });
-
-  // ── The edit (grid) ──
-  // Live product cards need real products (stand-ins have no shop id).
-  const grid = stand ? [] : products.slice(0, 4);
-  if (grid.length >= 2) {
-    const cols = grid.length;
-    const gap = 32;
-    const cardW = Math.floor((W - 240 - gap * (cols - 1)) / cols);
-    const layers: VLayer[] = [
-      text("Edit eyebrow", "p", entries ? "THE EDIT" : "SHOP THE EDIT", [120, 110, 400, 24], { fontFamily: B, fontSize: 13, fontWeight: 600, letterSpacing: 0.28, color: pal.accentText }, [anim("fadeIn", 0, 800)]),
-      text("Edit title", "h2", entries ? "Everything, in one place." : "Every piece, one place.", [120, 146, 900, 100], { fontFamily: H, fontSize: 64, lineHeight: 1.05, letterSpacing: -0.025, color: pal.ink }, [anim("revealUp", 150, 1200)]),
-      ...grid.map((p, i) => {
-        const fr = { x: 120 + i * (cardW + gap), y: 300, w: cardW, h: Math.round(cardW * 1.5), rotation: 0, opacity: 1 };
-        const animations = [anim("slideUp", 350 + i * 140, 1100, "in", 0.6)];
-        if (isEntry(p)) return entryCard(p, photos[i], fr, { bg: pal.bg2, ink: pal.ink, accent: pal.accent, H, B, cta }, animations);
-        return ({
-            id: id("l"),
-            name: p.title,
-            type: "product-card",
-            product: { productId: p.id, ...(p.sku ? { sku: p.sku } : {}), snapshot: { title: p.title, price: p.price, ...(p.regularPrice ? { regularPrice: p.regularPrice } : {}), url: p.url, ...(photos[i] ? { imageAssetId: photos[i]!.id } : {}) } },
-            show: { image: true, title: true, price: true, button: true },
-            buttonLabel: cta,
-            theme: { background: pal.bg2, color: pal.ink, accent: pal.accent },
-            style: { fontFamily: B, fontSize: 16 },
-            radius: 4,
-            frame: fr,
-            animations,
-          }) as VLayer;
-      }),
-    ];
-    const height = 300 + Math.round(cardW * 1.5) + 120;
-    scenes.push({ id: id("s"), name: "The edit", duration: 3500, background: { type: "solid", color: pal.bg }, trigger: "enter", layers, label: entries ? "The edit" : "Shop the edit", heights: { desktop: height } });
-  }
 
   doc.scenes = scenes;
   doc.fonts = [...new Set([H, B])].map((family) => ({ family, source: "local" as const }));
