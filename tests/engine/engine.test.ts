@@ -191,3 +191,23 @@ describe("lookbook generator", () => {
     expect(JSON.stringify(sample)).not.toContain('"productId"');
   });
 });
+
+describe("deleteScene", () => {
+  it("removes the scene's own audio and restores it on undo", () => {
+    const base = createBlankDocument("lookbook", "Test");
+    const a = base.scenes[0].id;
+    const { doc: two } = applyOperations(base, [{ op: "addScene", scene: { ...base.scenes[0], id: "s-b", name: "B", layers: [] } }]);
+    const track = (id: string, sceneId?: string) => ({ id, name: id, kind: "music", assetId: "as1", start: 0, offset: 0, volume: 0.8, fadeIn: 0, fadeOut: 0, loop: false, ...(sceneId ? { sceneId } : {}) });
+    const { doc: withAudio } = applyOperations(two, [
+      { op: "setAudioTrack", track: track("all") },
+      { op: "setAudioTrack", track: track("b", "s-b") },
+      { op: "setAudioTrack", track: track("a", a) },
+    ] as never);
+    const { doc, inverse } = applyOperations(withAudio, [{ op: "deleteScene", sceneId: "s-b" }]);
+    expect(doc.scenes.map((s) => s.id)).toEqual([a]);
+    expect(doc.audio.tracks.map((t) => t.id)).toEqual(["all", "a"]);
+    const { doc: restored } = applyOperations(doc, inverse);
+    expect(restored.scenes.map((s) => s.id)).toEqual([a, "s-b"]);
+    expect(restored.audio.tracks.map((t) => t.id).sort()).toEqual(["a", "all", "b"]);
+  });
+});

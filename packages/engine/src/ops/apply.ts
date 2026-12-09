@@ -272,6 +272,13 @@ export function applyOperations(input: VDocument, ops: VOperation[]): { doc: VDo
         const idx = doc.scenes.findIndex((s) => s.id === op.sceneId);
         if (idx < 0) throw new OpError(i, `scene "${op.sceneId}" not found`);
         if (doc.scenes.length === 1) throw new OpError(i, "a project needs at least one scene");
+        // Scene-specific audio goes with its scene (restored on undo, after the scene).
+        const keep = [];
+        for (const t of doc.audio.tracks) {
+          if (t.sceneId === op.sceneId) inverse.push({ op: "setAudioTrack", track: t });
+          else keep.push(t);
+        }
+        doc.audio.tracks = keep;
         const [removed] = doc.scenes.splice(idx, 1);
         inverse.push({ op: "addScene", scene: removed, index: idx });
         break;

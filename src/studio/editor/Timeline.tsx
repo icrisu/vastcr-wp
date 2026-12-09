@@ -71,12 +71,16 @@ export function Timeline() {
         }}>
           <Copy />
         </button>
-        <button className="st-btn st-btn--ghost st-icon-btn st-btn--danger" aria-label="Delete scene" title="Delete scene" disabled={doc.scenes.length < 2} onClick={() => {
+        {/* Disabled buttons get no pointer events, so the tooltip lives on the wrapper. */}
+        <span className="st-tipwrap" title={doc.scenes.length < 2 ? "A project needs at least one scene. Add another scene to delete this one." : "Delete scene"}>
+        <button className="st-btn st-btn--ghost st-icon-btn st-btn--danger" aria-label={doc.scenes.length < 2 ? "Delete scene (unavailable: a project needs at least one scene)" : "Delete scene"} disabled={doc.scenes.length < 2} onClick={() => {
+          if (!window.confirm(`Delete the scene “${scene.name}”? You can undo this with ⌘Z.`)) return;
           const idx = doc.scenes.indexOf(scene);
           if (dispatch([{ op: "deleteScene", sceneId: scene.id }], "Delete scene")) setScene(doc.scenes[Math.max(0, idx - 1)].id === scene.id ? doc.scenes[idx + 1].id : doc.scenes[Math.max(0, idx - 1)].id);
         }}>
           <Trash2 />
         </button>
+        </span>
         <div className="st-vsep" />
         <button className="st-btn st-btn--ghost st-icon-btn" aria-label="Zoom out timeline" title="Zoom out (⌘ + scroll)" disabled={zoom <= 1} onClick={() => zoomBy(1 / 1.5)}>
           <ZoomOut />
