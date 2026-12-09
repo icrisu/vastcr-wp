@@ -61,6 +61,46 @@ function Section({ title, children, action }: { title: string; children: React.R
   );
 }
 
+type TextLayer = Extract<VLayer, { type: "text" }>;
+const lineOf = (p: TextLayer["paragraphs"][number]) => p.runs.map((r) => r.text).join("");
+
+/**
+ * The layer's words, one line per paragraph. Commits on blur (one undo entry); an
+ * unchanged line keeps its runs, a changed one keeps its first run's formatting.
+ */
+function TextContent({ layer, onCommit }: { layer: TextLayer; onCommit: (paragraphs: TextLayer["paragraphs"]) => void }) {
+  const value = layer.paragraphs.map(lineOf).join("\n");
+  const commit = (next: string) => {
+    if (next === value || !next.trim()) return;
+    const paragraphs = next.split("\n").map((line, i) => {
+      const old = layer.paragraphs[Math.min(i, layer.paragraphs.length - 1)];
+      if (layer.paragraphs[i] && lineOf(old) === line) return old;
+      const { text: _t, href: _h, ...fmt } = old.runs[0] ?? { text: "" };
+      return { runs: [{ ...fmt, text: line.slice(0, 5000) }] };
+    });
+    onCommit(paragraphs);
+  };
+  return (
+    <Field label="Content">
+      <textarea
+        key={`${layer.id}:${value}`}
+        className="st-textarea"
+        rows={Math.min(6, Math.max(2, layer.paragraphs.length))}
+        defaultValue={value}
+        aria-label="Text content"
+        onBlur={(e) => commit(e.target.value)}
+        onKeyDown={(e) => {
+          e.stopPropagation(); // editor shortcuts (Delete, arrows) must not act on the layer
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) (e.target as HTMLTextAreaElement).blur();
+        }}
+      />
+      <p className="st-hint" style={{ margin: "4px 0 8px" }}>
+        Or double-click the text on the stage.
+      </p>
+    </Field>
+  );
+}
+
 /* ───────── single layer ───────── */
 function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: boolean }) {
   const doc = useEditor((s) => s.doc)!;
@@ -233,6 +273,7 @@ function TypeSection({ layer, doc }: { layer: VLayer; doc: VDocument }) {
       const set = (p: Partial<typeof s>, live = false) => u.patch(layer.id, { style: p }, "Text style", live);
       return (
         <Section title="Text">
+          <TextContent layer={layer} onCommit={(paragraphs) => u.patch(layer.id, { paragraphs }, "Edit text")} />
           <Field label="Font">
             <select className="st-select" value={s.fontFamily} onChange={(e) => set({ fontFamily: e.target.value })}>
               {FONTS.map((f) => (
