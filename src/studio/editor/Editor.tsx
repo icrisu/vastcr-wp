@@ -116,7 +116,7 @@ function useKeyboard(notify: (k: "info" | "error" | "success", t: string) => voi
         return;
       }
       if (e.key === "Escape") {
-        if (s.mode === "preview") s.setMode("design");
+        if (s.mode === "preview") s.exitPreview();
         else s.select([]);
         return;
       }

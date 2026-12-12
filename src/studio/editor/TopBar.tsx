@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Command as CommandIcon, ExternalLink, FlaskConical, History, Link2, Settings2, LayoutTemplate, CloudOff, Eye, Loader2, Monitor, Redo2, Smartphone, Square, Tablet, Undo2, Upload, AlertTriangle, RectangleVertical, RectangleHorizontal, Pause, Play, Download } from "lucide-react";
+import { ArrowLeft, Check, Command as CommandIcon, ExternalLink, FlaskConical, History, Link2, Settings2, LayoutTemplate, CloudOff, Eye, Loader2, Monitor, Redo2, Smartphone, Square, Tablet, Undo2, Upload, AlertTriangle, RectangleVertical, RectangleHorizontal, Pause, Play, Download, X } from "lucide-react";
 import { useEditor, currentArtboard } from "../store";
 import { navigate } from "../App";
 import type { Mode } from "../store";
@@ -14,6 +14,7 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
   const project = useEditor((s) => s.project)!;
   const mode = useEditor((s) => s.mode);
   const setMode = useEditor((s) => s.setMode);
+  const exitPreview = useEditor((s) => s.exitPreview);
   const artboard = useEditor(currentArtboard)!;
   const setArtboard = useEditor((s) => s.setArtboard);
   const canUndo = useEditor((s) => s.past.length > 0);
@@ -114,13 +115,13 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
       </div>
 
       <div className="st-top__right">
-        <button className="st-btn st-btn--ghost st-icon-btn" onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo (⌘Z)">
+        <button className="st-btn st-btn--ghost st-icon-btn st-top__history" onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo (⌘Z)">
           <Undo2 />
         </button>
-        <button className="st-btn st-btn--ghost st-icon-btn" onClick={redo} disabled={!canRedo} aria-label="Redo" title="Redo (⇧⌘Z)">
+        <button className="st-btn st-btn--ghost st-icon-btn st-top__history" onClick={redo} disabled={!canRedo} aria-label="Redo" title="Redo (⇧⌘Z)">
           <Redo2 />
         </button>
-        <div className="st-vsep" />
+        <div className="st-vsep st-top__history" />
         {pageMode && onPageDialog && (
           <>
             <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => onPageDialog("palette")} title="Command palette (⌘K)" aria-label="Command palette">
@@ -160,8 +161,11 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
             <button className="st-btn" onClick={() => setPlaying(!playing)}>
               {playing ? <Pause /> : <Play />} {playing ? "Pause" : "Play"}
             </button>
-            <button className="st-btn" onClick={() => setMode("design")}>
-              Exit preview
+            <button className="st-btn st-btn--primary" onClick={exitPreview} title="Back to editing (Esc)">
+              <X /> Exit preview
+              <span className="st-kbd" aria-hidden="true">
+                Esc
+              </span>
             </button>
           </>
         ) : (
@@ -181,8 +185,9 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
             <Download /> Export
           </button>
         )}
+        {/* One primary button at a time: while previewing it is Exit preview. */}
         <button
-          className="st-btn st-btn--primary"
+          className={pageMode || mode !== "preview" ? "st-btn st-btn--primary" : "st-btn"}
           disabled={!project.canPublish || publishing}
           title={project.canPublish ? "Publish to the website" : "Your WordPress role cannot publish"}
           onClick={async () => {

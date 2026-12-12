@@ -33,6 +33,8 @@ type EditorState = {
   sceneId: string | null;
   artboardId: string | null;
   mode: Mode;
+  /** The mode preview was opened from, restored on exit. */
+  previewFrom: Mode;
   panel: LeftPanel;
   zoom: number | "fit";
   playhead: number;
@@ -55,6 +57,7 @@ type EditorState = {
   setScene: (id: string) => void;
   setArtboard: (id: string) => void;
   setMode: (m: Mode) => void;
+  exitPreview: () => void;
   setPanel: (p: LeftPanel) => void;
   setZoom: (z: number | "fit") => void;
   setPlayhead: (ms: number) => void;
@@ -83,6 +86,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   sceneId: null,
   artboardId: null,
   mode: "design",
+  previewFrom: "design",
   panel: "layers",
   zoom: "fit",
   playhead: 0,
@@ -164,7 +168,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   selectAnimation: (layerId, animationId) => set((s) => ({ selection: [layerId], animationId, animationFocus: s.animationFocus + 1, editingTextId: null, inspectorSection: "motion" })),
   setScene: (id) => set({ sceneId: id, selection: [], playhead: 0, editingTextId: null }),
   setArtboard: (id) => set({ artboardId: id }),
-  setMode: (m) => set({ mode: m, playing: false, editingTextId: null, ...(m === "preview" ? { selection: [] } : {}), ...(m === "animate" ? { inspectorSection: "motion" as const } : {}) }),
+  setMode: (m) => set((s) => ({ mode: m, playing: false, editingTextId: null, ...(m === "preview" ? { selection: [], previewFrom: s.mode === "preview" ? s.previewFrom : s.mode } : {}), ...(m === "animate" ? { inspectorSection: "motion" as const } : {}) })),
+  exitPreview: () => get().setMode(get().previewFrom),
   setPanel: (p) => set({ panel: p }),
   setZoom: (z) => set({ zoom: z }),
   setPlayhead: (ms) => set({ playhead: Math.max(0, ms) }),
