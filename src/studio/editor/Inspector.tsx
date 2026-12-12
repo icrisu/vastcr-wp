@@ -629,7 +629,7 @@ function MotionItem({ layer, a }: { layer: VLayer; a: VAnimation }) {
 
   const toggle = () => {
     const s = useEditor.getState();
-    if (open) return s.select([layer.id]);
+    if (open) return useEditor.setState({ animationId: null }); // the layer and the Motion section stay as they are
     s.selectAnimation(layer.id, a.id);
     // Only from here: scrolling the timeline while a bar is being dragged would make it jump.
     requestAnimationFrame(() => document.querySelector('.st-anim[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }));

@@ -18,9 +18,12 @@ describe("layer inspector accordion", () => {
     expect(s().inspectorSection).toBeNull();
   });
 
-  it("keeps the open section when the selected layer is pressed again", () => {
+  it("closes them when the selected layer is clicked again, also from one of its motions", () => {
     s().select(["l1"]);
-    expect(s().inspectorSection).toBe("appearance");
+    expect(s().inspectorSection).toBeNull();
+    s().selectAnimation("l1", "a1");
+    s().select(["l1"]);
+    expect(s()).toMatchObject({ selection: ["l1"], animationId: null, inspectorSection: null });
   });
 
   it("opens Motion for a timeline animation and in Animate mode", () => {
@@ -36,13 +39,11 @@ describe("layer inspector accordion", () => {
     expect(s().inspectorSection).toBe("motion");
   });
 
-  it("selecting the same animation again asks for focus again, and closing it keeps Motion open", () => {
+  it("selecting the same animation again asks for focus again", () => {
     s().selectAnimation("l1", "a1");
     const before = s().animationFocus;
     s().selectAnimation("l1", "a1");
     expect(s().animationFocus).toBe(before + 1);
-    s().select(["l1"]);
-    expect(s()).toMatchObject({ selection: ["l1"], animationId: null, inspectorSection: "motion" });
   });
 });
 

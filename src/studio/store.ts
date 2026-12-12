@@ -24,7 +24,7 @@ type EditorState = {
   animationId: string | null;
   /** Goes up on every selectAnimation, so selecting the same one again scrolls the inspector back to it. */
   animationFocus: number;
-  /** Open section of the layer inspector. null = all closed, as when a layer is first selected. */
+  /** Open section of the layer inspector. null = all closed, as after clicking a layer. */
   inspectorSection: InspectorSection | null;
   setInspectorSection: (id: InspectorSection | null) => void;
   sceneId: string | null;
@@ -156,12 +156,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     scheduleSave(get);
   },
 
-  select: (ids) => {
-    // Another layer starts with its sections closed; pressing the same one again (to drag it) keeps the open one.
-    const old = get().selection;
-    const same = ids.length === old.length && ids.every((id) => old.includes(id));
-    set({ selection: ids, animationId: null, editingTextId: null, ...(same ? {} : { inspectorSection: null }) });
-  },
+  // Clicking a layer, even the selected one, closes its inspector sections. Dragging a selected layer on the canvas doesn't select again.
+  select: (ids) => set({ selection: ids, animationId: null, editingTextId: null, inspectorSection: null }),
   selectAnimation: (layerId, animationId) => set((s) => ({ selection: [layerId], animationId, animationFocus: s.animationFocus + 1, editingTextId: null, inspectorSection: "motion" })),
   setScene: (id) => set({ sceneId: id, selection: [], playhead: 0, editingTextId: null }),
   setArtboard: (id) => set({ artboardId: id }),
