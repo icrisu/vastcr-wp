@@ -1,6 +1,8 @@
-import type { VAnimation, VAsset, VBrand, VDocument, VFill, VLayer, VProjectType, VScene, VTextStyle, VTransition } from "../../schema/document";
+import type { VAnimation, VAsset, VBrand, VDocument, VFill, VLayer, VProjectType, VScene, VTextStyle, VTrack, VTransition } from "../../schema/document";
 import { cleanBrand, createBlankDocument } from "../blank";
 import { adaptSceneToArtboard } from "../adapt";
+import { closeUp } from "../beats";
+import { alignPrices, priceFrame } from "../price";
 import { applyOperations } from "../../ops/apply";
 import { isEntry, type CatalogProduct } from "../lookbook";
 
@@ -21,7 +23,7 @@ export type TemplateInput = {
 };
 
 export type Frame = [x: number, y: number, w: number, h: number];
-type AnimOpts = { kind?: VAnimation["kind"]; intensity?: number; easing?: VAnimation["easing"]; split?: VAnimation["split"]; iterations?: number };
+type AnimOpts = { kind?: VAnimation["kind"]; intensity?: number; easing?: VAnimation["easing"]; split?: VAnimation["split"]; iterations?: number; tracks?: VTrack[] };
 
 /** Number of bundled abstract placeholder images (assets/templates/ph-N.svg). */
 export const PLACEHOLDERS = 6;
@@ -107,7 +109,18 @@ export class Kit {
       easing: o.easing ?? (o.kind === "loop" ? "easeInOut" : "easeOutExpo"),
       ...(o.split ? { split: o.split } : {}),
       ...(o.iterations ? { iterations: o.iterations } : {}),
+      ...(o.tracks ? { tracks: o.tracks } : {}),
     };
+  }
+
+  /** Opening beat of a layer: a close-up, `scale` times its size (see build/beats.ts). */
+  closeUp(scale: number, start: number, duration: number): VAnimation {
+    return this.anim("zoomIn", start, duration, { tracks: closeUp(scale) });
+  }
+
+  /** An exit to chain with beats(), which sets its start. */
+  out(preset: VAnimation["preset"], duration: number, o: AnimOpts = {}): VAnimation {
+    return this.anim(preset, 0, duration, { easing: "easeInOutCubic", ...o, kind: "out" });
   }
 
   private f(fr: Frame, rotation = 0) {
@@ -189,6 +202,13 @@ export class Kit {
     } as VLayer;
   }
 
+  /** A live price alone, its words starting at x, y (nothing for entries, which have no price). */
+  price(p: CatalogProduct, at: [x: number, y: number, w: number], size: number, color: string, font: string, animations: VAnimation[] = []): VLayer | null {
+    if (isEntry(p)) return null;
+    const card = this.card(p, priceFrame(at[0], at[1], at[2], size), { background: "transparent", color, accent: color }, font, { image: false, title: false, button: false }, animations);
+    return card ? ({ ...card, style: { fontFamily: font, fontSize: size, fontWeight: 600 } } as VLayer) : null;
+  }
+
   /**
    * An entry's card: no product binding, no price. Photo, title and a "Read more" link to
    * the entry. A price-only slot (no image, title or button) becomes just the link, or
@@ -250,6 +270,7 @@ export class Kit {
     doc.fonts = [...this.fonts].slice(0, 10).map((family) => ({ family, source: "local" as const }));
     if (o.adapt !== false) {
       for (const s of doc.scenes) for (const ab of doc.artboards.slice(1)) doc = applyOperations(doc, adaptSceneToArtboard(doc, s.id, ab.id)).doc;
+      alignPrices(doc);
     }
     return doc;
   }

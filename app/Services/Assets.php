@@ -70,8 +70,19 @@ class Assets {
 				$css .= "@font-face{font-family:'" . esc_attr( $font['family'] ) . "';src:url('" . esc_url( VASTCR_URL . '/assets/fonts/' . $face['file'] ) . "') format('woff2');font-weight:" . esc_attr( $face['weight'] ) . ';font-style:' . esc_attr( $face['style'] ) . ';font-display:swap}';
 			}
 		}
-		if ( '' !== $css ) {
-			wp_add_inline_style( 'vastcr-stage', $css );
+		if ( '' === $css ) {
+			return;
 		}
+		// Classic themes print the stage CSS in <head> before the content renders, and WordPress drops
+		// inline styles added to a printed handle: the fonts then need their own handle, printed later.
+		$handle = 'vastcr-stage';
+		if ( wp_style_is( 'vastcr-stage', 'done' ) ) {
+			$handle = 'vastcr-fonts';
+			if ( ! wp_style_is( $handle, 'registered' ) ) {
+				wp_register_style( $handle, false, array(), VASTCR_VERSION );
+			}
+			wp_enqueue_style( $handle );
+		}
+		wp_add_inline_style( $handle, $css );
 	}
 }

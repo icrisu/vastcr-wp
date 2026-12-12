@@ -1,6 +1,8 @@
 import { __ } from "../../i18n";
 import type { VDocument } from "../../schema/document";
-import { isEntry, type CatalogProduct } from "../lookbook";
+import { beats } from "../beats";
+import type { CatalogProduct } from "../lookbook";
+import { priceFrame } from "../price";
 import type { TemplateDef, TemplateInput } from "./kit";
 import { Kit } from "./kit";
 
@@ -80,12 +82,12 @@ const studio: TemplateDef = {
 const roastery: TemplateDef = {
   id: "slider-roastery",
   name: __("Coffee roaster", "vastcr"),
-  description: __("One product per slide on its own colour field, live price and add to bag. The colour pair changes every slide; the product pops in.", "vastcr"),
+  description: __("One product per slide on its own colour field. Each opens on a close-up of the pack, which then pops onto its plate as the name, live price and button arrive.", "vastcr"),
   format: "slider",
   type: "slider",
   goal: "sell",
   industries: ["food", "retail"],
-  effects: ["particles", "elastic-pop"],
+  effects: ["close-up", "particles", "elastic-pop"],
   keywords: ["coffee", "tea", "product slider", "shop", "woocommerce", "colour block", "playful", "packaging", "bakery"],
   wantsProduct: true,
   popular: true,
@@ -105,7 +107,7 @@ const roastery: TemplateDef = {
     ]);
     list.forEach((p, i) => {
       const c = pairs[i % pairs.length];
-      const motion = () => [k.anim("elasticIn", 150, 1000, { intensity: 0.7 }), k.anim("float", 1400, 6000, { kind: "loop", intensity: 0.35 })];
+      const motion = () => [...beats(k.closeUp(1.75, 0, 900), 100, k.out("zoomOutExit", 280), k.anim("elasticIn", 0, 900, { intensity: 0.7 })), k.anim("float", 2400, 6000, { kind: "loop", intensity: 0.35 })];
       // Real product photo when the shop has one; otherwise a simple drawn coffee bag.
       const pack = k.hasImages
         ? k.img(p.title, i, [150, 135, 460, 560], motion(), { fit: "contain", interact: { cursor: { kind: "tilt", strength: 0.6 } } })
@@ -115,19 +117,19 @@ const roastery: TemplateDef = {
             k.text("Bag label", "p", p.title.split(",")[0], [26, 210, 208, 120], { fontFamily: H, fontSize: 34, fontWeight: 600, lineHeight: 1.05, color: c.field }, [], { a11y: { decorative: true } }),
           ], motion(), { interact: { cursor: { kind: "tilt", strength: 0.6 } } });
       k.scene(p.title.slice(0, 40), {
-        duration: 5000,
+        duration: 6000,
         bg: c.field,
         transition: { type: "slide", duration: 700, easing: "easeInOutCubic" },
         layers: [
           k.ellipse("Plate", [140, 160, 480, 480], c.ink + "14"),
           pack,
           k.effect("Steam", [140, 40, 480, 300], { kind: "particles", preset: "dust", density: 3, size: 1.6, speed: 0.5, wind: 0.1, colors: ["#ffffff"], seed: 7 + i }),
-          k.text("Name", "h2", p.title, [700, 210, 640, 220], { fontFamily: H, fontSize: 92, fontWeight: 600, lineHeight: 0.98, letterSpacing: -0.03, color: c.ink }, [k.anim("slideLeft", 350, 1100, { intensity: 0.4 })]),
-          k.text("Notes", "p", (p.shortDescription || "").slice(0, 120), [704, 450, 480, 64], { fontFamily: B, fontSize: 18, lineHeight: 1.55, color: c.ink }, [k.anim("fadeIn", 800, 900)]),
+          k.text("Name", "h2", p.title, [700, 210, 640, 220], { fontFamily: H, fontSize: 92, fontWeight: 600, lineHeight: 0.98, letterSpacing: -0.03, color: c.ink }, [k.anim("slideLeft", 1350, 1000, { intensity: 0.4 })]),
+          k.text("Notes", "p", (p.shortDescription || "").slice(0, 120), [704, 450, 480, 64], { fontFamily: B, fontSize: 18, lineHeight: 1.55, color: c.ink }, [k.anim("fadeIn", 1700, 900)]),
           p.stand
-            ? k.text("Price", "p", p.price, [704, 540, 240, 40], { fontFamily: B, fontSize: 26, fontWeight: 700, color: c.ink }, [k.anim("fadeIn", 950, 900)])
-            : !isEntry(p) && k.card(p, [704, 536, 260, 44], { background: "transparent", color: c.ink, accent: c.ink }, B, { image: false, title: false, button: false }, [k.anim("fadeIn", 950, 900)]),
-          !!p.url && k.button(k.cta(p, "Add to bag"), p.url, [704, 604, 190, 56], { bg: c.ink, color: c.field, font: B, size: 16 }, [k.anim("fadeIn", 1100, 900)], { interact: { hover: { scale: 1.05, lift: 0, brightness: 1.1, duration: 200 } } }),
+            ? k.text("Price", "p", p.price, [704, 540, 240, 40], { fontFamily: B, fontSize: 26, fontWeight: 700, color: c.ink }, [k.anim("fadeIn", 1850, 900)])
+            : k.price(p, [704, 540, 320], 26, c.ink, B, [k.anim("fadeIn", 1850, 900)]),
+          !!p.url && k.button(k.cta(p, "Add to bag"), p.url, [704, 604, 190, 56], { bg: c.ink, color: c.field, font: B, size: 16 }, [k.anim("fadeIn", 2000, 900)], { interact: { hover: { scale: 1.05, lift: 0, brightness: 1.1, duration: 200 } } }),
         ],
       });
     });
@@ -177,12 +179,12 @@ const voices: TemplateDef = {
 const ceramics: TemplateDef = {
   id: "slider-ceramics",
   name: __("Ceramics studio", "vastcr"),
-  description: __("Gallery-wall slider: each piece hangs off-centre with its caption beside it, alternating sides; a clip reveal on every image and a live price.", "vastcr"),
+  description: __("Gallery-wall slider: each slide opens on the glaze up close, then hangs the whole piece off-centre with its caption and live price beside it, alternating sides.", "vastcr"),
   format: "slider",
   type: "slider",
   goal: "sell",
   industries: ["home", "creative", "retail"],
-  effects: ["mask-reveal", "tilt-hover"],
+  effects: ["close-up", "mask-reveal", "tilt-hover"],
   keywords: ["ceramics", "pottery", "handmade", "gallery", "art", "craft", "home decor", "jewellery", "calm", "product slider"],
   wantsProduct: true,
   build(input) {
@@ -210,16 +212,16 @@ const ceramics: TemplateDef = {
       const ix = left ? 200 : 820;
       const tx = left ? 820 : 160;
       k.scene(p.title.slice(0, 40), {
-        duration: 5000,
+        duration: 6500,
         bg: bone,
         transition: { type: "fade", duration: 800, easing: "easeInOutCubic" },
         layers: [
-          k.img(p.title, i, [ix, 110, 420, 560], [k.anim("revealLeft", 0, 1300, { easing: "easeInOutExpo" })], { interact: { cursor: { kind: "tilt", strength: 0.4 } }, ph: 3, focalX: 0.47 }) ?? k.rect(p.title, [ix, 110, 420, 560], "#ddd6cb"),
-          k.text("Title", "h2", p.title, [tx, 300, 460, 140], { fontFamily: H, fontSize: 56, fontWeight: 300, lineHeight: 1.05, letterSpacing: -0.03, color: umber }, [k.anim("fadeIn", 900, 1000)]),
-          k.text("Note", "p", (p.shortDescription || "").slice(0, 110), [tx + 4, 460, 380, 60], { fontFamily: H, fontSize: 16, lineHeight: 1.6, color: muted }, [k.anim("fadeIn", 1100, 1000)]),
+          k.img(p.title, i, [ix, 110, 420, 560], beats(k.closeUp(1.9, 0, 1200), 0, k.out("revealOut", 500, { easing: "easeInOutExpo" }), k.anim("revealLeft", 0, 1200, { easing: "easeInOutExpo" })), { interact: { cursor: { kind: "tilt", strength: 0.4 } }, ph: 3, focalX: 0.47 }) ?? k.rect(p.title, [ix, 110, 420, 560], "#ddd6cb"),
+          k.text("Title", "h2", p.title, [tx, 300, 460, 140], { fontFamily: H, fontSize: 56, fontWeight: 300, lineHeight: 1.05, letterSpacing: -0.03, color: umber }, [k.anim("fadeIn", 2100, 1000)]),
+          k.text("Note", "p", (p.shortDescription || "").slice(0, 110), [tx + 4, 460, 380, 60], { fontFamily: H, fontSize: 16, lineHeight: 1.6, color: muted }, [k.anim("fadeIn", 2300, 1000)]),
           p.stand
-            ? k.text("Price", "p", p.price, [tx + 4, 540, 200, 30], { fontFamily: H, fontSize: 18, fontWeight: 600, color: umber }, [k.anim("fadeIn", 1250, 900)])
-            : k.card(p, [tx + 4, 536, 300, 80], { background: "transparent", color: umber, accent: umber }, H, { image: false, title: false }, [k.anim("fadeIn", 1250, 900)]),
+            ? k.text("Price", "p", p.price, [tx + 4, 540, 200, 30], { fontFamily: H, fontSize: 18, fontWeight: 600, color: umber }, [k.anim("fadeIn", 2450, 900)])
+            : k.card(p, priceFrame(tx + 4, 540, 300, 16, true), { background: "transparent", color: umber, accent: umber }, H, { image: false, title: false }, [k.anim("fadeIn", 2450, 900)]),
         ],
       });
     });
@@ -230,7 +232,7 @@ const ceramics: TemplateDef = {
 const drop: TemplateDef = {
   id: "carousel-drop",
   name: __("Streetwear drop", "vastcr"),
-  description: __("Poster-loud product carousel: a giant drop number, then three live product cards per slide on a saturated field that switches colour.", "vastcr"),
+  description: __("Poster-loud product carousel: a giant drop number that hits twice, then three live product cards per slide on a saturated field that switches colour.", "vastcr"),
   format: "carousel",
   type: "slider",
   goal: "launch",
@@ -254,11 +256,17 @@ const drop: TemplateDef = {
       { title: "Tote, natural", price: "€25.00", text: "" },
     ]);
     k.scene("Drop", {
-      duration: 4000,
+      duration: 4500,
       bg: red,
       transition: { type: "wipe", duration: 500, easing: "easeInOutCubic" },
       layers: [
-        k.text("Number", "h1", "Drop 04", [72, 250, 1500, 400], { fontFamily: H, fontSize: 300, fontWeight: 700, lineHeight: 0.9, letterSpacing: -0.06, color: paper }, [k.anim("skewIn", 100, 900, { split: { by: "chars", stagger: 45, order: "forward" }, intensity: 0.8 })]),
+        k.text("Number", "h1", "Drop 04", [72, 250, 1500, 400], { fontFamily: H, fontSize: 300, fontWeight: 700, lineHeight: 0.9, letterSpacing: -0.06, color: paper }, beats(
+          k.anim("skewIn", 100, 600, { split: { by: "chars", stagger: 40, order: "forward" }, intensity: 0.8 }),
+          500,
+          k.out("slideOutUp", 260, { split: { by: "chars", stagger: 35, order: "edges" }, intensity: 2 }),
+          k.anim("dropIn", 0, 800, { split: { by: "chars", stagger: 45, order: "center" } }),
+          200,
+        )),
         k.text("When", "p", "Thursday 18:00, online only, while sizes last", [80, 150, 900, 40], { fontFamily: H, fontSize: 30, fontWeight: 500, color: paper }, [k.anim("fadeIn", 900, 700)]),
       ],
     });

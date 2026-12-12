@@ -1,5 +1,8 @@
 import { __ } from "../../i18n";
 import type { VDocument, VLayer } from "../../schema/document";
+import { beats } from "../beats";
+import { isEntry } from "../lookbook";
+import { priceFrame } from "../price";
 import type { Frame, TemplateDef } from "./kit";
 import { Kit } from "./kit";
 import { ARTBOARD_PRESETS } from "../../core/responsive";
@@ -23,7 +26,7 @@ function baseFirst(doc: VDocument, first: string) {
 const flash: TemplateDef = {
   id: "social-flash",
   name: __("Flash sale post", "vastcr"),
-  description: __("The discount is the picture: a huge number cropped by the edge, the product overlapping it, confetti. Square, 4:5 and story in one go.", "vastcr"),
+  description: __("The discount is the picture: a huge number that hits twice, cropped by the edge, then the product lands over it in confetti. Square, 4:5 and story in one go.", "vastcr"),
   format: "social",
   type: "social",
   goal: "sell",
@@ -45,8 +48,8 @@ const flash: TemplateDef = {
         k.place(k.effect("Confetti", [0, 0, 1080, 1080], { kind: "particles", preset: "confetti", density: 1.4, size: 1.6, speed: 0.9, wind: 0.15, colors: [ink, "#ffffff", "#ff4d4d"], seed: 4 }), all([0, 0, 1080, 1080], [0, 0, 1080, 1350], [0, 0, 1080, 1920])),
         k.place(k.text("Offer", "h1", "Flash sale", [72, 72, 700, 90], { fontFamily: H, fontSize: 76, fontWeight: 700, lineHeight: 1, letterSpacing: -0.03, color: ink }, [k.anim("slideRight", 100, 700, { intensity: 0.4 })]), all([72, 72, 700, 90], [72, 96, 700, 90], [72, 300, 900, 90])),
         k.place(k.text("Ends", "p", "Ends Sunday at midnight", [76, 170, 700, 44], { fontFamily: B, fontSize: 34, fontWeight: 600, color: ink }, [k.anim("fadeIn", 400, 600)]), all([76, 170, 700, 44], [76, 196, 700, 44], [76, 400, 900, 44])),
-        k.place(k.text("Number", "p", "−40%", [-40, 250, 1200, 520], { fontFamily: H, fontSize: 500, fontWeight: 700, lineHeight: 1, letterSpacing: -0.07, color: ink }, [k.anim("dropIn", 500, 800, { split: { by: "chars", stagger: 70, order: "forward" } })]), all([-40, 250, 1200, 520], [-40, 330, 1200, 520], [-40, 520, 1200, 520])),
-        k.place(rot(k.hasImages && k.img("Product", 0, [560, 470, 480, 560], [k.anim("elasticIn", 1100, 900, { intensity: 0.6 })], { fit: "contain" }), -6), all([560, 470, 480, 560], [540, 640, 500, 620], [480, 960, 560, 640])),
+        k.place(k.text("Number", "p", "−40%", [-40, 250, 1200, 520], { fontFamily: H, fontSize: 500, fontWeight: 700, lineHeight: 1, letterSpacing: -0.07, color: ink }, beats(k.anim("dropIn", 300, 700, { split: { by: "chars", stagger: 70, order: "forward" } }), 650, k.out("zoomOutExit", 260, { intensity: 2 }), k.anim("elasticIn", 0, 900))), all([-40, 250, 1200, 520], [-40, 330, 1200, 520], [-40, 520, 1200, 520])),
+        k.place(rot(k.hasImages && k.img("Product", 0, [560, 470, 480, 560], [k.anim("elasticIn", 2350, 900, { intensity: 0.6 })], { fit: "contain" }), -6), all([560, 470, 480, 560], [540, 640, 500, 620], [480, 960, 560, 640])),
         k.place(k.text("Where", "p", "Online and in store", [76, 960, 500, 44], { fontFamily: B, fontSize: 30, fontWeight: 600, color: ink }, [k.anim("fadeIn", 1500, 600)]), all([76, 960, 500, 44], [76, 1240, 500, 44], [76, 1460, 600, 44])),
       ],
     });
@@ -58,12 +61,12 @@ const flash: TemplateDef = {
 const arrival: TemplateDef = {
   id: "social-arrival",
   name: __("New arrival", "vastcr"),
-  description: __("Dark, cinematic post for a new piece: full-bleed photo pushing in, the name arriving letter by letter, the live price in brass.", "vastcr"),
+  description: __("Dark, cinematic post for a new piece: a detail of the photo, then the full frame pushing in, the name arriving letter by letter, the live price in brass.", "vastcr"),
   format: "social",
   type: "social",
   goal: "launch",
   industries: ["fashion", "beauty", "retail"],
-  effects: ["ken-burns", "split-text"],
+  effects: ["close-up", "ken-burns", "split-text"],
   keywords: ["new in", "new arrival", "product post", "instagram", "story", "reel", "luxury", "dark", "launch", "fashion"],
   wantsProduct: true,
   build(input) {
@@ -75,18 +78,26 @@ const arrival: TemplateDef = {
     const H = k.font("heading", "Cormorant Garamond");
     const B = k.font("body", "Inter");
     const p = k.product(0);
+    // Products show their live price; an entry links to its page instead.
+    const price = !!p && !isEntry(p);
     const full = (ab: keyof typeof ARTBOARD_PRESETS): Frame => [0, 0, ARTBOARD_PRESETS[ab].width, ARTBOARD_PRESETS[ab].height];
     k.scene("New in", {
-      duration: 6000,
+      duration: 7000,
       bg: espresso,
       layers: [
-        k.place(k.img("Photo", 0, full("story"), [k.anim("zoomOut", 0, 3000, { intensity: 0.5, easing: "easeOutCubic" }), k.anim("kenBurns", 3000, 12000, { kind: "loop", intensity: 0.3 })], { focalY: 0.35, ph: 5 }), { story: full("story"), square: full("square"), portrait: full("portrait") }),
-        k.place(k.rect("Shade", full("story"), { type: "gradient", kind: "linear", angle: 180, stops: [{ color: "#1d161200", at: 0.4 }, { color: "#1d1612f0", at: 0.85 }] }), { story: full("story"), square: full("square"), portrait: full("portrait") }),
-        k.place(k.text("Label", "p", "New in", [80, 1080, 600, 40], { fontFamily: B, fontSize: 30, fontWeight: 500, color: bone }, [k.anim("fadeIn", 600, 800)]), { story: [80, 1080, 600, 40], square: [72, 640, 600, 40], portrait: [72, 860, 600, 40] }),
-        k.place(k.text("Name", "h1", p?.title ?? "Linen overshirt", [76, 1130, 930, 250], { fontFamily: H, fontSize: 112, fontWeight: 500, lineHeight: 1, letterSpacing: -0.02, color: bone }, [k.anim("fadeIn", 800, 700, { split: { by: "chars", stagger: 40, order: "forward" } })]), { story: [76, 1130, 930, 250], square: [68, 690, 940, 230], portrait: [68, 910, 940, 250] }, { square: 92, portrait: 100 }),
+        k.place(k.img("Photo", 0, full("story"), [...beats(k.closeUp(2, 0, 1400), 0, k.out("blurOut", 380), k.anim("zoomOut", 0, 2200, { intensity: 0.5, easing: "easeOutCubic" })), k.anim("kenBurns", 4000, 12000, { kind: "loop", intensity: 0.3 })], { focalY: 0.35, ph: 5 }), { story: full("story"), square: full("square"), portrait: full("portrait") }),
+        k.place(k.rect("Shade", full("story"), { type: "gradient", kind: "linear", angle: 180, stops: [{ color: "#1d161200", at: 0.36 }, { color: "#1d1612b8", at: 0.62 }, { color: "#1d1612f0", at: 0.85 }] }), { story: full("story"), square: full("square"), portrait: full("portrait") }),
+        k.place(k.text("Label", "p", "New in", [80, 1080, 600, 40], { fontFamily: B, fontSize: 30, fontWeight: 500, color: bone }, [k.anim("fadeIn", 2000, 800)]), { story: [80, 1080, 600, 40], square: [72, 640, 600, 40], portrait: [72, 860, 600, 40] }),
+        k.place(k.text("Name", "h1", p?.title ?? "Linen overshirt", [76, 1130, 930, 250], { fontFamily: H, fontSize: 112, fontWeight: 500, lineHeight: 1, letterSpacing: -0.02, color: bone }, [k.anim("fadeIn", 2200, 700, { split: { by: "chars", stagger: 40, order: "forward" } })]), { story: [76, 1130, 930, 250], square: [68, 690, 940, 230], portrait: [68, 910, 940, 250] }, { square: 92, portrait: 100 }),
         k.place(
-          p ? k.card(p, [80, 1400, 420, 60], { background: "transparent", color: brass, accent: brass }, B, { image: false, title: false, button: false }, [k.anim("fadeIn", 1800, 800)]) : k.text("Price", "p", "€120", [80, 1400, 420, 60], { fontFamily: B, fontSize: 40, fontWeight: 500, color: brass }, [k.anim("fadeIn", 1800, 800)]),
-          { story: [80, 1400, 420, 60], square: [72, 950, 420, 60], portrait: [72, 1200, 420, 60] },
+          price
+            ? k.price(p!, [80, 1400, 600], 40, brass, B, [k.anim("fadeIn", 3200, 800)])
+            : p
+              ? k.card(p, [80, 1400, 420, 60], { background: "transparent", color: brass, accent: brass }, B, { image: false, title: false, button: false }, [k.anim("fadeIn", 3200, 800)])
+              : k.text("Price", "p", "€120", [80, 1400, 420, 60], { fontFamily: B, fontSize: 40, fontWeight: 500, color: brass }, [k.anim("fadeIn", 3200, 800)]),
+          price
+            ? { story: priceFrame(80, 1400, 600, 40), square: priceFrame(72, 950, 600, 40), portrait: priceFrame(72, 1200, 600, 40) }
+            : { story: [80, 1400, 420, 60], square: [72, 950, 420, 60], portrait: [72, 1200, 420, 60] },
         ),
       ],
     });
@@ -126,12 +137,12 @@ const quote: TemplateDef = {
 const special: TemplateDef = {
   id: "ad-special",
   name: __("Dish of the day", "vastcr"),
-  description: __("Restaurant ad: the plate spins into a circle on a tomato field with a little steam, the dish named in a warm serif, price on a basil badge.", "vastcr"),
+  description: __("Restaurant ad: the dish up close first, then its plate spins onto a cream rim on a tomato field with a little steam, the dish named in a warm serif, price on a basil badge.", "vastcr"),
   format: "ad",
   type: "product_ad",
   goal: "sell",
   industries: ["food", "hospitality"],
-  effects: ["particles", "rotate-in"],
+  effects: ["close-up", "particles", "rotate-in"],
   keywords: ["restaurant", "menu", "lunch", "special", "dish", "cafe", "food ad", "delivery", "daily offer"],
   wantsImages: 1,
   build(input) {
@@ -141,20 +152,20 @@ const special: TemplateDef = {
     const basil = "#2f5d3a";
     const H = k.font("heading", "DM Serif Display");
     const B = k.font("body", "Manrope");
-    const plateMotion = () => [k.anim("rotateIn", 100, 1400, { intensity: 2, easing: "easeOutExpo" }), k.anim("drift", 1500, 9000, { kind: "loop", intensity: 0.3 })];
+    const plateMotion = () => [...beats(k.closeUp(1.6, 0, 900), 100, k.out("zoomOutExit", 280), k.anim("rotateIn", 0, 1200, { intensity: 2 })), k.anim("drift", 2600, 9000, { kind: "loop", intensity: 0.3 })];
     // The user's dish photo, or a warm saffron plate until they add one.
     const plate = k.hasImages ? k.img("Dish", 0, [190, 120, 700, 700], plateMotion(), { radius: 999 }) : k.ellipse("Dish", [190, 120, 700, 700], { type: "gradient", kind: "radial", angle: 0, stops: [{ color: "#f6c453", at: 0 }, { color: "#e89b2e", at: 0.7 }, { color: "#c9731f", at: 1 }] }, plateMotion());
     k.scene("Special", {
-      duration: 5000,
+      duration: 6000,
       bg: tomato,
       layers: [
-        k.place(k.ellipse("Rim", [170, 100, 740, 740], cream, [k.anim("zoomIn", 0, 1000, { intensity: 0.6 })]), { portrait: [170, 100, 740, 740], square: [520, 140, 500, 500], story: [140, 420, 800, 800] }),
+        k.place(k.ellipse("Rim", [170, 100, 740, 740], cream, [k.anim("zoomIn", 1150, 900, { intensity: 0.6 })]), { portrait: [170, 100, 740, 740], square: [520, 140, 500, 500], story: [140, 420, 800, 800] }),
         k.place(plate, { portrait: [190, 120, 700, 700], square: [535, 155, 470, 470], story: [160, 440, 760, 760] }),
         k.place(k.effect("Steam", [240, 40, 600, 320], { kind: "particles", preset: "dust", density: 2.4, size: 2, speed: 0.6, wind: 0, colors: [cream], seed: 21 }), { portrait: [240, 40, 600, 320], square: [560, 60, 420, 260], story: [200, 300, 680, 360] }),
-        k.place(k.text("When", "p", "Today, 12 till 3", [80, 900, 700, 44], { fontFamily: B, fontSize: 34, fontWeight: 600, color: cream }, [k.anim("fadeIn", 900, 700)]), { portrait: [80, 900, 700, 44], square: [64, 170, 440, 44], story: [80, 1270, 700, 44] }),
-        k.place(k.text("Dish name", "h1", "Saffron risotto with charred lemon", [76, 956, 760, 250], { fontFamily: H, fontSize: 84, fontWeight: 400, lineHeight: 1.04, letterSpacing: -0.01, color: cream }, [k.anim("slideUp", 1100, 900, { intensity: 0.4 })]), { portrait: [76, 956, 760, 250], square: [60, 230, 440, 420], story: [76, 1320, 900, 220] }, { square: 64 }),
-        k.place(k.ellipse("Badge", [830, 1040, 190, 190], basil, [k.anim("elasticIn", 1600, 800)]), { portrait: [830, 1040, 190, 190], square: [80, 800, 170, 170], story: [830, 1180, 190, 190] }),
-        k.place(k.text("Price", "p", "€14", [830, 1098, 190, 80], { fontFamily: H, fontSize: 64, lineHeight: 1, color: cream, align: "center" }, [k.anim("elasticIn", 1700, 800)]), { portrait: [830, 1098, 190, 80], square: [80, 848, 170, 80], story: [830, 1238, 190, 80] }, { square: 56 }),
+        k.place(k.text("When", "p", "Today, 12 till 3", [80, 900, 700, 44], { fontFamily: B, fontSize: 34, fontWeight: 600, color: cream }, [k.anim("fadeIn", 1600, 700)]), { portrait: [80, 900, 700, 44], square: [64, 170, 440, 44], story: [80, 1270, 700, 44] }),
+        k.place(k.text("Dish name", "h1", "Saffron risotto with charred lemon", [76, 956, 760, 250], { fontFamily: H, fontSize: 84, fontWeight: 400, lineHeight: 1.04, letterSpacing: -0.01, color: cream }, [k.anim("slideUp", 1750, 900, { intensity: 0.4 })]), { portrait: [76, 956, 760, 250], square: [60, 230, 440, 420], story: [76, 1320, 900, 220] }, { square: 64 }),
+        k.place(k.ellipse("Badge", [830, 1040, 190, 190], basil, [k.anim("elasticIn", 2300, 800)]), { portrait: [830, 1040, 190, 190], square: [80, 800, 170, 170], story: [830, 1180, 190, 190] }),
+        k.place(k.text("Price", "p", "€14", [830, 1098, 190, 80], { fontFamily: H, fontSize: 64, lineHeight: 1, color: cream, align: "center" }, [k.anim("elasticIn", 2400, 800)]), { portrait: [830, 1098, 190, 80], square: [80, 848, 170, 80], story: [830, 1238, 190, 80] }, { square: 56 }),
       ],
     });
     return k.finish({ adapt: false });
@@ -164,12 +175,12 @@ const special: TemplateDef = {
 const gym: TemplateDef = {
   id: "video-gym",
   name: __("Class launch video", "vastcr"),
-  description: __("Four fast scenes with wipe cuts: two words that hit, the schedule, the offer. Chalk and ink with one volt bar per scene.", "vastcr"),
+  description: __("Four fast scenes with wipe cuts: two words that each hit twice, the schedule, the offer. Chalk and ink with one volt bar per scene.", "vastcr"),
   format: "video",
   type: "video",
   goal: "launch",
   industries: ["fitness", "events"],
-  effects: ["skew", "shake", "advanced-transitions"],
+  effects: ["skew", "advanced-transitions"],
   keywords: ["gym", "fitness", "boxing", "class", "workout", "promo video", "reel", "energetic", "launch", "sport"],
   build(input) {
     const k = new Kit("video", input, "gym");
@@ -177,8 +188,8 @@ const gym: TemplateDef = {
     const chalk = "#f1f1ec";
     const volt = k.color("accent", "#d7ff3a");
     const H = k.font("heading", "Space Grotesk");
-    const big = (text: string, fg: string, start = 0) =>
-      k.place(k.text(text, "h2", text, [120, 300, 1680, 460], { fontFamily: H, fontSize: 380, fontWeight: 700, lineHeight: 1, letterSpacing: -0.06, color: fg }, [k.anim("skewIn", start, 500, { intensity: 1.2 }), k.anim("shake", start + 700, 400, { kind: "emphasis", intensity: 1.5 })]), { square: [80, 300, 920, 460], story: [80, 700, 920, 460] }, { square: 250, story: 260 });
+    const big = (text: string, fg: string) =>
+      k.place(k.text(text, "h2", text, [120, 300, 1680, 460], { fontFamily: H, fontSize: 380, fontWeight: 700, lineHeight: 1, letterSpacing: -0.06, color: fg }, beats(k.anim("skewIn", 0, 320, { intensity: 1.2 }), 180, k.out("fadeOut", 90), k.anim("zoomOut", 0, 420, { intensity: 1.6 }), 40)), { square: [80, 300, 920, 460], story: [80, 700, 920, 460] }, { square: 250, story: 260 });
     const bar = (y: number) => k.place(k.rect("Volt", [120, y, 360, 28], volt, [k.anim("revealLeft", 200, 450, { easing: "easeInOutExpo" })]), { square: [80, y - 80, 300, 24], story: [80, y + 420, 300, 24] });
     const cut = { type: "wipe" as const, duration: 300, easing: "easeInOutCubic" as const };
     k.scene("Hit", { duration: 1600, bg: ink, layers: [big("Hit", chalk), bar(800)] });

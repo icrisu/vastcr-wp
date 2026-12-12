@@ -190,17 +190,24 @@ describe("lookbook generator", () => {
     expect(sample.scenes.length).toBeGreaterThan(1);
     expect(JSON.stringify(sample)).not.toContain('"productId"');
   });
-  it("makes one scene per product, same motion, image side alternating, no closing grid", () => {
-    const nine = Array.from({ length: 9 }, (_, i) => ({ ...products[i % 6], id: 200 + i, title: `Look ${i + 1}`, image: { ...products[i % 6].image, wpId: 600 + i } }));
-    const doc = buildLookbook({ title: "Nine", products: nine });
-    expect(doc.scenes.length).toBe(9);
-    expect(JSON.stringify(doc)).not.toContain('"product-card"');
-    const images = doc.scenes.map((s) => s.layers.find((l) => l.type === "image")!);
-    images.forEach((img, i) => {
-      expect(img.frame.x).toBe(i % 2 === 0 ? 120 : 760);
-      expect(img.animations.find((a) => a.kind === "in")?.preset).toBe("revealLeft");
+  for (const mood of ["light", "dark", "shop"] as const) {
+    it(`${mood}: one scene per product, same motion, photo side alternating, no closing grid`, () => {
+      const nine = Array.from({ length: 9 }, (_, i) => ({ ...products[i % 6], id: 200 + i, title: `Look ${i + 1}`, image: { ...products[i % 6].image, wpId: 600 + i } }));
+      const doc = buildLookbook({ title: "Nine", products: nine, mood });
+      expect(validateDocument(doc).ok).toBe(true);
+      expect(doc.scenes.length).toBe(9);
+      expect(analyze2(doc).findings.filter((f) => f.severity === "error")).toEqual([]);
+      const motion = (s: (typeof doc.scenes)[number]) => s.layers.map((l) => [l.type, l.animations.map((a) => [a.kind, a.preset, a.start, a.duration])]);
+      const photos = doc.scenes.map((s) => s.layers.find((l) => l.type === "image")!.frame);
+      doc.scenes.forEach((s, i) => {
+        expect(motion(s)).toEqual(motion(doc.scenes[0]));
+        expect(photos[i].x).toBe(photos[i % 2].x);
+        // Only the product slider shows its live price in a card, one per slide; never a grid.
+        expect(s.layers.filter((l) => l.type === "product-card").length).toBe(mood === "shop" ? 1 : 0);
+      });
+      expect(photos[0].x).toBeLessThan(photos[1].x);
     });
-  });
+  }
 });
 
 describe("deleteScene", () => {

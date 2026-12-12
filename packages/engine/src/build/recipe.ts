@@ -24,7 +24,7 @@ export type TemplateRecipe = {
   /** Page recipes: ordered section presets with optional fixed inputs. */
   sections?: { preset: string; input?: SectionPresetInput; fromProduct?: boolean }[];
   /** Lookbook/slider recipes. */
-  mood?: "light" | "dark";
+  mood?: "light" | "dark" | "shop";
   /** Code-built template (kind "template"): id in build/templates. */
   templateId?: string;
   /** Gallery metadata (filters, counts, search). */
@@ -101,9 +101,9 @@ export const RECIPES: TemplateRecipe[] = [
     sections: [{ preset: "hero-centered" }, { preset: "features-3" }, { preset: "pricing-2" }, { preset: "testimonials-3" }, { preset: "faq" }, { preset: "cta-banner" }, { preset: "footer-simple" }],
   },
   { id: "page-blank", kind: "page", name: __("Blank page", "vastcr"), description: __("One empty section in your brand. Build it your way.", "vastcr"), goal: "blank", format: "page", keywords: ["blank", "empty", "scratch"], sections: [] },
-  { id: "lookbook-editorial", kind: "lookbook", name: __("Editorial lookbook", "vastcr"), description: __("Light, airy scroll story with shoppable products.", "vastcr"), goal: "story", format: "lookbook", industries: ["fashion", "home"], keywords: ["lookbook", "collection", "editorial", "scroll story", "shoppable"], wantsProduct: true, mood: "light" },
-  { id: "lookbook-noir", kind: "lookbook", name: __("Noir lookbook", "vastcr"), description: __("Dark, high-contrast and cinematic.", "vastcr"), goal: "story", format: "lookbook", industries: ["fashion", "beauty"], keywords: ["lookbook", "dark", "luxury", "cinematic", "collection"], wantsProduct: true, mood: "dark" },
-  { id: "slider-products", kind: "slider", name: __("Product slider", "vastcr"), description: __("Animated slides, one product each, with live prices.", "vastcr"), goal: "sell", format: "slider", industries: ["retail"], keywords: ["product slider", "shop", "woocommerce", "carousel"], wantsProduct: true, mood: "light" },
+  { id: "lookbook-editorial", kind: "lookbook", name: __("Editorial lookbook", "vastcr"), description: __("Scroll story hung like a gallery wall: one tall photo and one large, light name per product, with a live hotspot.", "vastcr"), goal: "story", format: "lookbook", industries: ["fashion", "home"], keywords: ["lookbook", "collection", "editorial", "scroll story", "shoppable"], wantsProduct: true, mood: "light" },
+  { id: "lookbook-noir", kind: "lookbook", name: __("Noir lookbook", "vastcr"), description: __("Dark and cinematic: photos run to the edge of the screen and a large serif name crosses into them.", "vastcr"), goal: "story", format: "lookbook", industries: ["fashion", "beauty"], keywords: ["lookbook", "dark", "luxury", "cinematic", "collection"], wantsProduct: true, mood: "dark" },
+  { id: "slider-products", kind: "slider", name: __("Product slider", "vastcr"), description: __("One product per slide: a close-up first, then the whole product with its name, live price and a clear button.", "vastcr"), goal: "sell", format: "slider", industries: ["retail"], effects: ["close-up", "mask-reveal"], keywords: ["product slider", "shop", "woocommerce", "carousel"], wantsProduct: true, mood: "shop" },
 ];
 
 /* One-page websites per industry: flow sections with the industry's own copy and palette. */

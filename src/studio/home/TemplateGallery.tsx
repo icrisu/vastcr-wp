@@ -50,6 +50,7 @@ const EFFECT_LABEL: Record<string, string> = {
   "ken-burns": __("Ken Burns", "vastcr"),
   "mask-reveal": __("Mask reveals", "vastcr"),
   "elastic-pop": __("Elastic pops", "vastcr"),
+  "close-up": __("Close-up openings", "vastcr"),
   "advanced-transitions": __("Slide transitions", "vastcr"),
   "tilt-hover": __("Hover tilt", "vastcr"),
   bento: __("Bento grid", "vastcr"),

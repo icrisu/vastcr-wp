@@ -1,4 +1,5 @@
 import { __ } from "../../i18n";
+import { beats } from "../beats";
 import type { TemplateDef } from "./kit";
 import { Kit } from "./kit";
 
@@ -7,7 +8,7 @@ import { Kit } from "./kit";
 const kinetic: TemplateDef = {
   id: "hero-kinetic",
   name: __("Night market", "vastcr"),
-  description: __("Type-only poster hero: three giant words drop in letter by letter on a cobalt field, with a ticker of what’s on along the bottom.", "vastcr"),
+  description: __("Type-only poster hero: giant words drop in letter by letter, scatter and land again on a cobalt field, with a ticker of what’s on along the bottom.", "vastcr"),
   format: "hero",
   type: "landing",
   goal: "launch",
@@ -28,9 +29,13 @@ const kinetic: TemplateDef = {
       label: "Night market",
       layers: [
         // Deliberately wider than the stage: the last letters crop at the right edge.
-        k.text("Headline", "h1", "Eat late,\nstay loud.", [88, 64, 1440, 480], { fontFamily: H, fontSize: 224, fontWeight: 700, lineHeight: 0.86, letterSpacing: -0.045, color: paper }, [
-          k.anim("dropIn", 150, 900, { split: { by: "chars", stagger: 32, order: "random" }, intensity: 0.8 }),
-        ]),
+        k.text("Headline", "h1", "Eat late,\nstay loud.", [88, 64, 1440, 480], { fontFamily: H, fontSize: 224, fontWeight: 700, lineHeight: 0.86, letterSpacing: -0.045, color: paper }, beats(
+          k.anim("dropIn", 150, 800, { split: { by: "chars", stagger: 30, order: "random" }, intensity: 0.8 }),
+          1000,
+          k.out("slideOutUp", 300, { split: { by: "chars", stagger: 16, order: "random" }, intensity: 1.5 }),
+          k.anim("skewIn", 0, 700, { split: { by: "chars", stagger: 28, order: "forward" }, intensity: 0.8 }),
+          320,
+        )),
         k.text("Dates", "p", "Fri 12 – Sun 14 September", [96, 560, 640, 36], { fontFamily: H, fontSize: 28, fontWeight: 600, color: sun }, [k.anim("fadeIn", 1300, 700)]),
         k.text("Where", "p", "Pier 9 food hall, from 6 pm till the last tram", [96, 604, 640, 30], { fontFamily: H, fontSize: 20, fontWeight: 400, color: paper }, [k.anim("fadeIn", 1450, 700)]),
         k.button("Get tickets", "#tickets", [1144, 572, 200, 60], { bg: paper, color: ink, font: H, size: 18, weight: 700 }, [k.anim("elasticIn", 1600, 800, { intensity: 0.6 })], { interact: { hover: { scale: 1.06, lift: 0, brightness: 1, duration: 250 } } }),
@@ -79,12 +84,12 @@ const coastal: TemplateDef = {
 const summit: TemplateDef = {
   id: "hero-summit",
   name: __("Ridgeline", "vastcr"),
-  description: __("Layered depth hero for gear: landscape, a huge light word and the product move at different depths with the mouse and on scroll.", "vastcr"),
+  description: __("Layered depth hero for gear: the product opens in close-up, then settles among a landscape and a huge light word that move at different depths with the mouse and on scroll.", "vastcr"),
   format: "hero",
   type: "landing",
   goal: "sell",
   industries: ["outdoor", "retail"],
-  effects: ["mouse-depth", "parallax", "float"],
+  effects: ["close-up", "mouse-depth", "parallax", "float"],
   keywords: ["outdoor", "hiking", "gear", "jacket", "mountain", "3d", "depth", "interactive", "product hero"],
   wantsProduct: true,
   build(input) {
@@ -105,7 +110,7 @@ const summit: TemplateDef = {
         land && k.rect("Haze", [0, 0, 1440, 810], { type: "gradient", kind: "linear", angle: 90, stops: [{ color: "#e9eef0f2", at: 0 }, { color: "#e9eef0b0", at: 0.45 }, { color: "#e9eef000", at: 0.75 }] }),
         k.text("Depth word", "p", "Higher", [520, 70, 960, 340], { fontFamily: H, fontSize: 300, fontWeight: 300, lineHeight: 1, letterSpacing: -0.06, color: "#ffffff" }, [k.anim("fadeIn", 200, 1600, { easing: "easeInOutExpo" })], { interact: { cursor: { kind: "depth", strength: 0.5 } }, a11y: { decorative: true }, parallax: -0.2 }),
         // A product cut-out only when the shop has a real one; the landscape carries the placeholder look.
-        k.hasImages && k.img("Product", 0, [840, 170, 470, 560], [k.anim("slideUp", 500, 1300, { intensity: 0.6 }), k.anim("float", 1800, 7000, { kind: "loop", intensity: 0.4 })], { fit: "contain", interact: { cursor: { kind: "depth", strength: 0.9 } } }),
+        k.hasImages && k.img("Product", 0, [840, 170, 470, 560], [...beats(k.closeUp(1.6, 200, 1100), 100, k.out("blurOut", 320), k.anim("slideUp", 0, 1200, { intensity: 0.6 })), k.anim("float", 3000, 7000, { kind: "loop", intensity: 0.4 })], { fit: "contain", interact: { cursor: { kind: "depth", strength: 0.9 } } }),
         k.text("Claim", "h1", p ? p.title : "Built for the long way up", [96, 300, 620, 170], { fontFamily: H, fontSize: 68, fontWeight: 500, lineHeight: 1.02, letterSpacing: -0.03, color: granite }, [k.anim("revealUp", 700, 1200)]),
         k.text("Detail", "p", p?.shortDescription?.slice(0, 140) || "Three-layer shell, 410 g, packs into its own pocket. Tested on winter ridges, not in a lab.", [100, 492, 460, 84], { fontFamily: B, fontSize: 18, lineHeight: 1.55, color: "#4a525b" }, [k.anim("fadeIn", 1200, 900)]),
         k.button(p ? k.cta(p, "Shop the shell") : "Shop the range", p?.url || "#shop", [96, 604, 210, 58], { bg: signal, color: "#ffffff", font: B, size: 16 }, [k.anim("fadeIn", 1400, 900)], { interact: { hover: { scale: 1.04, lift: 3, brightness: 1.05, duration: 250 } } }),

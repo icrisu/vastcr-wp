@@ -1,5 +1,6 @@
 export * from "./blank";
 export * from "./adapt";
+export * from "./beats";
 export * from "./lookbook";
 export { createBlankPage, tokensFromBrand, SECTION_PRESETS, sectionPreset, type SectionPreset, type SectionPresetInput } from "./page";
 /** Terse flow node factories: flow.section, flow.container, flow.stack, flow.grid, flow.text… */
