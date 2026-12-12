@@ -24,7 +24,7 @@ Then activate **VASTCR** in WordPress (Plugins screen or `wp plugin activate vas
 | Command | What it does |
 |---|---|
 | `npm run dev` | Rebuilds Studio on every change (development mode). |
-| `npm run build` | Production bundles (Studio and the website player) plus the player size-budget check and the translation check. |
+| `npm run build` | Production bundles (Studio, the website player and the embed script) plus the size-budget check and the translation check. |
 | `npm run pot` | Collects every translatable string (PHP, blocks, built Studio) into `languages/vastcr.pot`. Run it after a build (needs WP-CLI). |
 | `npm run test` | Engine tests (Vitest). |
 | `npm run typecheck` | TypeScript check, no output files. |
@@ -33,6 +33,15 @@ Then activate **VASTCR** in WordPress (Plugins screen or `wp plugin activate vas
 | `npm run zip` | Builds the WordPress.org release into `dist/vastcr-<version>.zip`. |
 | `npm run reset` | **Deletes all plugin data** for a fresh start (see below). |
 | `php composer.phar lint` | PHP coding standards (`lint:fix` fixes what it can). |
+
+## Embedding on other websites
+
+`?vastcr_embed=ID` (`app/Hooks/ActionEmbed.php`, `templates/embed.php`) serves one published project for an iframe. It is off until the project's owner allows it (`EmbedService`, post meta `_vastcr_embed`).
+
+- `src/embed/index.ts` is the script on the other website. It sets the iframe's height and sends the window's scroll position. `src/player/frame.ts` is its counterpart inside the iframe, and `src/embed/protocol.ts` defines their messages.
+- Its address has no version, so websites can run an older cached copy: only add optional fields to the messages.
+- The iframe is as tall as its content and never scrolls. In the player, read the visible area from `Viewport` (`src/player/viewport.ts`), never from `innerHeight` or the scroll position. In CSS use `var(--vx-screen, 100svh)`, never a plain `vh` unit.
+- Test with a host page on another host name, such as `127.0.0.1` against `localhost`: browsers treat those as different websites.
 
 ## Translations
 

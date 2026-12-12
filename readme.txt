@@ -21,7 +21,7 @@ VASTCR is a visual creative studio for WordPress. Build editorial lookbooks, scr
 * **Works offline from the cloud**: your projects and media stay in your WordPress site and keep working without any external service.
 * **AI agents (optional)**: connect the site to VASTCR Cloud and let Claude, ChatGPT or another MCP client create and refine projects for you. Everything an assistant creates is saved as a draft.
 
-Embed a project with the "VASTCR Project" block or the `[vastcr id="123"]` shortcode.
+Embed a project with the "VASTCR Project" block or the `[vastcr id="123"]` shortcode. To show it on a website outside WordPress, turn on "Allow on other websites" in Export & embed and paste the code there.
 
 == External services ==
 
@@ -52,6 +52,16 @@ No. Projects, media and the player are stored and served by your WordPress site.
 = Which users can use the Studio? =
 
 Users who can edit posts can create and edit their own projects; publishing requires the ability to publish posts. Connecting to VASTCR Cloud requires an administrator.
+
+= Can I show a project on a website that does not use WordPress? =
+
+Yes. Publish the project, open Export & embed, choose "Other website", allow it and paste the code into the other website. The project uses its desktop, tablet or mobile design depending on the space it gets, and it changes there whenever you publish. It is off for every project until you allow it.
+
+The project is loaded from your WordPress site, so your site has to be online. Product prices stay live, and links open in the full window. An A/B test on a page does not run inside an embed: visitors there always see the original.
+
+= Can I choose which websites show my project? =
+
+Yes. List them under "Allowed websites". Browsers then refuse to show the project inside any other website. The embed address itself can still be opened directly, so do not use this to keep a project private.
 
 == Credits ==
 

@@ -159,6 +159,24 @@ class PageService {
 	}
 
 	/**
+	 * Render context of a page: its product, its own data and the form a visitor just sent.
+	 *
+	 * @param int $id Page id.
+	 * @return array<string,mixed>
+	 */
+	public static function context( int $id ): array {
+		return array(
+			'sentForm'      => isset( $_GET['vx_sent'] ) ? (string) preg_replace( '/[^A-Za-z0-9_-]/', '', sanitize_text_field( wp_unslash( $_GET['vx_sent'] ) ) ) : null, // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only flag after a form post.
+			'pageProductId' => (int) self::settings( $id )['productId'],
+			'page'          => array(
+				'title'   => get_the_title( $id ),
+				'excerpt' => (string) get_the_excerpt( $id ),
+				'url'     => (string) get_permalink( $id ),
+			),
+		);
+	}
+
+	/**
 	 * Visitor markup for a page: published document, or an experiment variant, or the
 	 * draft for previews.
 	 *
@@ -166,17 +184,8 @@ class PageService {
 	 * @param bool $preview Render the current draft.
 	 */
 	public static function markup( int $id, bool $preview = false ): string {
-		$settings = self::settings( $id );
-		$doc      = null;
-		$ctx      = array(
-			'sentForm'      => isset( $_GET['vx_sent'] ) ? (string) preg_replace( '/[^A-Za-z0-9_-]/', '', sanitize_text_field( wp_unslash( $_GET['vx_sent'] ) ) ) : null, // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only flag after a form post.
-			'pageProductId' => (int) $settings['productId'],
-			'page'          => array(
-				'title'   => get_the_title( $id ),
-				'excerpt' => (string) get_the_excerpt( $id ),
-				'url'     => (string) get_permalink( $id ),
-			),
-		);
+		$doc = null;
+		$ctx = self::context( $id );
 		if ( $preview ) {
 			$row = DocumentRepository::get( $id );
 			$doc = $row['doc'] ?? null;

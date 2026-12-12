@@ -14,13 +14,14 @@ const engineI18n = (): Plugin => ({
 });
 
 /**
- * Two builds into assets/build (selected with VX_TARGET):
+ * Three builds into assets/build (selected with VX_TARGET):
  *  - studio: classic IIFE script using WordPress's own React (handles react, react-dom,
  *    react-jsx-runtime) and its wp.i18n and wp.element. React is never bundled (WordPress.org requirement).
  *  - player: ES module (script module) with lazily loaded feature chunks. No React.
+ *  - embed: small classic script for other websites that show a project in an iframe.
  */
 export default defineConfig(({ mode }): UserConfig => {
-  const target = process.env.VX_TARGET === "player" ? "player" : "studio";
+  const target = process.env.VX_TARGET ?? "studio";
   const alias = [{ find: /^@vastcr\/engine\/(.*)$/, replacement: path.resolve(__dirname, "packages/engine/src/$1/index.ts") }];
   const common = {
     resolve: { alias },
@@ -39,6 +40,21 @@ export default defineConfig(({ mode }): UserConfig => {
         rollupOptions: {
           input: { player: path.resolve(__dirname, "src/player/index.ts") },
           output: { format: "es", entryFileNames: "[name].js", chunkFileNames: "chunks/[name]-[hash].js", assetFileNames: "[name][extname]" },
+        },
+      },
+    };
+  }
+  if (target === "embed") {
+    return {
+      ...common,
+      build: {
+        outDir: "assets/build",
+        emptyOutDir: false,
+        target: "es2020",
+        minify: mode !== "development",
+        rollupOptions: {
+          input: { embed: path.resolve(__dirname, "src/embed/index.ts") },
+          output: { format: "iife", entryFileNames: "[name].js" },
         },
       },
     };

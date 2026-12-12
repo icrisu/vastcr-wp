@@ -8,6 +8,7 @@
 namespace Vastcr\Controllers\Rest;
 
 use Vastcr\Repositories\DocumentRepository;
+use Vastcr\Services\EmbedService;
 use Vastcr\Services\ProjectService;
 use WP_REST_Request;
 use WP_REST_Server;
@@ -165,6 +166,31 @@ class ProjectsController extends BaseRestController {
 					return self::ok( array( 'id' => (int) $r['id'] ) );
 				},
 				'args'                => $id_arg,
+			)
+		);
+
+		register_rest_route(
+			self::NS,
+			'/projects/(?P<id>\d+)/embed',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'permission_callback' => $can_edit,
+					'callback'            => static function ( WP_REST_Request $r ) {
+						$res = EmbedService::describe( (int) $r['id'] );
+						return is_wp_error( $res ) ? $res : self::ok( $res );
+					},
+					'args'                => $id_arg,
+				),
+				array(
+					'methods'             => WP_REST_Server::EDITABLE,
+					'permission_callback' => static fn() => current_user_can( 'publish_posts' ) ? true : self::forbidden( 'publish_posts' ),
+					'callback'            => static function ( WP_REST_Request $r ) {
+						$res = EmbedService::update( (int) $r['id'], (array) $r->get_json_params() );
+						return is_wp_error( $res ) ? $res : self::ok( $res );
+					},
+					'args'                => $id_arg,
+				),
 			)
 		);
 

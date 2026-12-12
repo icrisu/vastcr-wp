@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "build": "node bin/copy-fonts.mjs && vite build && VX_TARGET=player vite build && node bin/copy-vendor.mjs && node bin/check-size.mjs && node bin/check-i18n.mjs",
+    "build": "node bin/copy-fonts.mjs && vite build && VX_TARGET=player vite build && VX_TARGET=embed vite build && node bin/copy-vendor.mjs && node bin/check-size.mjs && node bin/check-i18n.mjs",
     "dev": "vite build --watch --mode development",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

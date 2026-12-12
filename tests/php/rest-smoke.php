@@ -54,6 +54,35 @@ $check( 'publish ok', 200 === $req( 'POST', "/projects/$id/publish" )->get_statu
 $check( 'title synced to post', 'Renamed' === get_the_title( $id ) );
 $check( 'revisions listed', 2 === count( $req( 'GET', "/projects/$id/revisions" )->get_data()['data'] ) );
 
+// Embedding on other websites.
+$embed = \Vastcr\Services\EmbedService::class;
+$got   = $req( 'GET', "/projects/$id/embed" )->get_data()['data'] ?? array();
+$check( 'embed off by default', false === ( $got['enabled'] ?? null ) && null === $embed::markup( $id ) );
+$got = $req( 'PUT', "/projects/$id/embed", array( 'enabled' => true, 'domains' => array( 'https://www.Shop.com/page', 'shop.com', '*.example.org', 'localhost:3000' ) ) )->get_data()['data'] ?? array();
+$check( 'embed domains cleaned', array( 'shop.com', '*.example.org', 'localhost:3000' ) === ( $got['domains'] ?? null ) );
+$check( 'embed on renders', false !== strpos( (string) $embed::markup( $id ), 'data-vx-root' ) );
+$check( 'embed snippet', false !== strpos( $got['snippet'], 'vastcr_embed=' . $id ) && false !== strpos( $got['snippet'], 'aspect-ratio:' ) && false !== strpos( $got['snippet'], 'build/embed.js' ) );
+foreach ( array( 'not a site', "shop.com;script-src *", "shop.com\r\nX-Bad: 1", 'shop', "'none'", 'javascript:alert(1)' ) as $bad_domain ) {
+	$check( 'embed rejects ' . wp_json_encode( $bad_domain ), 400 === $req( 'PUT', "/projects/$id/embed", array( 'domains' => array( $bad_domain ) ) )->get_status() );
+}
+$check( 'embed keeps domains after a bad save', 3 === count( $embed::settings( $id )['domains'] ) );
+$check( 'embed header', "frame-ancestors 'self' http://shop.com https://shop.com http://www.shop.com https://www.shop.com" === $embed::frame_ancestors( array( 'shop.com' ) ) && 'frame-ancestors *' === $embed::frame_ancestors( array() ) );
+$quoted                  = $doc;
+$quoted['meta']['title'] = 'A "big" <sale> & more';
+$quoted_id               = $req( 'POST', '/projects', array( 'doc' => $quoted ) )->get_data()['data']['id'] ?? 0;
+$check( 'embed snippet escapes the title', 1 === preg_match( '/^<iframe src="[^"<>]+" title="[^"<>]*" loading="lazy" style="[^"<>]+"><\/iframe>\n<script async src="[^"<>]+"><\/script>$/', $embed::snippet( $quoted_id ) ) );
+$req( 'PUT', "/projects/$quoted_id/embed", array( 'enabled' => true ) );
+$check( 'embed needs a published project', null === $embed::markup( $quoted_id ) );
+wp_delete_post( $quoted_id, true );
+wp_set_current_user( $subscriber_id );
+$check( 'subscriber cannot change embed', 403 === $req( 'PUT', "/projects/$id/embed", array( 'enabled' => false ) )->get_status() );
+wp_set_current_user( $editor_id );
+$check( 'other user cannot change embed', 200 !== $req( 'PUT', "/projects/$id/embed", array( 'enabled' => false ) )->get_status() );
+wp_set_current_user( 1 );
+$req( 'DELETE', "/projects/$id" );
+$check( 'trashed project is not embedded', null === $embed::markup( $id ) );
+wp_untrash_post( $id );
+
 // Contributor-like editor restrictions: a user without edit_others cannot open admin's project.
 wp_set_current_user( $editor_id );
 $check( 'other user cannot read admin project', in_array( $req( 'GET', "/projects/$id" )->get_status(), array( 403, 401 ), true ) );

@@ -250,7 +250,7 @@ class FlowRenderer {
 			$d[] = 'max-width:' . self::len( $s['maxWidth'] );
 		}
 		if ( $has( 'minHeight' ) ) {
-			$d[] = 'min-height:' . ( 'screen' === $s['minHeight'] ? '100svh' : self::num( $s['minHeight'] ) . 'px' );
+			$d[] = 'min-height:' . ( 'screen' === $s['minHeight'] ? 'var(--vx-screen, 100svh)' : self::num( $s['minHeight'] ) . 'px' );
 		}
 		if ( $has( 'aspectRatio' ) ) {
 			$d[] = 'aspect-ratio:' . self::num( $s['aspectRatio'] );

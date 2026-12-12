@@ -175,7 +175,7 @@ export function styleDecls(style: VNodeStyle | undefined, type: string, assets: 
     else d.push("width:auto");
   }
   if (s.maxWidth !== undefined) d.push(`max-width:${len(s.maxWidth)}`);
-  if (s.minHeight !== undefined) d.push(`min-height:${s.minHeight === "screen" ? "100svh" : `${num(s.minHeight)}px`}`);
+  if (s.minHeight !== undefined) d.push(`min-height:${s.minHeight === "screen" ? "var(--vx-screen, 100svh)" : `${num(s.minHeight)}px`}`);
   if (s.aspectRatio !== undefined) d.push(`aspect-ratio:${num(s.aspectRatio)}`);
   if (s.paddingTop !== undefined) d.push(`padding-top:${len(s.paddingTop)}`);
   if (s.paddingRight !== undefined) d.push(`padding-right:${len(s.paddingRight)}`);

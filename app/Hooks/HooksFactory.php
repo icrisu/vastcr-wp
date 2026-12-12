@@ -19,6 +19,7 @@ class HooksFactory {
 	public const HOOK_CLASSES = array(
 		ActionSchema::class,
 		ActionCpt::class,
+		ActionEmbed::class,
 		ActionPages::class,
 		ActionExperiments::class,
 		ActionRest::class,

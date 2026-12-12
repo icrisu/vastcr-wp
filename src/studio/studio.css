@@ -397,7 +397,7 @@ body.vastcr-app-screen #wpcontent { height: 100vh; }
 .vastcr-app .st-num > input.st-input { padding-left: 22px; }
 .vastcr-app select.st-select:focus, .vastcr-app input.st-input:focus, .vastcr-app textarea.st-textarea:focus { border-color: var(--st-accent); box-shadow: none; outline: none; }
 .vastcr-app select.st-select option { background: var(--st-panel); color: var(--st-text); }
-.vastcr-app input[type="checkbox"] { accent-color: var(--st-accent); width: 15px; height: 15px; margin: 0; border-color: var(--st-border-strong); background: var(--st-bg); }
+.vastcr-app input[type="checkbox"] { appearance: auto; color-scheme: dark; accent-color: var(--st-accent); width: 15px; height: 15px; margin: 0; border-color: var(--st-border-strong); background: var(--st-bg); }
 .vastcr-app input[type="checkbox"]:checked::before { content: none; }
 .vastcr-app a { box-shadow: none; }
 
@@ -793,3 +793,12 @@ input[type="range"] { width: 100%; accent-color: var(--st-accent); }
 .st-tpreview__stage { border-radius: 12px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5); flex: none; }
 @media (max-width: 900px) { .st-gallery { grid-template-columns: 1fr; } .st-gallery__side { position: static; max-height: none; } }
 
+
+/* Export & embed → Other website. */
+.st-wembed { display: grid; gap: 12px; justify-items: start; }
+.st-wembed > * { margin: 0; max-width: 100%; }
+.st-wembed > .st-field { width: 100%; }
+.st-wembed .st-copybox { user-select: all; }
+.st-wembed a.st-btn { text-decoration: none; }
+.st-wembed__warn { display: flex; gap: 8px; align-items: center; font-size: 12px; line-height: 1.5; color: var(--st-warning); }
+.st-wembed__warn svg { width: 14px; height: 14px; flex: none; }

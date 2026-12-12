@@ -85,6 +85,8 @@ export type PageSettings = {
   frontPage: boolean;
   base: string;
 };
+/** Showing a project on other websites (EmbedService::describe). */
+export type EmbedSettings = { enabled: boolean; domains: string[]; url: string; snippet: string };
 export type ExperimentGoal = { id: string; type: "click" | "form" | "scroll" | "add_to_cart" | "purchase"; label: string; nodeId?: string; depth?: number };
 export type Experiment = {
   id: string;
@@ -109,6 +111,8 @@ export const api = {
   saveProject: (id: number, doc: VDocument, revision: number) => request<{ id: number; revision: number }>("PUT", `projects/${id}`, { doc, revision }),
   publishProject: (id: number) => request<{ id: number; publishedRevision: number; shortcode: string }>("POST", `projects/${id}/publish`),
   unpublishProject: (id: number) => request<{ id: number }>("POST", `projects/${id}/unpublish`),
+  embed: (id: number) => request<EmbedSettings>("GET", `projects/${id}/embed`),
+  saveEmbed: (id: number, patch: { enabled?: boolean; domains?: string[] }) => request<EmbedSettings>("PUT", `projects/${id}/embed`, patch),
   trashProject: (id: number) => request<{ id: number }>("DELETE", `projects/${id}`),
   revisions: (id: number) => request<{ revision: number; source: string; created_at: string }[]>("GET", `projects/${id}/revisions`),
   revision: (id: number, rev: number) => request<{ doc: VDocument }>("GET", `projects/${id}/revisions/${rev}`),

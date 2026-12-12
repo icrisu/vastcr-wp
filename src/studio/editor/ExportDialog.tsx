@@ -7,12 +7,13 @@ import { Dialog } from "../ui/Dialog";
 import { useEditor } from "../store";
 import { confirmDialog } from "../ui/Confirm";
 import { VideoExport } from "./VideoExport";
+import { WebsiteEmbed } from "./WebsiteEmbed";
 
 export function ExportDialog({ onClose }: { onClose: () => void }) {
   const doc = useEditor((s) => s.doc)!;
   const project = useEditor((s) => s.project)!;
   const notify = useEditor((s) => s.notify);
-  const [tab, setTab] = useState<"embed" | "video">(doc.settings.presentation === "video" ? "video" : "embed");
+  const [tab, setTab] = useState<"embed" | "website" | "video">(doc.settings.presentation === "video" ? "video" : "embed");
   const [busy, setBusy] = useState(false);
   // Closing mid-render would throw the video away: ask first.
   const rendering = useRef(busy);
@@ -32,13 +33,18 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     <Dialog title={__("Export & embed", "vastcr")} onClose={close} width={tab === "video" ? 720 : 620}>
       <div className="st-seg" style={{ marginBottom: 16 }}>
         <button aria-pressed={tab === "embed"} onClick={() => setTab("embed")} disabled={busy}>
-          {__("Website embed", "vastcr")}
+          {__("WordPress", "vastcr")}
         </button>
         <button aria-pressed={tab === "video"} onClick={() => setTab("video")}>
           {__("Video file", "vastcr")}
         </button>
+        <button aria-pressed={tab === "website"} onClick={() => setTab("website")} disabled={busy}>
+          {__("Other website", "vastcr")}
+        </button>
       </div>
-      {tab === "embed" ? (
+      {tab === "website" ? (
+        <WebsiteEmbed />
+      ) : tab === "embed" ? (
         <>
           <p className="st-hint" style={{ marginBottom: 10 }}>
             {createInterpolateElement(__("Publish the project, then add the <b>VASTCR Project</b> block in the block editor, or paste this shortcode anywhere:", "vastcr"), { b: <b /> })}

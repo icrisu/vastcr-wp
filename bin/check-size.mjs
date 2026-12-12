@@ -1,10 +1,12 @@
-// Fails the build when the frontend player grows past its budget (gzip).
+// Fails the build when a script that runs on websites grows past its budget (gzip).
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-const BUDGET = 12 * 1024;
-const size = gzipSync(readFileSync(new URL("../assets/build/player.js", import.meta.url))).length;
-console.log(`player.js: ${(size / 1024).toFixed(2)} KB gzip (budget ${BUDGET / 1024} KB)`);
-if (size > BUDGET) {
-  console.error("Player bundle exceeds its size budget.");
-  process.exit(1);
+const BUDGETS = { "player.js": 12, "embed.js": 2 };
+for (const [file, budget] of Object.entries(BUDGETS)) {
+  const size = gzipSync(readFileSync(new URL(`../assets/build/${file}`, import.meta.url))).length;
+  console.log(`${file}: ${(size / 1024).toFixed(2)} KB gzip (budget ${budget} KB)`);
+  if (size > budget * 1024) {
+    console.error(`${file} exceeds its size budget.`);
+    process.exitCode = 1;
+  }
 }

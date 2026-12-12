@@ -1,6 +1,7 @@
 import { sampleLayerSeries, sampleLayer, clipInsets, stateTransform, withAppearances, PERSPECTIVE, type LayerState, type TimedAnimation, type VAnimation } from "@vastcr/engine/core";
 import type { Payload } from "./types";
 import { splitLayerText } from "./split";
+import { Viewport } from "./viewport";
 import "./player.css";
 
 /**
@@ -11,6 +12,7 @@ import "./player.css";
  */
 
 const FPS = 30;
+const viewport = new Viewport();
 const reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -171,7 +173,7 @@ function initRoot(root: HTMLElement) {
   }
 
   if (!staticMotion && payload.scenes.some((s) => s.layers.some((l) => l.parallax))) {
-    void import("./parallax").then((m) => m.startParallax(root, payload));
+    void import("./parallax").then((m) => m.startParallax(root, payload, viewport));
   }
   if (payload.scenes.some((s) => s.layers.some((l) => l.fx))) {
     void import("./effects").then((m) => m.startEffects(root, payload, staticMotion));
@@ -211,22 +213,14 @@ function startScroll(stages: HTMLElement[], payload: Payload, motions: Map<HTMLE
     else io.observe(stage);
   });
   if (scrollLinked.length) {
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const vh = window.innerHeight;
+    viewport.watch(() => {
+      const vh = viewport.height;
       for (const { stage, motion } of scrollLinked) {
         const r = stage.getBoundingClientRect();
         // 0 when the section's top enters the viewport bottom, 1 when its centre reaches the viewport centre.
-        motion.seek((vh - r.top) / (vh / 2 + r.height / 2));
+        motion.seek((vh - viewport.y(r.top)) / (vh / 2 + r.height / 2));
       }
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", onScroll);
-    update();
+    });
   }
 }
 
@@ -333,6 +327,11 @@ function startSlider(root: HTMLElement, stages: HTMLElement[], payload: Payload,
 }
 
 function boot() {
+  const html = document.documentElement;
+  if (html.dataset.vxEmbed === "") {
+    html.dataset.vxEmbed = "on"; // Once: chunks can load a second copy of this module (viewport.ts).
+    void import("./frame").then((m) => m.startFrame(viewport));
+  }
   document.querySelectorAll<HTMLElement>(".vx-root[data-vx-root]:not(.vx-ready)").forEach(initRoot);
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
