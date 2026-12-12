@@ -9,7 +9,7 @@ export type LeftPanel = "layers" | "add" | "assets" | "products" | "ai" | "secti
 export type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
 
 /** Accordion sections of the layer inspector. "type" is the layer's own one (Text, Image, Gradient flow...). */
-export type InspectorSection = "type" | "layout" | "appearance" | "motion" | "interaction" | "link" | "a11y";
+export type InspectorSection = "type" | "layout" | "appearance" | "motion" | "scroll" | "interaction" | "link" | "a11y";
 
 type HistoryEntry = { label: string; forward: VOperation[]; inverse: VOperation[]; key?: string; at: number };
 

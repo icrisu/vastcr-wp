@@ -281,6 +281,7 @@ function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: bo
           />
         </Section>
       )}
+      <ScrollSection layer={layer} />
       <Section id="a11y" title="Accessibility">
         {layer.type === "image" ? (
           <Field label="Alternative text">
@@ -589,18 +590,6 @@ function MotionSection({ layer, scene }: { layer: VLayer; scene: VScene }) {
       }
     >
       {(layer.animations ?? []).length === 0 && <p className="st-hint">No animation. Add an entrance to bring this layer in with intent.</p>}
-      <div className="st-row" style={{ marginBottom: 8 }}>
-        <NumField
-          label="⇅"
-          title="Scroll parallax (-100 … 100): moves slower or faster than the page while scrolling"
-          value={Math.round((layer.parallax ?? 0) * 100)}
-          min={-100}
-          max={100}
-          step={5}
-          onChange={(v, c) => dispatch([{ op: "updateLayer", layerId: layer.id, patch: v ? { parallax: v / 100 } : { parallax: null } }], "Parallax", !c ? { coalesce: `parallax-${layer.id}` } : undefined)}
-        />
-        <span className="st-hint" style={{ alignSelf: "center" }}>Scroll parallax</span>
-      </div>
       {(layer.animations ?? []).map((a) => (
         <div key={a.id} style={{ border: "1px solid var(--st-border)", borderRadius: 9, padding: 10, marginBottom: 8, background: "var(--st-bg)" }}>
           <div className="st-inline" style={{ marginBottom: 8 }}>
@@ -634,6 +623,29 @@ function MotionSection({ layer, scene }: { layer: VLayer; scene: VScene }) {
           </div>
         </div>
       ))}
+    </Section>
+  );
+}
+
+/** Scroll parallax: one value per layer, driven by the page's scroll and not by the timeline. */
+function ScrollSection({ layer }: { layer: VLayer }) {
+  const dispatch = useEditor((s) => s.dispatch);
+  return (
+    <Section id="scroll" title="Scroll effect">
+      <Field label="Parallax">
+        <NumField
+          label="⇅"
+          title="Scroll parallax (-100 … 100)"
+          value={Math.round((layer.parallax ?? 0) * 100)}
+          min={-100}
+          max={100}
+          step={5}
+          onChange={(v, c) => dispatch([{ op: "updateLayer", layerId: layer.id, patch: v ? { parallax: v / 100 } : { parallax: null } }], "Parallax", !c ? { coalesce: `parallax-${layer.id}` } : undefined)}
+        />
+      </Field>
+      <p className="st-hint" style={{ marginTop: 8 }}>
+        Moves the layer as the visitor scrolls the page, separate from its In, Out and Loop motions. Positive is slower than the page, negative is faster, 0 is off. Visible on the website, not in the editor.
+      </p>
     </Section>
   );
 }
