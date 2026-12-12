@@ -97,7 +97,7 @@ export function Seg<T extends string>({ value, options, onChange, label }: { val
   return (
     <div className="st-seg" role="group" aria-label={label}>
       {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={o.value === value} title={o.title} onClick={() => onChange(o.value)}>
+        <button key={o.value} type="button" aria-pressed={o.value === value} title={o.title} aria-label={typeof o.label === "string" ? undefined : o.title} onClick={() => onChange(o.value)}>
           {o.label}
         </button>
       ))}

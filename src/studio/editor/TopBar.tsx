@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Command as CommandIcon, ExternalLink, FlaskConical, History, Link2, Settings2, LayoutTemplate, CloudOff, Eye, Loader2, Monitor, Redo2, Smartphone, Square, Tablet, Undo2, Upload, AlertTriangle, RectangleVertical, RectangleHorizontal, Pause, Play, Download, X } from "lucide-react";
+import { ArrowLeft, Check, Command as CommandIcon, ExternalLink, FlaskConical, History, Link2, Settings2, LayoutTemplate, CloudOff, Eye, Loader2, Monitor, Redo2, Smartphone, Square, Tablet, Undo2, Upload, AlertTriangle, RectangleVertical, RectangleHorizontal, Pause, Play, Download, X, PenTool, Film, Music, MonitorSmartphone } from "lucide-react";
 import { useEditor, currentArtboard } from "../store";
 import { navigate } from "../App";
 import type { Mode } from "../store";
@@ -36,12 +36,18 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
 
   useEffect(() => setTitle(doc.meta.title), [doc.meta.title]);
 
-  const modes: { value: Mode; label: string }[] = [
-    { value: "design", label: "Design" },
-    { value: "animate", label: "Animate" },
-    { value: "audio", label: "Audio" },
-    { value: "responsive", label: "Responsive" },
-  ];
+  // Narrow screens show the icon, wider ones the name (see .st-top in studio.css).
+  const modeTab = (value: Mode, Icon: typeof Monitor, name: string) => ({
+    value,
+    title: name,
+    label: (
+      <>
+        <Icon className="st-top__mode-icon" />
+        <span className="st-top__mode-text">{name}</span>
+      </>
+    ),
+  });
+  const modes = [modeTab("design", PenTool, "Design"), modeTab("animate", Film, "Animate"), modeTab("audio", Music, "Audio"), modeTab("responsive", MonitorSmartphone, "Responsive")];
 
   return (
     <header className="st-top">
@@ -49,12 +55,13 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
         <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => navigate("/")} aria-label="Back to projects" title="Back to projects">
           <ArrowLeft />
         </button>
-        <a className="st-logo" href="#/" style={{ marginRight: 6 }}>
+        <a className="st-logo st-top__logo" href="#/">
           VAST<b>CR</b>
         </a>
         <div className="st-top__title">
           <input
             aria-label="Project name"
+            title={title}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onBlur={() => title.trim() && title !== doc.meta.title && dispatch([{ op: "updateMeta", patch: { title: title.trim() } }], "Rename")}
@@ -68,21 +75,18 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
 
       <div className="st-top__center">
         {isPage && motionSceneId && (
-          <button className="st-btn" onClick={() => setMotionScene(null)} title="Back to the page editor">
-            <LayoutTemplate /> Back to page
+          <button className="st-btn" onClick={() => setMotionScene(null)} title="Back to the page editor" aria-label="Back to page">
+            <LayoutTemplate /> <span className="st-top__backtext">Back to page</span>
           </button>
         )}
         {pageMode ? null : mode === "preview" ? (
-          <Seg
-            label="Preview"
-            value="preview"
-            options={[{ value: "preview", label: "Preview" }]}
-            onChange={() => {}}
-          />
+          <span className="st-top__pill">
+            <Seg label="Preview" value="preview" options={[{ value: "preview", label: "Preview" }]} onChange={() => {}} />
+          </span>
         ) : (
           <Seg label="Workspace mode" value={mode} options={modes} onChange={setMode} />
         )}
-        <div className="st-vsep" />
+        {!pageMode && <div className={mode === "preview" ? "st-vsep st-top__pill" : "st-vsep"} />}
         <Seg
           label="Artboard"
           value={artboard.id}
@@ -94,12 +98,12 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
         />
         {!pageMode && (
           <>
-            <div className="st-vsep" />
+            <div className="st-vsep st-top__plays" />
             <span className="st-top__label" aria-hidden="true">
               Plays as
             </span>
             <select
-              className="st-select st-top__presentation"
+              className="st-select st-top__presentation st-top__plays"
               aria-label="Presentation on the website"
               title="How this project plays on the website"
               value={doc.settings.presentation}
@@ -138,6 +142,7 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
             </button>
             <button
               className="st-btn"
+              aria-label="Preview"
               title="Open a preview of the saved draft (shareable link copied)"
               onClick={async () => {
                 await useEditor.getState().save();
@@ -147,7 +152,7 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
                 notify("info", "Preview opened. The link is copied and works for 7 days.");
               }}
             >
-              <Link2 /> Preview
+              <Link2 /> <span className="st-top__text">Preview</span>
             </button>
             {project.status === "published" && project.url && (
               <a className="st-btn st-btn--ghost st-icon-btn" href={project.url} target="_blank" rel="noreferrer" title="View live page" aria-label="View live page">
@@ -158,8 +163,8 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
         )}
         {pageMode ? null : mode === "preview" ? (
           <>
-            <button className="st-btn" onClick={() => setPlaying(!playing)}>
-              {playing ? <Pause /> : <Play />} {playing ? "Pause" : "Play"}
+            <button className="st-btn" onClick={() => setPlaying(!playing)} title={playing ? "Pause (Space)" : "Play (Space)"} aria-label={playing ? "Pause" : "Play"}>
+              {playing ? <Pause /> : <Play />} <span className="st-top__text">{playing ? "Pause" : "Play"}</span>
             </button>
             <button className="st-btn st-btn--primary" onClick={exitPreview} title="Back to editing (Esc)">
               <X /> Exit preview
@@ -176,13 +181,14 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
               setPlaying(true);
             }}
             title="Preview"
+            aria-label="Preview"
           >
-            <Eye /> Preview
+            <Eye /> <span className="st-top__text">Preview</span>
           </button>
         )}
         {!pageMode && (
-          <button className="st-btn" onClick={() => setExporting(true)} title="Export">
-            <Download /> Export
+          <button className="st-btn" onClick={() => setExporting(true)} title="Export" aria-label="Export">
+            <Download /> <span className="st-top__text">Export</span>
           </button>
         )}
         {/* One primary button at a time: while previewing it is Exit preview. */}
@@ -217,8 +223,8 @@ function SaveIndicator() {
     );
   if (state === "conflict")
     return (
-      <span className="st-save" data-state={state} title={err ?? ""}>
-        <AlertTriangle size={11} /> Changed elsewhere,{" "}
+      <span className="st-save" data-state={state} title={err || "Changed elsewhere, reload to continue"}>
+        <AlertTriangle size={11} /> <span className="st-save__detail">Changed elsewhere,</span>{" "}
         <button className="st-btn st-btn--ghost" style={{ height: 18, padding: "0 4px", color: "inherit" }} onClick={() => window.location.reload()}>
           reload
         </button>
