@@ -27,11 +27,16 @@ export function Editor({ projectId }: { projectId: number }) {
   const notify = useEditor((s) => s.notify);
   const motionSceneId = useEditor((s) => s.motionSceneId);
   const [error, setError] = useState<string | null>(null);
+  /** The store still holds the last opened project: reopening it must wait for the fresh copy, not show the old one first. */
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     api
       .getProject(projectId)
-      .then(load)
+      .then((p) => {
+        load(p);
+        setLoaded(true);
+      })
       .catch((e) => setError(e.message));
   }, [projectId, load]);
 
@@ -64,7 +69,7 @@ export function Editor({ projectId }: { projectId: number }) {
       </div>
     );
   }
-  if (!doc || loadedId !== projectId) {
+  if (!doc || !loaded || loadedId !== projectId) {
     return (
       <div className="st-loading">
         <div className="st-spinner" />

@@ -126,6 +126,9 @@ export const useEditor = create<EditorState>((set, get) => ({
       future: [],
       selection: [],
       motionSceneId: null,
+      // Every project opens in Design, not in the mode the previous one was left in.
+      mode: "design",
+      previewFrom: "design",
       panel: doc.type === "page" ? "add" : "layers",
       sceneId: doc.scenes[0]?.id ?? null,
       artboardId: doc.artboards[0]?.id ?? null,
