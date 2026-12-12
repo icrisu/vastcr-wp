@@ -47,6 +47,28 @@ describe("layer inspector accordion", () => {
   });
 });
 
+describe("scene inspector accordion", () => {
+  beforeEach(() => useEditor.setState({ inspectorSection: null, selection: [], animationId: null, mode: "design" }));
+
+  it("opens one section at a time and keeps it when the scene or artboard changes", () => {
+    s().setInspectorSection("scene");
+    s().setInspectorSection("project");
+    expect(s().inspectorSection).toBe("project");
+    s().setScene("s2");
+    s().setArtboard("mobile");
+    expect(s().inspectorSection).toBe("project");
+  });
+
+  it("closes them when clicking outside any layer, or on one", () => {
+    s().setInspectorSection("brand");
+    s().select([]);
+    expect(s().inspectorSection).toBeNull();
+    s().setInspectorSection("brand");
+    s().select(["l1"]);
+    expect(s().inspectorSection).toBeNull();
+  });
+});
+
 describe("revealDelta", () => {
   it("scrolls only as far as needed", () => {
     expect(revealDelta(10, 200, 400)).toBe(0); // visible

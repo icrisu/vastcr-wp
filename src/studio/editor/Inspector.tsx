@@ -52,8 +52,14 @@ function useUpdate() {
   };
 }
 
-/** Set by LayerInspector: its sections open one at a time. */
 const AccordionContext = createContext<{ open: InspectorSection | null; toggle: (id: InspectorSection) => void } | null>(null);
+
+/** The sections inside open one at a time. */
+function Accordion({ children }: { children: React.ReactNode }) {
+  const open = useEditor((s) => s.inspectorSection);
+  const setOpen = useEditor((s) => s.setInspectorSection);
+  return <AccordionContext.Provider value={{ open, toggle: (id) => setOpen(id === open ? null : id) }}>{children}</AccordionContext.Provider>;
+}
 
 /** Header button of an accordion item (a panel section, or a motion inside one). */
 function AccordionToggle({ open, bodyId, onToggle, children }: { open: boolean; bodyId: string; onToggle: () => void; children: React.ReactNode }) {
@@ -171,12 +177,10 @@ function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: bo
   };
 
   const hasLink = layer.type !== "button" && layer.type !== "product-card" && layer.type !== "hotspot";
-  const open = useEditor((s) => s.inspectorSection);
-  const setOpen = useEditor((s) => s.setInspectorSection);
 
   const motion = <MotionSection layer={layer} scene={scene} />;
   return (
-    <AccordionContext.Provider value={{ open, toggle: (id) => setOpen(id === open ? null : id) }}>
+    <Accordion>
       <div className="st-section" style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span className="st-layer__icon" style={{ background: "var(--st-raised)", borderRadius: 7, width: 28, height: 28 }}>
           <Icon size={14} />
@@ -307,7 +311,7 @@ function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: bo
           Decorative (hidden from assistive technology)
         </label>
       </Section>
-    </AccordionContext.Provider>
+    </Accordion>
   );
 }
 
@@ -826,8 +830,8 @@ function SceneInspector() {
   const H = sceneHeight(scene, artboard);
   const missingPresets = useMemo(() => Object.keys(ARTBOARD_PRESETS).filter((k) => !doc.artboards.some((a) => a.id === k)), [doc.artboards]);
   return (
-    <>
-      <Section title="Scene">
+    <Accordion>
+      <Section id="scene" title="Scene">
         <Field label="Name">
           <input className="st-input" value={scene.name} onChange={(e) => upd({ name: e.target.value.slice(0, 300) || " " }, "Rename scene", true)} />
         </Field>
@@ -864,7 +868,7 @@ function SceneInspector() {
       </Section>
 
       {artboard.id !== doc.artboards[0].id && (
-        <Section title={`${artboard.name} layout`}>
+        <Section id="artboard" title={`${artboard.name} layout`}>
           <p className="st-hint" style={{ marginBottom: 8 }}>
             Re-flow this scene for {artboard.name}: stack content in reading order with comfortable margins and {artboard.width <= 600 ? "mobile" : "tablet"} type sizes. Undo restores the previous layout.
           </p>
@@ -874,7 +878,7 @@ function SceneInspector() {
         </Section>
       )}
 
-      <Section title="Project">
+      <Section id="project" title="Project">
         <Field label="Presentation on the website">
           <select className="st-select" value={doc.settings.presentation} onChange={(e) => dispatch([{ op: "updateSettings", patch: { presentation: e.target.value as VDocument["settings"]["presentation"] } }], "Presentation")}>
             <option value="scroll">Scroll story (sections)</option>
@@ -898,7 +902,7 @@ function SceneInspector() {
         </div>
       </Section>
 
-      <Section title="Brand">
+      <Section id="brand" title="Brand">
         {doc.brand ? (
           <>
             <Field label="Primary colour">
@@ -926,7 +930,7 @@ function SceneInspector() {
         )}
       </Section>
 
-      <Section title="Artboards">
+      <Section id="artboards" title="Artboards">
         {doc.artboards.map((a, i) => (
           <div key={a.id} className="st-layer" aria-selected={a.id === artboard.id} onClick={() => setArtboard(a.id)}>
             <span className="st-layer__name">
@@ -973,7 +977,7 @@ function SceneInspector() {
           </select>
         )}
       </Section>
-    </>
+    </Accordion>
   );
 }
 

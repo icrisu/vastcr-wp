@@ -8,8 +8,11 @@ export type Mode = "design" | "animate" | "audio" | "responsive" | "preview";
 export type LeftPanel = "layers" | "add" | "assets" | "products" | "ai" | "sections" | "navigator" | "projects" | "design";
 export type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
 
-/** Accordion sections of the layer inspector. "type" is the layer's own one (Text, Image, Gradient flow...). */
-export type InspectorSection = "type" | "layout" | "appearance" | "motion" | "scroll" | "interaction" | "link" | "a11y";
+/**
+ * Accordion sections of the inspector: a layer's, then the ones shown when nothing is selected.
+ * "type" is the layer's own one (Text, Image, Gradient flow...), "artboard" the scene's layout on a non-base artboard.
+ */
+export type InspectorSection = "type" | "layout" | "appearance" | "motion" | "scroll" | "interaction" | "link" | "a11y" | "scene" | "artboard" | "project" | "brand" | "artboards";
 
 type HistoryEntry = { label: string; forward: VOperation[]; inverse: VOperation[]; key?: string; at: number };
 
@@ -24,7 +27,7 @@ type EditorState = {
   animationId: string | null;
   /** Goes up on every selectAnimation, so selecting the same one again scrolls the inspector back to it. */
   animationFocus: number;
-  /** Open section of the layer inspector. null = all closed, as after clicking a layer. */
+  /** Open section of the inspector. null = all closed, as after clicking a layer or the empty canvas. */
   inspectorSection: InspectorSection | null;
   setInspectorSection: (id: InspectorSection | null) => void;
   sceneId: string | null;
@@ -156,7 +159,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     scheduleSave(get);
   },
 
-  // Clicking a layer, even the selected one, closes its inspector sections. Dragging a selected layer on the canvas doesn't select again.
+  // Clicking a layer, even the selected one, or outside any layer closes the inspector sections. Dragging a selected layer on the canvas doesn't select again.
   select: (ids) => set({ selection: ids, animationId: null, editingTextId: null, inspectorSection: null }),
   selectAnimation: (layerId, animationId) => set((s) => ({ selection: [layerId], animationId, animationFocus: s.animationFocus + 1, editingTextId: null, inspectorSection: "motion" })),
   setScene: (id) => set({ sceneId: id, selection: [], playhead: 0, editingTextId: null }),

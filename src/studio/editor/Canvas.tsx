@@ -11,6 +11,12 @@ type Box = { x: number; y: number; w: number; h: number };
 type Guide = { kind: "v" | "h"; pos: number };
 const SNAP_PX = 6;
 
+/** Inspector fields commit on blur. Selecting on pointerdown can unmount them first, so blur before that. */
+function commitInspectorField() {
+  const el = document.activeElement;
+  if (el instanceof HTMLElement && el.closest(".st-right")) el.blur();
+}
+
 export function Canvas() {
   const doc = useEditor((s) => s.doc)!;
   const scene = useEditor(currentScene)!;
@@ -49,7 +55,12 @@ export function Canvas() {
   return (
     <section className="st-canvas" aria-label="Canvas">
       <div className="st-canvas__dots" />
-      <div className="st-canvas__viewport" ref={viewportRef} onPointerDown={(e) => e.target === e.currentTarget && useEditor.getState().select([])}>
+      <div
+        className="st-canvas__viewport"
+        ref={viewportRef}
+        onPointerDownCapture={commitInspectorField}
+        onPointerDown={(e) => e.target === e.currentTarget && useEditor.getState().select([])}
+      >
         <Artboard doc={doc} scene={scene} artboard={artboard} zoom={zoom} time={mode === "animate" || mode === "audio" || playhead > 0 ? playhead : null} />
       </div>
       <div className="st-zoom" role="group" aria-label="Zoom">
