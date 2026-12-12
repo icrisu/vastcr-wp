@@ -65,6 +65,8 @@ type EditorState = {
   redo: () => void;
   select: (ids: string[]) => void;
   selectAnimation: (layerId: string, animationId: string) => void;
+  /** Selects a layer, or one of its animations, and shows the layer in the Layers panel. */
+  selectFromTimeline: (layerId: string, animationId?: string) => void;
   setScene: (id: string) => void;
   setArtboard: (id: string) => void;
   setMode: (m: Mode) => void;
@@ -186,6 +188,11 @@ export const useEditor = create<EditorState>((set, get) => ({
   // Clicking a layer, even the selected one, or outside any layer closes the inspector sections. Dragging a selected layer on the canvas doesn't select again.
   select: (ids) => set({ selection: ids, animationId: null, editingTextId: null, inspectorSection: null }),
   selectAnimation: (layerId, animationId) => set((s) => ({ selection: [layerId], animationId, animationFocus: s.animationFocus + 1, editingTextId: null, inspectorSection: "motion" })),
+  selectFromTimeline: (layerId, animationId) => {
+    if (animationId) get().selectAnimation(layerId, animationId);
+    else get().select([layerId]);
+    set({ panel: "layers" });
+  },
   setScene: (id) => set({ sceneId: id, selection: [], playhead: 0, editingTextId: null }),
   setArtboard: (id) => set({ artboardId: id }),
   setMode: (m) => set((s) => ({ mode: m, playing: false, editingTextId: null, ...(m === "preview" ? { selection: [], previewFrom: s.mode === "preview" ? s.previewFrom : s.mode } : {}), ...(m === "animate" ? { inspectorSection: "motion" as const } : {}) })),

@@ -257,7 +257,7 @@ type RowDrag = Pick<React.HTMLAttributes<HTMLDivElement>, "onDragStart" | "onDra
 
 function TrackName({ layer, dragging, marker, ...dnd }: { layer: VLayer; dragging: boolean; marker?: "above" | "below" } & RowDrag) {
   const selected = useEditor((s) => s.selection.includes(layer.id));
-  const select = useEditor((s) => s.select);
+  const select = useEditor((s) => s.selectFromTimeline);
   const dispatch = useEditor((s) => s.dispatch);
   const Icon = layerIcon(layer);
   return (
@@ -269,7 +269,7 @@ function TrackName({ layer, dragging, marker, ...dnd }: { layer: VLayer; draggin
       data-dragover={marker}
       draggable
       {...dnd}
-      onClick={() => select([layer.id])}
+      onClick={() => select(layer.id)}
     >
       <GripVertical className="st-track-name__grip" aria-hidden="true" />
       <Icon />
@@ -350,14 +350,13 @@ function snapTo(ms: number, targets: number[], pxPerMs: number, free: boolean): 
 function LayerTrack({ layer, pxPerMs, scene }: { layer: VLayer; pxPerMs: number; scene: VScene }) {
   const selected = useEditor((s) => s.selection.includes(layer.id));
   const animationId = useEditor((s) => s.animationId);
-  const select = useEditor((s) => s.select);
-  const selectAnimation = useEditor((s) => s.selectAnimation);
+  const select = useEditor((s) => s.selectFromTimeline);
   const dispatch = useEditor((s) => s.dispatch);
   const setMode = useEditor((s) => s.setMode);
 
   const drag = (e: React.PointerEvent, a: VAnimation, edge: "move" | "l" | "r") => {
     e.stopPropagation();
-    selectAnimation(layer.id, a.id);
+    select(layer.id, a.id);
     if (layer.locked) return;
     const x0 = e.clientX;
     const key = `tl-${a.id}-${Date.now()}`;
@@ -391,7 +390,7 @@ function LayerTrack({ layer, pxPerMs, scene }: { layer: VLayer; pxPerMs: number;
   /** Drags every keyframe at time `t` (0..1 of the bar) along the bar. */
   const dragKf = (e: React.PointerEvent, a: VAnimation, t: number, barEl: HTMLElement) => {
     e.stopPropagation();
-    selectAnimation(layer.id, a.id);
+    select(layer.id, a.id);
     if (layer.locked) return;
     const rect = barEl.getBoundingClientRect();
     const key = `kf-${a.id}-${Date.now()}`;
@@ -413,7 +412,7 @@ function LayerTrack({ layer, pxPerMs, scene }: { layer: VLayer; pxPerMs: number;
 
   const units = (a: VAnimation) => (a.split ? countUnits(layerTexts(layer), a.split.by) : 0);
   return (
-    <div className="st-track" aria-selected={selected} data-locked={layer.locked ? "true" : undefined} onPointerDown={() => select([layer.id])} onDoubleClick={() => setMode("animate")}>
+    <div className="st-track" aria-selected={selected} data-locked={layer.locked ? "true" : undefined} onPointerDown={() => select(layer.id)} onDoubleClick={() => setMode("animate")}>
       {(layer.animations ?? []).map((a) => {
         const end = a.kind === "loop" ? scene.duration : a.start + a.duration;
         const custom = !!a.tracks?.length;

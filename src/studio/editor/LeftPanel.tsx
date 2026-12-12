@@ -1,5 +1,5 @@
 import { __, sprintf } from "@wordpress/i18n";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Layers,
   PlusSquare,
@@ -38,6 +38,7 @@ import { analyzeDocument } from "@vastcr/engine/analyze";
 import type { VOperation } from "@vastcr/engine/ops";
 import { useEditor, currentArtboard, currentScene, type LeftPanel as Panel } from "../store";
 import { TEXT_PRESETS, EFFECT_LABELS, makeButton, makeEffect, makeGallery, makeHotspot, makeImage, makeProductCard, makeShape, makeText, makeVideo, sceneH } from "./factory";
+import { revealDelta } from "./reveal";
 import { Accordion, Section } from "../ui/Accordion";
 import { pickMedia } from "../media";
 import { api, type Product } from "../api";
@@ -105,6 +106,20 @@ function LayersPanel() {
   const doc = useEditor((s) => s.doc)!;
   const scene = useEditor(currentScene)!;
   const globals = doc.globals?.layers ?? [];
+  const ref = useRef<HTMLDivElement>(null);
+  // The id, not the selection array: every edit makes a new array, and the list would jump.
+  const selectedId = useEditor((s) => s.selection[s.selection.length - 1]);
+
+  // Selected on the timeline or the canvas: bring its row into view.
+  useLayoutEffect(() => {
+    const row = selectedId && ref.current?.querySelector(`[data-layer-row="${CSS.escape(selectedId)}"]`);
+    const view = ref.current?.closest(".st-scroll");
+    if (!row || !view) return;
+    const item = row.getBoundingClientRect();
+    const area = view.getBoundingClientRect();
+    view.scrollTop += revealDelta(item.top - area.top, item.bottom - area.top, view.clientHeight);
+  }, [selectedId]);
+
   if (!scene.layers.length && !globals.length) {
     return (
       <div className="st-panel-pad">
@@ -113,7 +128,7 @@ function LayersPanel() {
     );
   }
   return (
-    <div className="st-panel-pad">
+    <div className="st-panel-pad" ref={ref}>
       {globals.length > 0 && (
         <>
           <p className="st-label" title={__("Shown above every scene; their motion plays once", "vastcr")}>
@@ -153,6 +168,7 @@ function LayerList({ layers, scope, sceneId }: { layers: VLayer[]; scope: "scene
             role="option"
             aria-selected={selected}
             className="st-layer"
+            data-layer-row={l.id}
             data-hidden={l.hidden ? "true" : undefined}
             data-dragover={drag && over === l.id && drag !== l.id && layers.some((x) => x.id === drag) ? (layers.findIndex((x) => x.id === drag) < layers.findIndex((x) => x.id === l.id) ? "above" : "below") : undefined}
             draggable
