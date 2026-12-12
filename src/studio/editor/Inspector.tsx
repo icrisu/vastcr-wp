@@ -19,6 +19,7 @@ import { groupSelection, ungroupSelection } from "./groupActions";
 import { EffectInspector } from "./EffectInspector";
 import { EFFECT_LABELS } from "./factory";
 import { planMotion } from "./addMotion";
+import { MAX_SCENE, MIN_SCENE, setSceneLength } from "./sceneLength";
 import { revealDelta } from "./reveal";
 import { confirmDialog } from "../ui/Confirm";
 import { InteractionControls, KeyframeTable, PresetPicker, ShadowControls, TextFxControls, toKeyframes } from "./MotionControls";
@@ -787,8 +788,12 @@ function SceneInspector() {
           <input className="st-input" value={scene.name} onChange={(e) => upd({ name: e.target.value.slice(0, 300) || " " }, "Rename scene", true)} />
         </Field>
         <div className="st-row" style={{ marginTop: 8 }}>
-          <NumField label="⏱" title="Duration (ms)" value={scene.duration} min={500} step={250} onChange={(v, c) => upd({ duration: v }, "Scene duration", !c)} />
-          <NumField label="H" title={`Height on ${artboard.name}`} value={H} min={100} step={10} onChange={(v, c) => upd({ heights: { [artboard.id]: v } }, "Scene height", !c)} />
+          <Field label="Length (s)">
+            <NumField label="⟷" title="Scene length (seconds)" value={scene.duration / 1000} min={MIN_SCENE / 1000} max={MAX_SCENE / 1000} step={0.25} precision={3} onChange={(v, c) => setSceneLength(v * 1000, c ? undefined : `scene-length-${scene.id}`)} />
+          </Field>
+          <Field label="Height (px)">
+            <NumField label="H" title={`Height on ${artboard.name}`} value={H} min={100} step={10} onChange={(v, c) => upd({ heights: { [artboard.id]: v } }, "Scene height", !c)} />
+          </Field>
         </div>
         <span className="st-label">Background</span>
         <FillEditor fill={scene.background} onChange={(fill) => upd({ background: fill }, "Background")} />

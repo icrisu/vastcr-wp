@@ -3,13 +3,19 @@ import { ChevronDown, ChevronUp, Copy, Pause, Play, Plus, SkipBack, Trash2, Musi
 import type { VAnimation, VAudioTrack, VLayer, VScene } from "@vastcr/engine/core";
 import { animationTracks, newId, sampleLayer, splitEnd, countUnits, layerTexts } from "@vastcr/engine/core";
 import { addKeyframeAt, moveKeyframeTime } from "./keyframes";
+import { MAX_SCENE, MIN_SCENE, motionEnd, setSceneLength, warnCutMotions } from "./sceneLength";
 import { useEditor, currentScene, selectedAnimationLayer } from "../store";
 import { confirmDialog } from "../ui/Confirm";
+import { NumField } from "../ui/fields";
 import { layerIcon } from "./LeftPanel";
 import { pickMedia } from "../media";
 import { boot } from "../bootstrap";
 
 const NAME_W = 220;
+/** Room after the scene end, so its grip can be dragged to the right (px). */
+const END_PAD = 48;
+/** Dragging the scene end this close to the edge of the timeline scrolls it (px). */
+const EDGE = 24;
 
 export function Timeline() {
   const doc = useEditor((s) => s.doc)!;
@@ -28,18 +34,83 @@ export function Timeline() {
   const bodyRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(800);
   const [zoom, setZoom] = useState(1);
+  const tracksRef = useRef<HTMLDivElement>(null);
+  /** While the scene end is dragged: the scale stays fixed and the tracks only grow, so the grip stays under the pointer. */
+  const [endDrag, setEndDrag] = useState<{ pxPerMs: number; width: number } | null>(null);
+  const stopEndDrag = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopEndDrag.current?.(), []);
 
   useEffect(() => {
     const el = bodyRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(Math.max(300, el.clientWidth - NAME_W - 16)));
+    const ro = new ResizeObserver(() => setWidth(Math.max(300, el.clientWidth - NAME_W - END_PAD)));
     ro.observe(el);
     return () => ro.disconnect();
   }, [open]);
 
-  const pxPerMs = (width * zoom) / Math.max(scene.duration, 1000);
+  const pxPerMs = endDrag?.pxPerMs ?? (width * zoom) / Math.max(scene.duration, 1000);
+  const tracksWidth = Math.max(width * zoom, Math.max(scene.duration, motionEnd(scene)) * pxPerMs, endDrag?.width ?? 0) + END_PAD;
   const zoomBy = (f: number) => setZoom((z) => Math.min(16, Math.max(1, Math.round(z * f * 100) / 100)));
   const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}.${String(Math.floor((ms % 1000) / 10)).padStart(2, "0")}`;
+
+  const dragEnd = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    const body = bodyRef.current;
+    const tracks = tracksRef.current;
+    if (e.button !== 0 || !body || !tracks) return;
+    stopEndDrag.current?.();
+    setPlaying(false);
+    const from = scene.duration;
+    const key = `scene-end-${Date.now()}`;
+    const targets = [...snapTargets(scene, "", playhead).filter((t) => t !== from), motionEnd(scene)];
+    const x0 = e.clientX;
+    const grab = x0 - tracks.getBoundingClientRect().left - from * pxPerMs;
+    let x = x0;
+    let free = false;
+    let raf = 0;
+    const apply = () => {
+      const ms = (x - grab - tracks.getBoundingClientRect().left) / pxPerMs;
+      setSceneLength(snapTo(ms, targets, pxPerMs, free), key);
+      const reached = useEditor.getState().doc?.scenes.find((s) => s.id === scene.id)?.duration ?? from;
+      setEndDrag((d) => ({ pxPerMs, width: Math.max(d?.width ?? tracks.offsetWidth - END_PAD, reached * pxPerMs) }));
+    };
+    const scroll = () => {
+      const r = body.getBoundingClientRect();
+      const before = body.scrollLeft;
+      if (x > x0 + 4 && x > r.right - EDGE) body.scrollLeft += 6;
+      else if (x < x0 - 4 && x < r.left + NAME_W + EDGE) body.scrollLeft -= 6;
+      if (body.scrollLeft !== before) apply();
+      raf = requestAnimationFrame(scroll);
+    };
+    const move = (ev: PointerEvent) => {
+      x = ev.clientX;
+      free = ev.altKey;
+      apply();
+    };
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      stopEndDrag.current = null;
+    };
+    const up = () => {
+      stop();
+      setEndDrag(null);
+      warnCutMotions(from);
+    };
+    stopEndDrag.current = stop;
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    raf = requestAnimationFrame(scroll);
+  };
+
+  const fitToMotions = () => {
+    const end = motionEnd(scene);
+    if (end) setSceneLength(end);
+    else useEditor.getState().notify("info", "This scene has no motions to fit to.");
+  };
 
   const addScene = () => {
     const ns: VScene = { id: newId("s"), name: `Scene ${doc.scenes.length + 1}`, duration: scene.duration, background: scene.background, trigger: scene.trigger, layers: [] };
@@ -56,12 +127,14 @@ export function Timeline() {
           {playing ? <Pause /> : <Play />}
         </button>
         <span className="st-time__clock">
-          {fmt(playhead)} <span>/ {fmt(scene.duration)}</span>
+          {fmt(playhead)} <span>/</span>
+          <NumField key={scene.id} label="⟷" title="Scene length (seconds)" value={scene.duration / 1000} min={MIN_SCENE / 1000} max={MAX_SCENE / 1000} step={0.25} precision={3} onChange={(v, done) => setSceneLength(v * 1000, done ? undefined : `scene-length-${scene.id}`)} />
+          <span>s</span>
         </span>
         <div className="st-scenes" role="tablist" aria-label="Scenes">
           {doc.scenes.map((s, i) => (
             <button key={s.id} role="tab" className="st-scene-chip" aria-pressed={s.id === scene.id} onClick={() => setScene(s.id)}>
-              {i + 1}. {s.name} <small>{(s.duration / 1000).toFixed(1)}s</small>
+              {i + 1}. {s.name} <small>{+(s.duration / 1000).toFixed(2)}s</small>
             </button>
           ))}
           <button className="st-scene-chip" onClick={addScene} aria-label="Add scene">
@@ -116,12 +189,12 @@ export function Timeline() {
             <div className="st-track-name st-track-name--head" />
             {mode === "audio" ? <AudioNames /> : <TrackNames layers={scene.layers} />}
           </div>
-          <div className="st-tracks" style={{ width: width * zoom + 16 }}>
-            <Ruler duration={scene.duration} pxPerMs={pxPerMs} onScrub={setPlayhead} />
+          <div className="st-tracks" ref={tracksRef} style={{ width: tracksWidth }}>
+            <Ruler duration={scene.duration} pxPerMs={pxPerMs} onScrub={setPlayhead} onDragEnd={dragEnd} onFit={fitToMotions} />
             {mode === "audio"
               ? <AudioTracks pxPerMs={pxPerMs} sceneStart={doc.scenes.slice(0, doc.scenes.indexOf(scene)).reduce((s, x) => s + x.duration, 0)} />
               : [...scene.layers].reverse().map((l) => <LayerTrack key={l.id} layer={l} pxPerMs={pxPerMs} scene={scene} />)}
-            <div className="st-scene-end" style={{ left: scene.duration * pxPerMs }} />
+            <div className="st-scene-end" data-dragging={endDrag ? "true" : undefined} style={{ left: scene.duration * pxPerMs }} />
             <div className="st-playhead" style={{ left: playhead * pxPerMs }} />
           </div>
         </div>
@@ -206,7 +279,9 @@ function TrackName({ layer, dragging, marker, ...dnd }: { layer: VLayer; draggin
   );
 }
 
-function Ruler({ duration, pxPerMs, onScrub }: { duration: number; pxPerMs: number; onScrub: (ms: number) => void }) {
+type RulerProps = { duration: number; pxPerMs: number; onScrub: (ms: number) => void; onDragEnd: (e: React.PointerEvent) => void; onFit: () => void };
+
+function Ruler({ duration, pxPerMs, onScrub, onDragEnd, onFit }: RulerProps) {
   const step = pxPerMs * 1000 > 120 ? 500 : 1000;
   const ticks = [];
   for (let t = 0; t <= duration; t += step) ticks.push(t);
@@ -224,13 +299,31 @@ function Ruler({ duration, pxPerMs, onScrub }: { duration: number; pxPerMs: numb
     window.addEventListener("pointerup", up);
   };
   return (
-    <div className="st-ruler" onPointerDown={scrub} role="slider" aria-label="Playhead" aria-valuemin={0} aria-valuemax={duration}>
-      {ticks.map((t) => (
-        <span key={t}>
-          <i style={{ left: t * pxPerMs, height: t % 1000 === 0 ? 12 : 6, top: t % 1000 === 0 ? 14 : 20 }} />
-          {t % 1000 === 0 && <b style={{ left: t * pxPerMs }}>{t / 1000}s</b>}
-        </span>
-      ))}
+    <div className="st-ruler">
+      <div className="st-ruler__scrub" onPointerDown={scrub} role="slider" aria-label="Playhead" aria-valuemin={0} aria-valuemax={duration}>
+        {ticks.map((t) => (
+          <span key={t}>
+            <i style={{ left: t * pxPerMs, height: t % 1000 === 0 ? 12 : 6, top: t % 1000 === 0 ? 14 : 20 }} />
+            {t % 1000 === 0 && <b style={{ left: t * pxPerMs }}>{t / 1000}s</b>}
+          </span>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="st-scene-grip"
+        style={{ left: duration * pxPerMs }}
+        aria-label={`Scene end, ${duration / 1000} seconds. Left and right arrows change the length.`}
+        title="Drag to change the scene length (Alt: free). Double-click to fit the motions."
+        onPointerDown={onDragEnd}
+        onDoubleClick={onFit}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          // The editor nudges the selected layer with the same keys.
+          e.preventDefault();
+          e.stopPropagation();
+          setSceneLength(duration + (e.key === "ArrowRight" ? 250 : -250));
+        }}
+      />
     </div>
   );
 }
@@ -240,6 +333,13 @@ function snapTargets(scene: VScene, except: string, playhead: number): number[] 
   const out = [0, scene.duration, playhead];
   for (const l of scene.layers) for (const a of l.animations ?? []) if (a.id !== except) out.push(a.start, a.start + a.duration);
   return out;
+}
+
+/** Snaps to a nearby target (6 px), else to a 50 ms grid. `free` (Alt) turns it off. */
+function snapTo(ms: number, targets: number[], pxPerMs: number, free: boolean): number {
+  if (free) return Math.round(ms);
+  const near = targets.reduce((best, t) => (Math.abs(t - ms) < Math.abs(best - ms) ? t : best), Infinity);
+  return Math.abs(near - ms) * pxPerMs <= 6 ? near : Math.round(ms / 50) * 50;
 }
 
 function LayerTrack({ layer, pxPerMs, scene }: { layer: VLayer; pxPerMs: number; scene: VScene }) {
@@ -257,12 +357,7 @@ function LayerTrack({ layer, pxPerMs, scene }: { layer: VLayer; pxPerMs: number;
     const x0 = e.clientX;
     const key = `tl-${a.id}-${Date.now()}`;
     const targets = snapTargets(scene, a.id, useEditor.getState().playhead);
-    // Snap to a nearby target (6 px), else to a 50 ms grid; Alt = free.
-    const snap = (ms: number, free: boolean) => {
-      if (free) return Math.round(ms);
-      const near = targets.reduce((best, t) => (Math.abs(t - ms) < Math.abs(best - ms) ? t : best), Infinity);
-      return Math.abs(near - ms) * pxPerMs <= 6 ? near : Math.round(ms / 50) * 50;
-    };
+    const snap = (ms: number, free: boolean) => snapTo(ms, targets, pxPerMs, free);
     const move = (ev: PointerEvent) => {
       const d = (ev.clientX - x0) / pxPerMs;
       let { start, duration } = a;
