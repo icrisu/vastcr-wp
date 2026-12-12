@@ -22,6 +22,8 @@ type EditorState = {
   selection: string[];
   /** Animation selected on the timeline, on the one selected layer. Kept after it is deleted, so a second Delete doesn't take the layer. */
   animationId: string | null;
+  /** Goes up on every selectAnimation, so selecting the same one again scrolls the inspector back to it. */
+  animationFocus: number;
   /** Open section of the layer inspector. null = all closed, as when a layer is first selected. */
   inspectorSection: InspectorSection | null;
   setInspectorSection: (id: InspectorSection | null) => void;
@@ -72,6 +74,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   future: [],
   selection: [],
   animationId: null,
+  animationFocus: 0,
   inspectorSection: null,
   setInspectorSection: (id) => set({ inspectorSection: id }),
   sceneId: null,
@@ -159,7 +162,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     const same = ids.length === old.length && ids.every((id) => old.includes(id));
     set({ selection: ids, animationId: null, editingTextId: null, ...(same ? {} : { inspectorSection: null }) });
   },
-  selectAnimation: (layerId, animationId) => set({ selection: [layerId], animationId, editingTextId: null, inspectorSection: "motion" }),
+  selectAnimation: (layerId, animationId) => set((s) => ({ selection: [layerId], animationId, animationFocus: s.animationFocus + 1, editingTextId: null, inspectorSection: "motion" })),
   setScene: (id) => set({ sceneId: id, selection: [], playhead: 0, editingTextId: null }),
   setArtboard: (id) => set({ artboardId: id }),
   setMode: (m) => set({ mode: m, playing: false, editingTextId: null, ...(m === "preview" ? { selection: [] } : {}), ...(m === "animate" ? { inspectorSection: "motion" as const } : {}) }),

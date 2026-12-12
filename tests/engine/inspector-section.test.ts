@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { revealDelta } from "../../src/studio/editor/reveal";
 import { useEditor } from "../../src/studio/store";
 
 const s = () => useEditor.getState();
@@ -33,5 +34,23 @@ describe("layer inspector accordion", () => {
     expect(s().inspectorSection).toBe("layout");
     s().setMode("animate");
     expect(s().inspectorSection).toBe("motion");
+  });
+
+  it("selecting the same animation again asks for focus again, and closing it keeps Motion open", () => {
+    s().selectAnimation("l1", "a1");
+    const before = s().animationFocus;
+    s().selectAnimation("l1", "a1");
+    expect(s().animationFocus).toBe(before + 1);
+    s().select(["l1"]);
+    expect(s()).toMatchObject({ selection: ["l1"], animationId: null, inspectorSection: "motion" });
+  });
+});
+
+describe("revealDelta", () => {
+  it("scrolls only as far as needed", () => {
+    expect(revealDelta(10, 200, 400)).toBe(0); // visible
+    expect(revealDelta(-50, 100, 400)).toBe(-50); // above
+    expect(revealDelta(300, 500, 400)).toBe(100); // below
+    expect(revealDelta(150, 700, 400)).toBe(150); // taller than the view: its top
   });
 });

@@ -1,5 +1,5 @@
 import { useShallow } from "zustand/react/shallow";
-import { createContext, useContext, useId, useMemo } from "react";
+import { createContext, useContext, useId, useLayoutEffect, useMemo, useRef } from "react";
 import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, AlignLeft, AlignCenter, AlignRight, Trash2, Copy, Plus, X, RotateCcw, ArrowUpToLine, ArrowDownToLine, Image as ImageIcon, Group, Ungroup, ChevronDown } from "lucide-react";
 import type { VAnimation, VDocument, VEasing, VFill, VFrame, VLayer, VPreset, VScene } from "@vastcr/engine/core";
 import { baseArtboard, resolveFrame, resolveFontSize, PRESETS_BY_KIND, PRESET_LABELS, newId, ARTBOARD_PRESETS, sceneHeight } from "@vastcr/engine/core";
@@ -18,6 +18,7 @@ import { groupSelection, ungroupSelection } from "./groupActions";
 import { EffectInspector } from "./EffectInspector";
 import { EFFECT_LABELS } from "./factory";
 import { planMotion } from "./addMotion";
+import { revealDelta } from "./reveal";
 import { confirmDialog } from "../ui/Confirm";
 import { InteractionControls, KeyframeTable, PresetPicker, ShadowControls, TextFxControls, toKeyframes } from "./MotionControls";
 
@@ -54,6 +55,25 @@ function useUpdate() {
 /** Set by LayerInspector: its sections open one at a time. */
 const AccordionContext = createContext<{ open: InspectorSection | null; toggle: (id: InspectorSection) => void } | null>(null);
 
+/** Header button of an accordion item (a panel section, or a motion inside one). */
+function AccordionToggle({ open, bodyId, onToggle, children }: { open: boolean; bodyId: string; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      className="st-section__toggle"
+      aria-expanded={open}
+      aria-controls={open ? bodyId : undefined}
+      onClick={onToggle}
+      onKeyDown={(e) => {
+        if (e.key === " ") e.stopPropagation(); // Space toggles here, it must not play the timeline
+      }}
+    >
+      <ChevronDown size={14} aria-hidden />
+      {children}
+    </button>
+  );
+}
+
 /** A panel section. With an `id`, inside an accordion, its title opens and closes it. */
 function Section({ id, title, children, action }: { id?: InspectorSection; title: string; children: React.ReactNode; action?: React.ReactNode }) {
   const accordion = useContext(AccordionContext);
@@ -73,19 +93,9 @@ function Section({ id, title, children, action }: { id?: InspectorSection; title
   return (
     <section className="st-section st-section--acc" data-open={open}>
       <div className="st-section__head">
-        <button
-          type="button"
-          className="st-section__toggle"
-          aria-expanded={open}
-          aria-controls={open ? bodyId : undefined}
-          onClick={() => accordion.toggle(id)}
-          onKeyDown={(e) => {
-            if (e.key === " ") e.stopPropagation(); // Space toggles here, it must not play the timeline
-          }}
-        >
-          <ChevronDown size={14} aria-hidden />
+        <AccordionToggle open={open} bodyId={bodyId} onToggle={() => accordion.toggle(id)}>
           <span className="st-section__title">{title}</span>
-        </button>
+        </AccordionToggle>
         {action}
       </div>
       {open && (
@@ -563,7 +573,6 @@ export function FillEditor({ fill, onChange, allowNone }: { fill: VFill; onChang
 /* ───────── motion ───────── */
 function MotionSection({ layer, scene }: { layer: VLayer; scene: VScene }) {
   const dispatch = useEditor((s) => s.dispatch);
-  const playhead = useEditor((s) => s.playhead);
   const add = async (kind: "in" | "out" | "loop") => {
     const { animation, sceneDuration, repeats } = planMotion(layer, scene, kind);
     if (repeats && kind !== "loop" && !(await confirmRepeat(kind, repeats, layer.name))) return;
@@ -574,7 +583,6 @@ function MotionSection({ layer, scene }: { layer: VLayer; scene: VScene }) {
     s.selectAnimation(layer.id, animation.id);
     if (sceneDuration) s.notify("info", `Scene extended to ${+(sceneDuration / 1000).toFixed(2)} s to fit the new motion.`);
   };
-  const set = (a: VAnimation, patch: Partial<VAnimation>, live = false) => dispatch([{ op: "setAnimation", layerId: layer.id, animation: { ...a, ...patch } }], "Edit animation", live ? { coalesce: `anim-${a.id}` } : undefined);
   return (
     <Section
       id="motion"
@@ -591,39 +599,81 @@ function MotionSection({ layer, scene }: { layer: VLayer; scene: VScene }) {
     >
       {(layer.animations ?? []).length === 0 && <p className="st-hint">No animation. Add an entrance to bring this layer in with intent.</p>}
       {(layer.animations ?? []).map((a) => (
-        <div key={a.id} style={{ border: "1px solid var(--st-border)", borderRadius: 9, padding: 10, marginBottom: 8, background: "var(--st-bg)" }}>
-          <div className="st-inline" style={{ marginBottom: 8 }}>
-            <span className={`st-badge ${a.kind === "in" ? "st-badge--accent" : ""}`}>{a.kind}</span>
-            <span style={{ flex: 1, fontSize: 12 }}>{a.tracks?.length ? "Custom keyframes" : a.preset ? PRESET_LABELS[a.preset] : ""}</span>
-            {!a.tracks?.length && !a.split?.typewriter && (
-              <button className="st-btn st-btn--ghost" style={{ height: 22, padding: "0 6px", fontSize: 11 }} title="Edit this motion as keyframes on the timeline" onClick={() => set(a, toKeyframes(a))}>
-                Keyframes
-              </button>
-            )}
-            <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label="Remove animation" onClick={() => dispatch([{ op: "removeAnimation", layerId: layer.id, animationId: a.id }], "Remove animation")}>
-              <X size={13} />
-            </button>
-          </div>
-          {!a.split?.typewriter && <PresetPicker kind={a.kind} value={a.preset} custom={!!a.tracks?.length} onPick={(p: VPreset) => set(a, { preset: p, tracks: undefined })} />}
-          {layer.type === "text" && <TextFxControls anim={a} onChange={(p, live) => set(a, p, live)} />}
+        <MotionItem key={a.id} layer={layer} a={a} />
+      ))}
+    </Section>
+  );
+}
+
+const seconds = (ms: number) => String(+(ms / 1000).toFixed(2));
+
+/** One motion of the layer. The open one is the animation selected on the timeline, so the two always match. */
+function MotionItem({ layer, a }: { layer: VLayer; a: VAnimation }) {
+  const dispatch = useEditor((s) => s.dispatch);
+  const playhead = useEditor((s) => s.playhead);
+  const open = useEditor((s) => s.animationId === a.id);
+  const focus = useEditor((s) => s.animationFocus);
+  const ref = useRef<HTMLDivElement>(null);
+  const bodyId = useId();
+  const set = (patch: Partial<VAnimation>, live = false) => dispatch([{ op: "setAnimation", layerId: layer.id, animation: { ...a, ...patch } }], "Edit animation", live ? { coalesce: `anim-${a.id}` } : undefined);
+
+  // Opened here or from the timeline: bring it into view in the panel.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const view = el?.closest(".st-scroll");
+    if (!open || !el || !view) return;
+    const item = el.getBoundingClientRect();
+    const area = view.getBoundingClientRect();
+    view.scrollTop += revealDelta(item.top - area.top, item.bottom - area.top, view.clientHeight);
+  }, [open, focus]);
+
+  const toggle = () => {
+    const s = useEditor.getState();
+    if (open) return s.select([layer.id]);
+    s.selectAnimation(layer.id, a.id);
+    // Only from here: scrolling the timeline while a bar is being dragged would make it jump.
+    requestAnimationFrame(() => document.querySelector('.st-anim[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+  };
+
+  return (
+    <div className="st-motion" data-open={open} ref={ref}>
+      <div className="st-motion__head">
+        <AccordionToggle open={open} bodyId={bodyId} onToggle={toggle}>
+          <span className={`st-badge ${a.kind === "in" ? "st-badge--accent" : ""}`}>{a.kind}</span>
+          <span className="st-motion__name">{a.tracks?.length ? "Custom keyframes" : a.preset ? PRESET_LABELS[a.preset] : ""}</span>
+          <span className="st-motion__time">{a.kind === "loop" ? `from ${seconds(a.start)} s` : `${seconds(a.start)}–${seconds(a.start + a.duration)} s`}</span>
+        </AccordionToggle>
+        <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label="Remove animation" onClick={() => dispatch([{ op: "removeAnimation", layerId: layer.id, animationId: a.id }], "Remove animation")}>
+          <X size={13} />
+        </button>
+      </div>
+      {open && (
+        <div className="st-motion__body" id={bodyId}>
+          {!a.split?.typewriter && <PresetPicker kind={a.kind} value={a.preset} custom={!!a.tracks?.length} onPick={(p: VPreset) => set({ preset: p, tracks: undefined })} />}
+          {layer.type === "text" && <TextFxControls anim={a} onChange={(p, live) => set(p, live)} />}
           {!!a.tracks?.length && (
             <KeyframeTable anim={a} playhead={playhead} onChange={(next, label, live) => dispatch([{ op: "setAnimation", layerId: layer.id, animation: next }], label, live ? { coalesce: `kf-${a.id}` } : undefined)} />
           )}
           <div className="st-row">
-            <NumField label="▸" title="Start (ms)" value={a.start} min={0} step={50} onChange={(v, c) => set(a, { start: v }, !c)} />
-            <NumField label="⟷" title="Duration (ms)" value={a.duration} min={16} step={50} onChange={(v, c) => set(a, { duration: v }, !c)} />
+            <NumField label="▸" title="Start (ms)" value={a.start} min={0} step={50} onChange={(v, c) => set({ start: v }, !c)} />
+            <NumField label="⟷" title="Duration (ms)" value={a.duration} min={16} step={50} onChange={(v, c) => set({ duration: v }, !c)} />
           </div>
           <div className="st-row">
-            <select className="st-select" aria-label="Easing" value={a.easing} onChange={(e) => set(a, { easing: e.target.value as VEasing })}>
+            <select className="st-select" aria-label="Easing" value={a.easing} onChange={(e) => set({ easing: e.target.value as VEasing })}>
               {EASINGS.map((e) => (
                 <option key={e}>{e}</option>
               ))}
             </select>
-            <NumField label="✦" title="Intensity" value={a.intensity} min={0} max={5} step={0.1} precision={1} onChange={(v, c) => set(a, { intensity: v }, !c)} />
+            <NumField label="✦" title="Intensity" value={a.intensity} min={0} max={5} step={0.1} precision={1} onChange={(v, c) => set({ intensity: v }, !c)} />
           </div>
+          {!a.tracks?.length && !a.split?.typewriter && (
+            <button className="st-btn" style={{ width: "100%" }} title="Edit this motion as keyframes on the timeline" onClick={() => set(toKeyframes(a))}>
+              Edit as keyframes
+            </button>
+          )}
         </div>
-      ))}
-    </Section>
+      )}
+    </div>
   );
 }
 
