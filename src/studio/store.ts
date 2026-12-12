@@ -14,6 +14,9 @@ export type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
  */
 export type InspectorSection = "type" | "layout" | "appearance" | "motion" | "scroll" | "interaction" | "link" | "a11y" | "scene" | "artboard" | "project" | "brand" | "artboards";
 
+/** Accordion sections of the project editor's Add panel. */
+export type AddGroup = "typography" | "elements" | "effects";
+
 type HistoryEntry = { label: string; forward: VOperation[]; inverse: VOperation[]; key?: string; at: number };
 
 type EditorState = {
@@ -36,6 +39,9 @@ type EditorState = {
   /** The mode preview was opened from, restored on exit. */
   previewFrom: Mode;
   panel: LeftPanel;
+  /** Open section of the Add panel, null = all closed. Kept here because adding an item switches to Layers, which unmounts the panel. */
+  addGroup: AddGroup | null;
+  setAddGroup: (g: AddGroup | null) => void;
   zoom: number | "fit";
   playhead: number;
   playing: boolean;
@@ -90,6 +96,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   mode: "design",
   previewFrom: "design",
   panel: "layers",
+  addGroup: null,
+  setAddGroup: (g) => set({ addGroup: g }),
   zoom: "fit",
   playhead: 0,
   playing: false,

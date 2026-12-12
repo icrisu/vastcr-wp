@@ -1,6 +1,6 @@
 import { useShallow } from "zustand/react/shallow";
-import { createContext, useContext, useId, useLayoutEffect, useMemo, useRef } from "react";
-import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, AlignLeft, AlignCenter, AlignRight, Trash2, Copy, Plus, X, RotateCcw, ArrowUpToLine, ArrowDownToLine, Image as ImageIcon, Group, Ungroup, ChevronDown } from "lucide-react";
+import { useId, useLayoutEffect, useMemo, useRef } from "react";
+import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, AlignLeft, AlignCenter, AlignRight, Trash2, Copy, Plus, X, RotateCcw, ArrowUpToLine, ArrowDownToLine, Image as ImageIcon, Group, Ungroup } from "lucide-react";
 import type { VAnimation, VDocument, VEasing, VFill, VFrame, VLayer, VPreset, VScene } from "@vastcr/engine/core";
 import { baseArtboard, resolveFrame, resolveFontSize, PRESETS_BY_KIND, PRESET_LABELS, newId, ARTBOARD_PRESETS, sceneHeight } from "@vastcr/engine/core";
 
@@ -9,7 +9,8 @@ function artboardOf(doc: VDocument, id?: string) {
 }
 import type { VOperation } from "@vastcr/engine/ops";
 import { adaptSceneToArtboard } from "@vastcr/engine/build";
-import { useEditor, currentArtboard, currentScene, selectedLayers, type InspectorSection } from "../store";
+import { useEditor, currentArtboard, currentScene, selectedLayers } from "../store";
+import { Accordion, AccordionToggle, Section } from "../ui/Accordion";
 import { NumField, ColorField, Seg, Field } from "../ui/fields";
 import { FONTS } from "../../shared/fonts";
 import { pickMedia } from "../media";
@@ -52,64 +53,14 @@ function useUpdate() {
   };
 }
 
-const AccordionContext = createContext<{ open: InspectorSection | null; toggle: (id: InspectorSection) => void } | null>(null);
-
-/** The sections inside open one at a time. */
-function Accordion({ children }: { children: React.ReactNode }) {
+/** The inspector's sections, one open at a time. */
+function InspectorAccordion({ children }: { children: React.ReactNode }) {
   const open = useEditor((s) => s.inspectorSection);
   const setOpen = useEditor((s) => s.setInspectorSection);
-  return <AccordionContext.Provider value={{ open, toggle: (id) => setOpen(id === open ? null : id) }}>{children}</AccordionContext.Provider>;
-}
-
-/** Header button of an accordion item (a panel section, or a motion inside one). */
-function AccordionToggle({ open, bodyId, onToggle, children }: { open: boolean; bodyId: string; onToggle: () => void; children: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      className="st-section__toggle"
-      aria-expanded={open}
-      aria-controls={open ? bodyId : undefined}
-      onClick={onToggle}
-      onKeyDown={(e) => {
-        if (e.key === " ") e.stopPropagation(); // Space toggles here, it must not play the timeline
-      }}
-    >
-      <ChevronDown size={14} aria-hidden />
+    <Accordion open={open} onChange={setOpen}>
       {children}
-    </button>
-  );
-}
-
-/** A panel section. With an `id`, inside an accordion, its title opens and closes it. */
-function Section({ id, title, children, action }: { id?: InspectorSection; title: string; children: React.ReactNode; action?: React.ReactNode }) {
-  const accordion = useContext(AccordionContext);
-  const bodyId = useId();
-  if (!id || !accordion) {
-    return (
-      <section className="st-section">
-        <div className="st-section__head">
-          <span className="st-section__title">{title}</span>
-          {action}
-        </div>
-        {children}
-      </section>
-    );
-  }
-  const open = accordion.open === id;
-  return (
-    <section className="st-section st-section--acc" data-open={open}>
-      <div className="st-section__head">
-        <AccordionToggle open={open} bodyId={bodyId} onToggle={() => accordion.toggle(id)}>
-          <span className="st-section__title">{title}</span>
-        </AccordionToggle>
-        {action}
-      </div>
-      {open && (
-        <div className="st-section__body" id={bodyId}>
-          {children}
-        </div>
-      )}
-    </section>
+    </Accordion>
   );
 }
 
@@ -180,7 +131,7 @@ function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: bo
 
   const motion = <MotionSection layer={layer} scene={scene} />;
   return (
-    <Accordion>
+    <InspectorAccordion>
       <div className="st-section" style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span className="st-layer__icon" style={{ background: "var(--st-raised)", borderRadius: 7, width: 28, height: 28 }}>
           <Icon size={14} />
@@ -311,7 +262,7 @@ function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: bo
           Decorative (hidden from assistive technology)
         </label>
       </Section>
-    </Accordion>
+    </InspectorAccordion>
   );
 }
 
@@ -830,7 +781,7 @@ function SceneInspector() {
   const H = sceneHeight(scene, artboard);
   const missingPresets = useMemo(() => Object.keys(ARTBOARD_PRESETS).filter((k) => !doc.artboards.some((a) => a.id === k)), [doc.artboards]);
   return (
-    <Accordion>
+    <InspectorAccordion>
       <Section id="scene" title="Scene">
         <Field label="Name">
           <input className="st-input" value={scene.name} onChange={(e) => upd({ name: e.target.value.slice(0, 300) || " " }, "Rename scene", true)} />
@@ -977,7 +928,7 @@ function SceneInspector() {
           </select>
         )}
       </Section>
-    </Accordion>
+    </InspectorAccordion>
   );
 }
 

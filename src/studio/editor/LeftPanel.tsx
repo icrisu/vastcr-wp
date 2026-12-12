@@ -37,6 +37,7 @@ import { analyzeDocument } from "@vastcr/engine/analyze";
 import type { VOperation } from "@vastcr/engine/ops";
 import { useEditor, currentArtboard, currentScene, type LeftPanel as Panel } from "../store";
 import { TEXT_PRESETS, EFFECT_LABELS, makeButton, makeEffect, makeGallery, makeHotspot, makeImage, makeProductCard, makeShape, makeText, makeVideo, sceneH } from "./factory";
+import { Accordion, Section } from "../ui/Accordion";
 import { pickMedia } from "../media";
 import { api, type Product } from "../api";
 import { boot } from "../bootstrap";
@@ -263,118 +264,119 @@ function useInsert() {
 function AddPanel() {
   const { doc, artboard, h, insert } = useInsert();
   const canUpload = boot().user.canUpload;
+  const open = useEditor((s) => s.addGroup);
+  const setOpen = useEditor((s) => s.setAddGroup);
   return (
-    <div className="st-panel-pad">
-      <p className="st-label">Typography</p>
-      {TEXT_PRESETS.map((p) => (
-        <button key={p.key} className="st-textpreset" onClick={() => insert(makeText(doc, artboard, h, p.key))}>
-          <span
-            style={{
-              fontFamily: fontStack(p.style.fontFamily, fontCategory(p.style.fontFamily)),
-              fontSize: Math.min(28, Math.max(12, p.style.fontSize / 4.2)),
-              fontWeight: p.style.fontWeight,
-              letterSpacing: `${p.style.letterSpacing ?? 0}em`,
-              textTransform: (p.style as { transform?: "uppercase" }).transform,
-              fontStyle: (p.style as { italic?: boolean }).italic ? "italic" : undefined,
-              lineHeight: 1.15,
-              display: "block",
-            }}
-          >
-            {p.label}
-          </span>
-        </button>
-      ))}
-      <p className="st-label" style={{ marginTop: 14 }}>
-        Elements
-      </p>
-      <div className="st-tiles">
-        <button className="st-tile" onClick={() => insert(makeShape(doc, artboard, h, "rect"))}>
-          <Square /> Rectangle
-        </button>
-        <button className="st-tile" onClick={() => insert(makeShape(doc, artboard, h, "ellipse"))}>
-          <Circle /> Ellipse
-        </button>
-        <button className="st-tile" onClick={() => insert(makeShape(doc, artboard, h, "line"))}>
-          <Minus /> Line
-        </button>
-        <button className="st-tile" onClick={() => insert(makeButton(doc, artboard, h))}>
-          <MousePointerClick /> Button
-        </button>
-        <button className="st-tile" onClick={() => insert(makeHotspot(doc, artboard, h))}>
-          <Crosshair /> Hotspot
-        </button>
-        {canUpload && (
-          <>
-            <button
-              className="st-tile"
-              onClick={async () => {
-                const [a] = await pickMedia({ type: "image", title: "Add an image" });
-                if (a) insert(makeImage(doc, artboard, h, a), [a]);
+    <Accordion open={open} onChange={setOpen}>
+      <Section id="typography" title="Typography">
+        {TEXT_PRESETS.map((p) => (
+          <button key={p.key} className="st-textpreset" onClick={() => insert(makeText(doc, artboard, h, p.key))}>
+            <span
+              style={{
+                fontFamily: fontStack(p.style.fontFamily, fontCategory(p.style.fontFamily)),
+                fontSize: Math.min(28, Math.max(12, p.style.fontSize / 4.2)),
+                fontWeight: p.style.fontWeight,
+                letterSpacing: `${p.style.letterSpacing ?? 0}em`,
+                textTransform: (p.style as { transform?: "uppercase" }).transform,
+                fontStyle: (p.style as { italic?: boolean }).italic ? "italic" : undefined,
+                lineHeight: 1.15,
+                display: "block",
               }}
             >
-              <ImageIcon /> Image
-            </button>
-            <button
-              className="st-tile"
-              onClick={async () => {
-                const [a] = await pickMedia({ type: "video", title: "Add a video" });
-                if (a) insert(makeVideo(doc, artboard, h, a), [a]);
-              }}
-            >
-              <Film /> Video
-            </button>
-            <button
-              className="st-tile"
-              onClick={async () => {
-                const list = await pickMedia({ type: "image", multiple: true, title: "Choose gallery images" });
-                if (list.length) insert(makeGallery(doc, artboard, h, list.slice(0, 60)), list.slice(0, 60));
-              }}
-            >
-              <LayoutGrid /> Gallery
-            </button>
-          </>
-        )}
-      </div>
-      <p className="st-label" style={{ marginTop: 14 }}>
-        Effects
-      </p>
-      <div className="st-tiles">
-        <button className="st-tile" title="Snow, dust, bokeh, confetti, rain, embers or stars" onClick={() => insert(makeEffect(doc, artboard, h, "particles"))}>
-          <Sparkles /> {EFFECT_LABELS.particles}
-        </button>
-        <button className="st-tile" title="A slowly moving colour field" onClick={() => insert(makeEffect(doc, artboard, h, "gradientFlow"))}>
-          <Waves /> {EFFECT_LABELS.gradientFlow}
-        </button>
-        <button className="st-tile" title="An endless line of text" onClick={() => insert(makeEffect(doc, artboard, h, "marquee"))}>
-          <TextCursorInput /> {EFFECT_LABELS.marquee}
-        </button>
-        {canUpload && (
-          <>
-            <button
-              className="st-tile"
-              title="An endless strip of images"
-              onClick={async () => {
-                const list = await pickMedia({ type: "image", multiple: true, title: "Choose filmstrip images" });
-                if (list.length) insert(makeEffect(doc, artboard, h, "filmstrip", list.slice(0, 40)), list.slice(0, 40));
-              }}
-            >
-              <GalleryHorizontal /> {EFFECT_LABELS.filmstrip}
-            </button>
-            <button
-              className="st-tile"
-              title="Drag to compare two images"
-              onClick={async () => {
-                const list = await pickMedia({ type: "image", multiple: true, title: "Choose the before and after images (2)" });
-                if (list.length >= 2) insert(makeEffect(doc, artboard, h, "beforeAfter", list.slice(0, 2)), list.slice(0, 2));
-                else if (list.length) useEditor.getState().notify("error", "Choose two images: before, then after.");
-              }}
-            >
-              <SplitSquareHorizontal /> {EFFECT_LABELS.beforeAfter}
-            </button>
-          </>
-        )}
-      </div>
-    </div>
+              {p.label}
+            </span>
+          </button>
+        ))}
+      </Section>
+      <Section id="elements" title="Elements">
+        <div className="st-tiles">
+          <button className="st-tile" onClick={() => insert(makeShape(doc, artboard, h, "rect"))}>
+            <Square /> Rectangle
+          </button>
+          <button className="st-tile" onClick={() => insert(makeShape(doc, artboard, h, "ellipse"))}>
+            <Circle /> Ellipse
+          </button>
+          <button className="st-tile" onClick={() => insert(makeShape(doc, artboard, h, "line"))}>
+            <Minus /> Line
+          </button>
+          <button className="st-tile" onClick={() => insert(makeButton(doc, artboard, h))}>
+            <MousePointerClick /> Button
+          </button>
+          <button className="st-tile" onClick={() => insert(makeHotspot(doc, artboard, h))}>
+            <Crosshair /> Hotspot
+          </button>
+          {canUpload && (
+            <>
+              <button
+                className="st-tile"
+                onClick={async () => {
+                  const [a] = await pickMedia({ type: "image", title: "Add an image" });
+                  if (a) insert(makeImage(doc, artboard, h, a), [a]);
+                }}
+              >
+                <ImageIcon /> Image
+              </button>
+              <button
+                className="st-tile"
+                onClick={async () => {
+                  const [a] = await pickMedia({ type: "video", title: "Add a video" });
+                  if (a) insert(makeVideo(doc, artboard, h, a), [a]);
+                }}
+              >
+                <Film /> Video
+              </button>
+              <button
+                className="st-tile"
+                onClick={async () => {
+                  const list = await pickMedia({ type: "image", multiple: true, title: "Choose gallery images" });
+                  if (list.length) insert(makeGallery(doc, artboard, h, list.slice(0, 60)), list.slice(0, 60));
+                }}
+              >
+                <LayoutGrid /> Gallery
+              </button>
+            </>
+          )}
+        </div>
+      </Section>
+      <Section id="effects" title="Effects">
+        <div className="st-tiles">
+          <button className="st-tile" title="Snow, dust, bokeh, confetti, rain, embers or stars" onClick={() => insert(makeEffect(doc, artboard, h, "particles"))}>
+            <Sparkles /> {EFFECT_LABELS.particles}
+          </button>
+          <button className="st-tile" title="A slowly moving colour field" onClick={() => insert(makeEffect(doc, artboard, h, "gradientFlow"))}>
+            <Waves /> {EFFECT_LABELS.gradientFlow}
+          </button>
+          <button className="st-tile" title="An endless line of text" onClick={() => insert(makeEffect(doc, artboard, h, "marquee"))}>
+            <TextCursorInput /> {EFFECT_LABELS.marquee}
+          </button>
+          {canUpload && (
+            <>
+              <button
+                className="st-tile"
+                title="An endless strip of images"
+                onClick={async () => {
+                  const list = await pickMedia({ type: "image", multiple: true, title: "Choose filmstrip images" });
+                  if (list.length) insert(makeEffect(doc, artboard, h, "filmstrip", list.slice(0, 40)), list.slice(0, 40));
+                }}
+              >
+                <GalleryHorizontal /> {EFFECT_LABELS.filmstrip}
+              </button>
+              <button
+                className="st-tile"
+                title="Drag to compare two images"
+                onClick={async () => {
+                  const list = await pickMedia({ type: "image", multiple: true, title: "Choose the before and after images (2)" });
+                  if (list.length >= 2) insert(makeEffect(doc, artboard, h, "beforeAfter", list.slice(0, 2)), list.slice(0, 2));
+                  else if (list.length) useEditor.getState().notify("error", "Choose two images: before, then after.");
+                }}
+              >
+                <SplitSquareHorizontal /> {EFFECT_LABELS.beforeAfter}
+              </button>
+            </>
+          )}
+        </div>
+      </Section>
+    </Accordion>
   );
 }
 
