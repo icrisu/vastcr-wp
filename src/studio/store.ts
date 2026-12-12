@@ -17,6 +17,8 @@ type EditorState = {
   past: HistoryEntry[];
   future: HistoryEntry[];
   selection: string[];
+  /** Animation selected on the timeline, on the one selected layer. Kept after it is deleted, so a second Delete doesn't take the layer. */
+  animationId: string | null;
   sceneId: string | null;
   artboardId: string | null;
   mode: Mode;
@@ -38,6 +40,7 @@ type EditorState = {
   undo: () => void;
   redo: () => void;
   select: (ids: string[]) => void;
+  selectAnimation: (layerId: string, animationId: string) => void;
   setScene: (id: string) => void;
   setArtboard: (id: string) => void;
   setMode: (m: Mode) => void;
@@ -62,6 +65,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   past: [],
   future: [],
   selection: [],
+  animationId: null,
   sceneId: null,
   artboardId: null,
   mode: "design",
@@ -141,7 +145,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     scheduleSave(get);
   },
 
-  select: (ids) => set({ selection: ids, editingTextId: null }),
+  select: (ids) => set({ selection: ids, animationId: null, editingTextId: null }),
+  selectAnimation: (layerId, animationId) => set({ selection: [layerId], animationId, editingTextId: null }),
   setScene: (id) => set({ sceneId: id, selection: [], playhead: 0, editingTextId: null }),
   setArtboard: (id) => set({ artboardId: id }),
   setMode: (m) => set({ mode: m, playing: false, editingTextId: null, ...(m === "preview" ? { selection: [] } : {}) }),
@@ -231,4 +236,9 @@ export function currentArtboard(s: Pick<EditorState, "doc" | "artboardId">) {
 export function selectedLayers(s: Pick<EditorState, "doc" | "selection">): VLayer[] {
   if (!s.doc) return [];
   return s.selection.map((id) => findLayer(s.doc!, id)?.layer).filter(Boolean) as VLayer[];
+}
+/** The selected layer holding the animation selected on the timeline, or null (none selected, or just deleted). */
+export function selectedAnimationLayer(s: Pick<EditorState, "doc" | "selection" | "animationId">): VLayer | null {
+  if (!s.animationId) return null;
+  return selectedLayers(s).find((l) => l.animations?.some((a) => a.id === s.animationId)) ?? null;
 }

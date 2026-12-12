@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, Copy, Pause, Play, Plus, SkipBack, Trash2, Musi
 import type { VAnimation, VAudioTrack, VLayer, VScene } from "@vastcr/engine/core";
 import { animationTracks, newId, sampleLayer, splitEnd, countUnits, layerTexts } from "@vastcr/engine/core";
 import { addKeyframeAt, moveKeyframeTime } from "./keyframes";
-import { useEditor, currentScene } from "../store";
+import { useEditor, currentScene, selectedAnimationLayer } from "../store";
 import { layerIcon } from "./LeftPanel";
 import { pickMedia } from "../media";
 import { boot } from "../bootstrap";
@@ -22,6 +22,8 @@ export function Timeline() {
   const setScene = useEditor((s) => s.setScene);
   const dispatch = useEditor((s) => s.dispatch);
   const mode = useEditor((s) => s.mode);
+  const animationId = useEditor((s) => s.animationId);
+  const animLayer = useEditor(selectedAnimationLayer);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(800);
   const [zoom, setZoom] = useState(1);
@@ -65,6 +67,13 @@ export function Timeline() {
             <Plus size={13} />
           </button>
         </div>
+        {open && mode !== "audio" && animLayer && animationId && (
+          <span className="st-tipwrap" style={{ flex: "none" }} title={animLayer.locked ? "Unlock the layer to delete its animation." : "Delete the selected animation (Delete)"}>
+            <button className="st-btn st-btn--danger-solid" style={{ height: 24, padding: "0 8px", gap: 5, fontSize: 12 }} disabled={!!animLayer.locked} onClick={() => dispatch([{ op: "removeAnimation", layerId: animLayer.id, animationId }], "Remove animation")}>
+              <Trash2 style={{ width: 13, height: 13 }} /> Delete motion
+            </button>
+          </span>
+        )}
         <button className="st-btn st-btn--ghost st-icon-btn" aria-label="Duplicate scene" title="Duplicate scene" onClick={() => {
           const id = newId("s");
           if (dispatch([{ op: "duplicateScene", sceneId: scene.id, newId: id }], "Duplicate scene")) setScene(id);
@@ -234,13 +243,15 @@ function snapTargets(scene: VScene, except: string, playhead: number): number[] 
 
 function LayerTrack({ layer, pxPerMs, scene }: { layer: VLayer; pxPerMs: number; scene: VScene }) {
   const selected = useEditor((s) => s.selection.includes(layer.id));
+  const animationId = useEditor((s) => s.animationId);
   const select = useEditor((s) => s.select);
+  const selectAnimation = useEditor((s) => s.selectAnimation);
   const dispatch = useEditor((s) => s.dispatch);
   const setMode = useEditor((s) => s.setMode);
 
   const drag = (e: React.PointerEvent, a: VAnimation, edge: "move" | "l" | "r") => {
     e.stopPropagation();
-    select([layer.id]);
+    selectAnimation(layer.id, a.id);
     if (layer.locked) return;
     const x0 = e.clientX;
     const key = `tl-${a.id}-${Date.now()}`;
@@ -279,6 +290,7 @@ function LayerTrack({ layer, pxPerMs, scene }: { layer: VLayer; pxPerMs: number;
   /** Drags every keyframe at time `t` (0..1 of the bar) along the bar. */
   const dragKf = (e: React.PointerEvent, a: VAnimation, t: number, barEl: HTMLElement) => {
     e.stopPropagation();
+    selectAnimation(layer.id, a.id);
     if (layer.locked) return;
     const rect = barEl.getBoundingClientRect();
     const key = `kf-${a.id}-${Date.now()}`;
@@ -312,6 +324,7 @@ function LayerTrack({ layer, pxPerMs, scene }: { layer: VLayer; pxPerMs: number;
           {tail > 0 && <span className="st-anim__tail" style={{ left: end * pxPerMs, width: tail * pxPerMs }} aria-hidden title="Later letters/words finish here" />}
           <div
             className="st-anim"
+            aria-selected={selected && animationId === a.id}
             data-kind={a.kind}
             data-custom={custom ? "true" : undefined}
             style={{ left: a.start * pxPerMs, width: Math.max(14, (end - a.start) * pxPerMs) }}
@@ -324,7 +337,7 @@ function LayerTrack({ layer, pxPerMs, scene }: { layer: VLayer; pxPerMs: number;
               const anim = addKeyframeAt(a, (e.clientX - r.left) / r.width, (tt) => sampleLayer({ animations: [{ ...a, start: 0, duration: 1 }] }, tt));
               if (anim) dispatch([{ op: "setAnimation", layerId: layer.id, animation: anim }], "Add keyframe");
             }}
-            title={`${a.preset ?? "custom"}${a.split ? (a.split.typewriter ? " · typewriter" : ` · by ${a.split.by === "chars" ? "letter" : "word"}`) : ""} · ${a.start}–${a.start + a.duration} ms${custom ? " · double-click to add a keyframe" : ""}`}
+            title={`${a.preset ?? "custom"}${a.split ? (a.split.typewriter ? " · typewriter" : ` · by ${a.split.by === "chars" ? "letter" : "word"}`) : ""} · ${a.start}–${a.start + a.duration} ms${custom ? " · double-click to add a keyframe" : ""}${layer.locked ? "" : " · Delete to remove"}`}
           >
             <span className="st-anim__grip st-anim__grip--l" onPointerDown={(e) => drag(e, a, "l")} />
             {a.preset ?? "custom"}

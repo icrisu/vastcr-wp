@@ -175,7 +175,7 @@ function Artboard({ doc, scene, artboard, zoom, time }: { doc: ReturnType<typeof
       if (!ids.includes(layer.id)) {
         ids = [layer.id];
         select(ids);
-      }
+      } else if (state.animationId) select(ids); // Back to the layer from a timeline bar.
       const movable = ids.map((id) => canvasLayers.find((l) => l.id === id)).filter((l): l is VLayer => !!l && !l.locked);
       if (!movable.length) return;
       const start = toArtboard(e.clientX, e.clientY);

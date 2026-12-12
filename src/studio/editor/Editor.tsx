@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { useEditor, currentScene, selectedLayers } from "../store";
+import { useEditor, currentScene, selectedLayers, selectedAnimationLayer } from "../store";
 import { TopBar } from "./TopBar";
 import { LeftPanel } from "./LeftPanel";
 import { Canvas } from "./Canvas";
@@ -128,6 +128,13 @@ function useKeyboard(notify: (k: "info" | "error" | "success", t: string) => voi
       if (!sel.length) return;
       if (e.key === "Delete" || e.key === "Backspace") {
         e.preventDefault();
+        if (s.animationId) {
+          // A timeline bar is selected: delete that animation, never its layer.
+          const layer = selectedAnimationLayer(s);
+          if (layer?.locked) notify("info", "Unlock the layer to delete its animation.");
+          else if (layer) s.dispatch([{ op: "removeAnimation", layerId: layer.id, animationId: s.animationId }], "Remove animation");
+          return;
+        }
         s.dispatch(sel.map((l) => ({ op: "deleteLayer", layerId: l.id }) as VOperation), sel.length > 1 ? "Delete layers" : "Delete layer");
         return;
       }
