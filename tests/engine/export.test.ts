@@ -3,7 +3,7 @@ import { createBlankDocument } from "@vastcr/engine/build";
 import { validateDocument, type VDocument } from "@vastcr/engine/schema";
 import { formatSize, lengthWarnings, pickArtboard, placeStage, sameShape } from "../../src/studio/export/formats";
 import { transitionDir, transitionFrame, transitionProgress } from "../../src/studio/export/transitions";
-import { trackWindow } from "../../src/studio/export/audio";
+import { envelope, gainAt, scheduleTrack, sourcePosition, trackWindow } from "../../src/studio/export/audio";
 
 const ab = (id: string, width: number, height: number) => ({ id, name: id, preset: "custom", width, height }) as VDocument["artboards"][number];
 
@@ -76,6 +76,49 @@ describe("export audio", () => {
     expect(trackWindow({ scenes }, track, 3000, 10_000)).toEqual({ at: 500, len: 3000 });
     expect(trackWindow({ scenes }, { ...track, loop: true }, 3000, 10_000)).toEqual({ at: 500, len: 9500 });
     expect(trackWindow({ scenes }, { ...track, sceneId: "missing" }, 3000, 10_000)).toBeNull();
+  });
+
+  it("fades in and out, and fits both fades into a short clip", () => {
+    const faded = { ...track, volume: 0.8, fadeIn: 1000, fadeOut: 2000 };
+    const points = envelope(faded, 10_000);
+    expect(gainAt(points, 0)).toBe(0);
+    expect(gainAt(points, 500)).toBeCloseTo(0.4);
+    expect(gainAt(points, 5000)).toBeCloseTo(0.8);
+    expect(gainAt(points, 9000)).toBeCloseTo(0.4);
+    expect(gainAt(points, 10_000)).toBe(0);
+    expect(envelope(faded, 1500).map((p) => p.t)).toEqual([0, 500, 500, 1500]);
+    expect(envelope(track, 5000)).toEqual([{ t: 0, value: 1 }]);
+  });
+
+  it("holds the last volume keyframe until the fade out", () => {
+    const points = envelope({ ...track, fadeOut: 1000, volumeKeyframes: [{ t: 2000, value: 0.5 }] }, 10_000);
+    expect(gainAt(points, 1000)).toBeCloseTo(0.75);
+    expect(gainAt(points, 8000)).toBeCloseTo(0.5);
+    expect(gainAt(points, 9500)).toBeCloseTo(0.25);
+  });
+
+  it("finds the place in the file, going back to its start when looped", () => {
+    expect(sourcePosition({ offset: 1000, loop: false }, 3000, 500)).toBe(1500);
+    expect(sourcePosition({ offset: 1000, loop: true }, 3000, 2500)).toBe(500);
+    expect(sourcePosition({ offset: 0, loop: true }, 3000, 9000)).toBe(0);
+  });
+
+  it("schedules from the middle of a track, later, or not at all", () => {
+    const starts: number[][] = [];
+    const gains: number[][] = [];
+    const node = { connect: (x: unknown) => x };
+    const ctx = {
+      createGain: () => ({ ...node, gain: { setValueAtTime: (v: number, t: number) => gains.push([v, t]), linearRampToValueAtTime: (v: number, t: number) => gains.push([v, t]) } }),
+      createBufferSource: () => ({ ...node, start: (...a: number[]) => starts.push(a) }),
+    } as unknown as BaseAudioContext;
+    const play = (t: typeof track, fromMs: number) => scheduleTrack(ctx, node as unknown as AudioNode, { duration: 3 } as AudioBuffer, t, { at: 500, len: 9500 }, fromMs, 10);
+    play({ ...track, loop: true, fadeIn: 1000 }, 1000);
+    expect(starts[0]).toEqual([10, 0.5, 9]);
+    expect(gains).toEqual([[0.5, 10], [1, 10.5]]);
+    play(track, 0);
+    expect(starts[1]).toEqual([10.5, 0, 9.5]);
+    expect(play(track, 10_000)).toBeNull();
+    expect(starts).toHaveLength(2);
   });
 
   it("export preferences validate and stay optional", () => {

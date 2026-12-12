@@ -5,6 +5,7 @@ import { useEditor, currentArtboard } from "../store";
 import { navigate } from "../App";
 import type { Mode } from "../store";
 import { Seg } from "../ui/fields";
+import { SoundButton } from "../ui/SoundButton";
 import { ExportDialog } from "./ExportDialog";
 import { api } from "../api";
 
@@ -167,6 +168,7 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
             <button className="st-btn" onClick={() => setPlaying(!playing)} title={playing ? __("Pause (Space)", "vastcr") : __("Play (Space)", "vastcr")} aria-label={playing ? __("Pause", "vastcr") : __("Play", "vastcr")}>
               {playing ? <Pause /> : <Play />} <span className="st-top__text">{playing ? __("Pause", "vastcr") : __("Play", "vastcr")}</span>
             </button>
+            <SoundButton />
             <button className="st-btn st-btn--primary" onClick={exitPreview} title={__("Back to editing (Esc)", "vastcr")}>
               <X /> {__("Exit preview", "vastcr")}
               <span className="st-kbd" aria-hidden="true">
@@ -188,7 +190,7 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
           </button>
         )}
         {!pageMode && (
-          <button className="st-btn" onClick={() => setExporting(true)} title={__("Export", "vastcr")} aria-label={__("Export", "vastcr")}>
+          <button className="st-btn" onClick={() => (setPlaying(false), setExporting(true))} title={__("Export", "vastcr")} aria-label={__("Export", "vastcr")}>
             <Download /> <span className="st-top__text">{__("Export", "vastcr")}</span>
           </button>
         )}

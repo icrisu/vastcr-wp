@@ -179,6 +179,80 @@ class SchemaValidator {
 	}
 
 	/**
+	 * PHP decodes {} and [] both to an empty array, and encodes that as []. Turns the empty arrays
+	 * that the schema says are objects back into objects, for data that is about to be encoded.
+	 *
+	 * @param mixed                    $value  Valid value (assoc arrays).
+	 * @param array<string,mixed>|null $schema Schema node (null = root).
+	 * @param int                      $depth  Recursion guard.
+	 * @return mixed
+	 */
+	public function restore_objects( $value, ?array $schema = null, int $depth = 0 ) {
+		$schema = $schema ?? $this->root;
+		if ( ! is_array( $value ) || $depth > 128 ) {
+			return $value;
+		}
+		if ( isset( $schema['$ref'] ) ) {
+			$target = $this->resolve( (string) $schema['$ref'] );
+			return null === $target ? $value : $this->restore_objects( $value, $target, $depth + 1 );
+		}
+		foreach ( $schema['anyOf'] ?? $schema['oneOf'] ?? array() as $option ) {
+			if ( $this->option_fits( $value, $option ) ) {
+				return $this->restore_objects( $value, $option, $depth + 1 );
+			}
+		}
+		$type = $schema['type'] ?? null;
+		if ( 'array' === $type && is_array( $schema['items'] ?? null ) ) {
+			foreach ( $value as $i => $item ) {
+				$value[ $i ] = $this->restore_objects( $item, $schema['items'], $depth + 1 );
+			}
+		} elseif ( 'object' === $type ) {
+			if ( array() === $value ) {
+				return new \stdClass();
+			}
+			foreach ( $value as $key => $item ) {
+				$node = $schema['properties'][ $key ] ?? $schema['additionalProperties'] ?? null;
+				if ( is_array( $node ) ) {
+					$value[ $key ] = $this->restore_objects( $item, $node, $depth + 1 );
+				}
+			}
+		}
+		return $value;
+	}
+
+	/**
+	 * Whether an array value belongs to this option of a union: same container type, and the same
+	 * constants (the "type" of a layer or node).
+	 *
+	 * @param array<mixed>        $value  Value.
+	 * @param array<string,mixed> $option Schema node.
+	 */
+	private function option_fits( array $value, array $option ): bool {
+		if ( isset( $option['$ref'] ) ) {
+			$option = $this->resolve( (string) $option['$ref'] ) ?? array();
+		}
+		foreach ( $option['anyOf'] ?? $option['oneOf'] ?? array() as $nested ) {
+			if ( $this->option_fits( $value, $nested ) ) {
+				return true;
+			}
+		}
+		if ( ! in_array( $option['type'] ?? null, array( 'object', 'array' ), true ) || ! $this->type_matches( $value, $option['type'] ) ) {
+			return false;
+		}
+		foreach ( $option['required'] ?? array() as $key ) {
+			if ( ! array_key_exists( $key, $value ) ) {
+				return false;
+			}
+		}
+		foreach ( $option['properties'] ?? array() as $key => $node ) {
+			if ( isset( $node['const'], $value[ $key ] ) && $value[ $key ] !== $node['const'] ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
 	 * JSON type check. PHP decodes {} and [] both to arrays; empty arrays match both.
 	 *
 	 * @param mixed           $value Value.

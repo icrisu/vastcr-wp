@@ -7,6 +7,7 @@
 
 namespace Vastcr\Controllers\Rest;
 
+use Vastcr\Services\DocumentValidator;
 use WP_Error;
 use WP_REST_Response;
 
@@ -34,7 +35,7 @@ abstract class BaseRestController {
 	 * @param int   $status HTTP status.
 	 */
 	protected static function ok( $data, int $status = 200 ): WP_REST_Response {
-		return new WP_REST_Response( array( 'data' => $data ), $status );
+		return new WP_REST_Response( array( 'data' => DocumentValidator::payload_for_json( $data ) ), $status );
 	}
 
 	/**

@@ -1,6 +1,7 @@
 import { __, _n, sprintf } from "@wordpress/i18n";
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { releaseAudio } from "../audioPlayback";
 import { useEditor, currentScene, selectedLayers, selectedAnimationLayer } from "../store";
 import { TopBar } from "./TopBar";
 import { LeftPanel } from "./LeftPanel";
@@ -33,6 +34,8 @@ export function Editor({ projectId }: { projectId: number }) {
       .then(load)
       .catch((e) => setError(e.message));
   }, [projectId, load]);
+
+  useEffect(() => releaseAudio, [projectId]);
 
   // Warn before leaving with unsaved changes; flush save on hide.
   useEffect(() => {

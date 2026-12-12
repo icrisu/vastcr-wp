@@ -10,6 +10,7 @@ namespace Vastcr\Controllers\Rest;
 use Vastcr\Repositories\DocumentRepository;
 use Vastcr\Services\BrandVault;
 use Vastcr\Services\CloudConnection;
+use Vastcr\Services\DocumentValidator;
 use Vastcr\Services\ProjectService;
 use Vastcr\Services\RequestSigner;
 use Vastcr\Services\TransferService;
@@ -117,6 +118,8 @@ class CloudController extends BaseRestController {
 			$receipt_key = hash( 'sha256', $conn['site_id'] . '|' . $op_id . '|' . $action );
 			$stored      = self::receipt( $receipt_key );
 			if ( $stored ) {
+				$stored['response']['data'] = DocumentValidator::payload_for_json( $stored['response']['data'] ?? null );
+
 				$res = new WP_REST_Response( $stored['response'], $stored['status'] );
 				$res->header( 'X-Vastcr-Replayed', '1' );
 				return $res;
@@ -127,7 +130,7 @@ class CloudController extends BaseRestController {
 		if ( $result instanceof WP_Error ) {
 			return $result;
 		}
-		$response = array( 'data' => $result );
+		$response = array( 'data' => DocumentValidator::payload_for_json( $result ) );
 		if ( $receipt_key ) {
 			self::store_receipt( $receipt_key, $response );
 		}

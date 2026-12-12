@@ -1,8 +1,8 @@
 import { __, sprintf, _x } from "@wordpress/i18n";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Copy, Pause, Play, Plus, SkipBack, Trash2, Music, Volume2, VolumeX, ZoomIn, ZoomOut, Eye, EyeOff, Lock, Unlock, GripVertical } from "lucide-react";
+import { ChevronDown, ChevronUp, Copy, Pause, Play, Plus, Repeat, SkipBack, Trash2, Music, Volume2, VolumeX, ZoomIn, ZoomOut, Eye, EyeOff, Lock, Unlock, GripVertical } from "lucide-react";
 import type { VAnimation, VAudioTrack, VLayer, VScene } from "@vastcr/engine/core";
-import { PRESET_LABELS, animationTracks, newId, sampleLayer, splitEnd, countUnits, layerTexts } from "@vastcr/engine/core";
+import { PRESET_LABELS, animationTracks, newId, sampleLayer, splitEnd, countUnits, layerTexts, sceneTimeline } from "@vastcr/engine/core";
 import { addKeyframeAt, moveKeyframeTime } from "./keyframes";
 import { MAX_SCENE, MIN_SCENE, motionEnd, setSceneLength, warnCutMotions } from "./sceneLength";
 import { useEditor, currentScene, selectedAnimationLayer } from "../store";
@@ -10,6 +10,9 @@ import { confirmDialog } from "../ui/Confirm";
 import { NumField } from "../ui/fields";
 import { layerIcon } from "./LeftPanel";
 import { pickMedia } from "../media";
+import { useAudioInfo, type AudioInfo } from "../audioPlayback";
+import { sourcePosition } from "../export/audio";
+import { SoundButton } from "../ui/SoundButton";
 import { boot } from "../bootstrap";
 
 const NAME_W = 220;
@@ -127,6 +130,7 @@ export function Timeline() {
         <button className="st-btn st-icon-btn" aria-label={playing ? __("Pause", "vastcr") : __("Play", "vastcr")} onClick={() => setPlaying(!playing)} title={__("Play / pause (Space in Animate mode)", "vastcr")}>
           {playing ? <Pause /> : <Play />}
         </button>
+        <SoundButton />
         <span className="st-time__clock">
           {fmt(playhead)} <span>/</span>
           <NumField key={scene.id} label="⟷" title={__("Scene length (seconds)", "vastcr")} value={scene.duration / 1000} min={MIN_SCENE / 1000} max={MAX_SCENE / 1000} step={0.25} precision={3} onChange={(v, done) => setSceneLength(v * 1000, done ? undefined : `scene-length-${scene.id}`)} />
@@ -193,7 +197,7 @@ export function Timeline() {
           <div className="st-tracks" ref={tracksRef} style={{ width: tracksWidth }}>
             <Ruler duration={scene.duration} pxPerMs={pxPerMs} onScrub={setPlayhead} onDragEnd={dragEnd} onFit={fitToMotions} />
             {mode === "audio"
-              ? <AudioTracks pxPerMs={pxPerMs} sceneStart={doc.scenes.slice(0, doc.scenes.indexOf(scene)).reduce((s, x) => s + x.duration, 0)} />
+              ? <AudioTracks pxPerMs={pxPerMs} sceneStart={sceneTimeline(doc).starts[doc.scenes.indexOf(scene)] ?? 0} />
               : [...scene.layers].reverse().map((l) => <LayerTrack key={l.id} layer={l} pxPerMs={pxPerMs} scene={scene} />)}
             <div className="st-scene-end" data-dragging={endDrag ? "true" : undefined} style={{ left: scene.duration * pxPerMs }} />
             <div className="st-playhead" style={{ left: playhead * pxPerMs }} />
@@ -473,6 +477,9 @@ function AudioNames() {
         <div key={t.id} className="st-track-name" style={{ gap: 4 }}>
           <Music />
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>{t.name}</span>
+          <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-pressed={t.loop} aria-label={__("Loop track", "vastcr")} title={t.loop ? __("Loops until the project ends. Click to play it once.", "vastcr") : __("Loop track until the project ends", "vastcr")} onClick={() => dispatch([{ op: "setAudioTrack", track: { ...t, loop: !t.loop } }], "Loop")}>
+            <Repeat size={12} />
+          </button>
           <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label={t.muted ? __("Unmute", "vastcr") : __("Mute", "vastcr")} onClick={() => dispatch([{ op: "setAudioTrack", track: { ...t, muted: !t.muted } }], "Mute")}>
             {t.muted ? <VolumeX size={12} /> : <Volume2 size={12} />}
           </button>
@@ -504,84 +511,66 @@ function AudioNames() {
 
 function AudioTracks({ pxPerMs, sceneStart }: { pxPerMs: number; sceneStart: number }) {
   const doc = useEditor((s) => s.doc)!;
-  const dispatch = useEditor((s) => s.dispatch);
+  const { total } = sceneTimeline(doc);
   return (
     <>
-      {doc.audio.tracks.map((t) => {
-        const src = doc.assets[t.assetId]?.src;
-        const left = (t.start - sceneStart) * pxPerMs;
-        const len = (t.duration ?? doc.assets[t.assetId]?.duration ?? 8000) * pxPerMs;
-        const drag = (e: React.PointerEvent) => {
-          const x0 = e.clientX;
-          const key = `au-${t.id}-${Date.now()}`;
-          const move = (ev: PointerEvent) => dispatch([{ op: "setAudioTrack", track: { ...t, start: Math.max(0, Math.round((t.start + (ev.clientX - x0) / pxPerMs) / 50) * 50) } }], "Move audio", { coalesce: key });
-          const up = () => {
-            window.removeEventListener("pointermove", move);
-            window.removeEventListener("pointerup", up);
-          };
-          window.addEventListener("pointermove", move);
-          window.addEventListener("pointerup", up);
-        };
-        return (
-          <div key={t.id} className="st-track">
-            <div className="st-audio-clip" style={{ left, width: Math.max(20, len) }} onPointerDown={drag} title={sprintf(__("Start %1$d ms · volume %2$d%%", "vastcr"), t.start, Math.round(t.volume * 100))}>
-              {src && <Waveform src={src} />}
-              <span style={{ position: "relative" }}>{t.name}</span>
-            </div>
-          </div>
-        );
-      })}
+      {doc.audio.tracks.map((t) => (
+        <AudioClip key={t.id} track={t} src={doc.assets[t.assetId]?.src} pxPerMs={pxPerMs} sceneStart={sceneStart} total={total} />
+      ))}
       <div className="st-track" />
     </>
   );
 }
 
-const peaksCache = new Map<string, Float32Array>();
+/** Drawn until the file is decoded and its real length is known (ms). */
+const UNKNOWN_LENGTH = 8000;
 
-/** Draws decoded peaks with the Web Audio API (cached per source). */
-function Waveform({ src }: { src: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const [peaks, setPeaks] = useState<Float32Array | null>(peaksCache.get(src) ?? null);
-  useEffect(() => {
-    if (peaks) return;
-    let alive = true;
-    (async () => {
-      try {
-        const buf = await (await fetch(src, { credentials: "same-origin" })).arrayBuffer();
-        const ctx = new OfflineAudioContext(1, 1, 44100);
-        const audio = await ctx.decodeAudioData(buf);
-        const data = audio.getChannelData(0);
-        const n = 400;
-        const out = new Float32Array(n);
-        const block = Math.floor(data.length / n);
-        for (let i = 0; i < n; i++) {
-          let m = 0;
-          for (let j = 0; j < block; j += 16) m = Math.max(m, Math.abs(data[i * block + j]));
-          out[i] = m;
-        }
-        peaksCache.set(src, out);
-        if (alive) setPeaks(out);
-      } catch {
-        // Undecodable or cross-origin audio: no waveform, clip still works.
-      }
-    })();
-    return () => {
-      alive = false;
+function AudioClip({ track: t, src, pxPerMs, sceneStart, total }: { track: VAudioTrack; src?: string; pxPerMs: number; sceneStart: number; total: number }) {
+  const dispatch = useEditor((s) => s.dispatch);
+  const info = useAudioInfo(src);
+  const once = Math.max(0, (info?.duration ?? UNKNOWN_LENGTH) - t.offset);
+  // A looped track plays until the project ends.
+  const len = t.duration ?? (t.loop ? Math.max(0, total - t.start) : once);
+  const drag = (e: React.PointerEvent) => {
+    const x0 = e.clientX;
+    const key = `au-${t.id}-${Date.now()}`;
+    const move = (ev: PointerEvent) => dispatch([{ op: "setAudioTrack", track: { ...t, start: Math.max(0, Math.round((t.start + (ev.clientX - x0) / pxPerMs) / 50) * 50) } }], "Move audio", { coalesce: key });
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
     };
-  }, [src, peaks]);
-  const draw = useMemo(() => peaks, [peaks]);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  return (
+    <div className="st-track">
+      <div className="st-audio-clip" style={{ left: (t.start - sceneStart) * pxPerMs, width: Math.max(20, len * pxPerMs) }} onPointerDown={drag} title={sprintf(__("Start %1$d ms · volume %2$d%%", "vastcr"), t.start, Math.round(t.volume * 100))}>
+        {info && <Waveform info={info} offset={t.offset} loop={t.loop} len={len} width={len * pxPerMs} />}
+        <span style={{ position: "relative" }}>{t.name}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Browsers refuse very wide canvases; a longer clip stretches this one. */
+const MAX_WAVE_PX = 8192;
+
+/** Draws the part of the source the clip plays, repeated when it loops. */
+function Waveform({ info, offset, loop, len, width }: { info: AudioInfo; offset: number; loop: boolean; len: number; width: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current;
-    if (!c || !draw) return;
-    const w = (c.width = c.clientWidth * devicePixelRatio);
+    if (!c) return;
+    const w = (c.width = Math.min(MAX_WAVE_PX, c.clientWidth * devicePixelRatio));
     const h = (c.height = c.clientHeight * devicePixelRatio);
     const g = c.getContext("2d")!;
     g.fillStyle = "#3ddc97";
     for (let x = 0; x < w; x++) {
-      const v = draw[Math.floor((x / w) * draw.length)] ?? 0;
+      const ms = sourcePosition({ offset, loop }, info.duration, (x / w) * len);
+      const v = info.peaks[Math.floor((ms / info.duration) * info.peaks.length)] ?? 0;
       const bh = Math.max(1, v * h * 0.9);
       g.fillRect(x, (h - bh) / 2, 1, bh);
     }
-  }, [draw]);
+  }, [info, offset, loop, len, width]);
   return <canvas ref={ref} aria-hidden />;
 }

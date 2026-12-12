@@ -6,6 +6,7 @@ import type { VArtboard, VFrame, VLayer, VScene } from "@vastcr/engine/core";
 import { baseArtboard, resolveFrame, sceneHeight, isHiddenOn, sceneTimeline } from "@vastcr/engine/core";
 import type { VOperation } from "@vastcr/engine/ops";
 import { useEditor, currentArtboard, currentScene } from "../store";
+import { stopAudio, syncAudio } from "../audioPlayback";
 import { StageView } from "./StageView";
 import { TextEditor } from "./TextEditor";
 
@@ -50,7 +51,7 @@ export function Canvas() {
   }, [W, H, artboard.height, mode]);
 
   const zoom = zoomSetting === "fit" ? fit : zoomSetting;
-  usePlayback(scene, playing);
+  usePlayback(scene, playing, mode !== "preview");
 
   if (mode === "preview") return <Preview fit={fit} viewportRef={viewportRef} />;
 
@@ -81,8 +82,15 @@ export function Canvas() {
   );
 }
 
-/** Advances the playhead while playing (loops the scene). */
-function usePlayback(scene: VScene, playing: boolean) {
+/** Plays the project's audio at a project time, unless Studio sound is off. */
+function playSound(projectMs: number) {
+  const { doc, sound } = useEditor.getState();
+  if (doc && sound) syncAudio(doc, projectMs);
+  else stopAudio();
+}
+
+/** Advances the playhead while playing (loops the scene). `audible` is off in Preview, which plays the sound on its own clock. */
+function usePlayback(scene: VScene, playing: boolean, audible: boolean) {
   useEffect(() => {
     if (!playing) return;
     let raf = 0;
@@ -94,11 +102,15 @@ function usePlayback(scene: VScene, playing: boolean) {
       let next = s.playhead + dt;
       if (next > scene.duration) next = 0;
       s.setPlayhead(next);
+      if (audible && s.doc) playSound((sceneTimeline(s.doc).starts[s.doc.scenes.findIndex((x) => x.id === scene.id)] ?? 0) + next);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [playing, scene.duration]);
+    return () => {
+      cancelAnimationFrame(raf);
+      if (audible) stopAudio();
+    };
+  }, [playing, scene.id, scene.duration, audible]);
 }
 
 function Artboard({ doc, scene, artboard, zoom, time }: { doc: ReturnType<typeof useEditor.getState>["doc"] & object; scene: VScene; artboard: VArtboard; zoom: number; time: number | null }) {
@@ -426,6 +438,7 @@ function Preview({ fit, viewportRef }: { fit: number; viewportRef: React.RefObje
   const artboard = useEditor(currentArtboard)!;
   const playing = useEditor((s) => s.playing);
   const [t, setT] = useState(0);
+  const time = useRef(0);
   const [hintClosed, setHintClosed] = useState(false);
   const { starts, total } = useMemo(() => sceneTimeline(doc), [doc]);
 
@@ -434,14 +447,17 @@ function Preview({ fit, viewportRef }: { fit: number; viewportRef: React.RefObje
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      // Read the delta now: React may run the updater after `last` has moved on, which would add 0.
-      const dt = now - last;
+      time.current = (time.current + now - last) % Math.max(1, total);
       last = now;
-      setT((x) => (x + dt) % Math.max(1, total));
+      setT(time.current);
+      playSound(time.current);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      stopAudio();
+    };
   }, [playing, total]);
 
   const scroll = doc.settings.presentation === "scroll";

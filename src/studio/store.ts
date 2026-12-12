@@ -47,6 +47,9 @@ type EditorState = {
   zoom: number | "fit";
   playhead: number;
   playing: boolean;
+  /** Studio playback plays the project's audio tracks. Only for this session, never saved in the project. */
+  sound: boolean;
+  setSound: (on: boolean) => void;
   timelineOpen: boolean;
   editingTextId: string | null;
   saveState: SaveState;
@@ -103,6 +106,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   zoom: "fit",
   playhead: 0,
   playing: false,
+  sound: true,
+  setSound: (on) => set({ sound: on }),
   timelineOpen: true,
   editingTextId: null,
   saveState: "saved",

@@ -3,6 +3,11 @@ import { sceneTimeline } from "@vastcr/engine/core";
 
 const RATE = 48_000;
 
+type AudioTrack = VDocument["audio"]["tracks"][number];
+/** When a track plays: start on the project timeline and played length (ms). */
+export type TrackWindow = { at: number; len: number };
+export type VolumePoint = { t: number; value: number };
+
 export type MusicOptions = {
   buffer: AudioBuffer;
   /** 0..1 */
@@ -20,7 +25,7 @@ export async function decodeAudio(src: string | File): Promise<AudioBuffer> {
 }
 
 /** When a track plays on the project timeline: scene-specific tracks are relative to their scene. */
-export function trackWindow(doc: Pick<VDocument, "scenes">, track: VDocument["audio"]["tracks"][number], sourceMs: number, totalMs: number): { at: number; len: number } | null {
+export function trackWindow(doc: Pick<VDocument, "scenes">, track: AudioTrack, sourceMs: number, totalMs: number): TrackWindow | null {
   const { starts } = sceneTimeline(doc);
   let at = track.start;
   let end = totalMs;
@@ -33,6 +38,54 @@ export function trackWindow(doc: Pick<VDocument, "scenes">, track: VDocument["au
   const natural = track.loop ? Infinity : sourceMs - track.offset;
   const len = Math.min(track.duration ?? natural, end - at);
   return len > 0 ? { at, len } : null;
+}
+
+/** The volume of a track over its played length: fade in, keyframes, fade out. Times are relative to the track's start. */
+export function envelope(track: Pick<AudioTrack, "volume" | "fadeIn" | "fadeOut" | "volumeKeyframes">, len: number): VolumePoint[] {
+  // Fades that don't fit a short clip share its length.
+  const fit = Math.min(1, len / Math.max(1, track.fadeIn + track.fadeOut));
+  const fadeIn = track.fadeIn * fit;
+  const out = len - track.fadeOut * fit;
+  const points: VolumePoint[] = fadeIn > 0 ? [{ t: 0, value: 0 }, { t: fadeIn, value: track.volume }] : [{ t: 0, value: track.volume }];
+  for (const k of [...(track.volumeKeyframes ?? [])].sort((a, b) => a.t - b.t)) if (k.t > fadeIn && k.t < out) points.push({ t: k.t, value: k.value });
+  if (out < len) points.push({ t: out, value: points[points.length - 1].value }, { t: len, value: 0 });
+  return points;
+}
+
+/** Volume at `ms` into the track. */
+export function gainAt(points: VolumePoint[], ms: number): number {
+  const next = points.findIndex((p) => p.t > ms);
+  if (next < 0) return points[points.length - 1].value;
+  if (next === 0) return points[0].value;
+  const a = points[next - 1];
+  const b = points[next];
+  return a.value + ((b.value - a.value) * (ms - a.t)) / (b.t - a.t);
+}
+
+/** Where in the source file a track is, `elapsed` ms after it started. Looped tracks go back to the start of the file. */
+export function sourcePosition(track: Pick<AudioTrack, "offset" | "loop">, sourceMs: number, elapsed: number): number {
+  const pos = track.offset + elapsed;
+  return track.loop && sourceMs > 0 ? pos % sourceMs : pos;
+}
+
+/**
+ * Schedules a track so that project time `fromMs` falls on the context time `when` (s). Starts in
+ * the middle of the track when it is already playing at `fromMs`. Returns null when it is over.
+ */
+export function scheduleTrack(ctx: BaseAudioContext, dest: AudioNode, buffer: AudioBuffer, track: AudioTrack, w: TrackWindow, fromMs: number, when: number): AudioBufferSourceNode | null {
+  const elapsed = Math.max(0, fromMs - w.at);
+  if (elapsed >= w.len) return null;
+  const at = when + Math.max(0, w.at - fromMs) / 1000;
+  const points = envelope(track, w.len);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(gainAt(points, elapsed), at);
+  for (const p of points) if (p.t > elapsed) g.gain.linearRampToValueAtTime(p.value, at + (p.t - elapsed) / 1000);
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.loop = track.loop;
+  src.connect(g).connect(dest);
+  src.start(at, sourcePosition(track, buffer.duration * 1000, elapsed) / 1000, (w.len - elapsed) / 1000);
+  return src;
 }
 
 /**
@@ -54,21 +107,7 @@ export async function mixAudio(doc: VDocument, totalMs: number, music: MusicOpti
       const buf = await decodeAudio(doc.assets[t.assetId].src);
       const w = trackWindow(doc, t, buf.duration * 1000, totalMs);
       if (!w) continue;
-      const at = w.at / 1000;
-      const len = w.len / 1000;
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = t.loop;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(t.fadeIn ? 0 : t.volume, at);
-      if (t.fadeIn) g.gain.linearRampToValueAtTime(t.volume, at + t.fadeIn / 1000);
-      for (const k of t.volumeKeyframes ?? []) g.gain.linearRampToValueAtTime(k.value, at + k.t / 1000);
-      if (t.fadeOut) {
-        g.gain.setValueAtTime(t.volume, Math.max(at, at + len - t.fadeOut / 1000));
-        g.gain.linearRampToValueAtTime(0, at + len);
-      }
-      src.connect(g).connect(project);
-      src.start(at, t.offset / 1000, len);
+      scheduleTrack(ctx, project, buf, t, w, 0, 0);
       any = true;
     } catch {
       // An undecodable track is skipped; the video still exports.

@@ -82,6 +82,30 @@ class DocumentValidator {
 	}
 
 	/**
+	 * A document ready to be sent as JSON: its empty objects are {} again. As [], JavaScript drops
+	 * whatever is added to them on the next save (the first media file of a project was lost).
+	 *
+	 * @param array<string,mixed> $doc Stored document.
+	 * @return mixed
+	 */
+	public static function for_json( array $doc ) {
+		return ( new SchemaValidator( self::schema() ) )->restore_objects( $doc );
+	}
+
+	/**
+	 * A response payload with its document, if it has one, ready to be sent as JSON.
+	 *
+	 * @param mixed $data Payload.
+	 * @return mixed
+	 */
+	public static function payload_for_json( $data ) {
+		if ( is_array( $data ) && is_array( $data['doc'] ?? null ) ) {
+			$data['doc'] = self::for_json( $data['doc'] );
+		}
+		return $data;
+	}
+
+	/**
 	 * Duplicate ids and missing assets.
 	 *
 	 * @param array<string,mixed> $doc Document.
