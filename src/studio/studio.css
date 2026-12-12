@@ -397,8 +397,35 @@ body.vastcr-app-screen #wpcontent { height: 100vh; }
 .vastcr-app .st-num > input.st-input { padding-left: 22px; }
 .vastcr-app select.st-select:focus, .vastcr-app input.st-input:focus, .vastcr-app textarea.st-textarea:focus { border-color: var(--st-accent); box-shadow: none; outline: none; }
 .vastcr-app select.st-select option { background: var(--st-panel); color: var(--st-text); }
-.vastcr-app input[type="checkbox"] { appearance: auto; color-scheme: dark; accent-color: var(--st-accent); width: 15px; height: 15px; margin: 0; border-color: var(--st-border-strong); background: var(--st-bg); }
-.vastcr-app input[type="checkbox"]:checked::before { content: none; }
+.vastcr-app select.st-select {
+  background-image: linear-gradient(45deg, transparent 50%, var(--st-muted) 50%), linear-gradient(135deg, var(--st-muted) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 50%, calc(100% - 9px) 50%; background-size: 4px 4px; background-repeat: no-repeat;
+}
+.vastcr-app select.st-select:disabled, .vastcr-app input.st-input:disabled, .vastcr-app textarea.st-textarea:disabled { opacity: .5; text-shadow: none; cursor: default; }
+.vastcr-app input { min-height: 0; }
+.vastcr-app input:focus, .vastcr-app select:focus, .vastcr-app textarea:focus { box-shadow: none; }
+
+/* Checkboxes and radios are drawn here, so neither WordPress nor the browser changes them. Form blocks on the page canvas are not ours: they keep the visitor's look (below). */
+.vastcr-app input:is([type="checkbox"], [type="radio"]):not(.vx-f-check > input) {
+  appearance: none; display: inline-block; flex: none; width: 15px; min-width: 15px; height: 15px; margin: 0; padding: 0; vertical-align: middle; cursor: pointer;
+  border: 1px solid var(--st-faint); border-radius: 4px; background: var(--st-bg) center / 100% no-repeat; box-shadow: none; outline: none;
+  transition: background-color .12s, border-color .12s;
+}
+.vastcr-app input[type="radio"]:not(.vx-f-check > input) { border-radius: 50%; }
+.vastcr-app input:is([type="checkbox"], [type="radio"]):not(.vx-f-check > input):hover { border-color: var(--st-muted); }
+.vastcr-app input:is([type="checkbox"], [type="radio"]):not(.vx-f-check > input):checked { background-color: var(--st-accent-strong); border-color: var(--st-accent-strong); }
+.vastcr-app input:is([type="checkbox"], [type="radio"]):not(.vx-f-check > input):checked:hover { background-color: var(--st-accent); border-color: var(--st-accent); }
+.vastcr-app input[type="checkbox"]:not(.vx-f-check > input):checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 6.8 5.5 9.1 9.9 4.3'/%3E%3C/svg%3E"); }
+.vastcr-app input[type="radio"]:not(.vx-f-check > input):checked { background-image: radial-gradient(circle, #fff 2.5px, transparent 3px); }
+.vastcr-app input:is([type="checkbox"], [type="radio"]):not(.vx-f-check > input):disabled { opacity: .45; cursor: default; }
+.vastcr-app input:is([type="checkbox"], [type="radio"]):not(.vx-f-check > input):focus-visible { outline: 2px solid var(--st-accent); outline-offset: 2px; }
+.vastcr-app input:is([type="checkbox"], [type="radio"]):checked::before { content: none; }
+.vastcr-app label:has(> input:is([type="checkbox"], [type="radio"])):not(.vx-f-check) { cursor: pointer; }
+.vastcr-app label:has(> input:is([type="checkbox"], [type="radio"]):disabled):not(.vx-f-check) { cursor: default; }
+@media (forced-colors: active) { .vastcr-app input:is([type="checkbox"], [type="radio"]):not(.vx-f-check > input) { appearance: auto; } }
+
+/* Form blocks on the page canvas: undo WordPress so they look like the published page (flow.css). */
+.vastcr-app .vx-f-check > input[type="checkbox"] { appearance: auto; width: auto; min-width: 0; height: auto; margin: .25em 3px 3px 4px; border: revert; background: revert; box-shadow: none; }
 .vastcr-app a { box-shadow: none; }
 
 /* Video export */
@@ -528,7 +555,6 @@ ul.st-vexport__warn { display: block; padding-left: 16px; margin: 6px 0 0; }
 .st-linkbtn:hover { color: #fff; }
 .st-linkbtn:disabled { opacity: .4; pointer-events: none; }
 .st-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin: 6px 0; cursor: pointer; }
-.st-check input { accent-color: var(--st-accent); }
 .st-right .st-thumb { width: 100%; max-height: 140px; object-fit: cover; border-radius: 8px; margin-bottom: 8px; display: block; }
 .st-listitem { padding: 9px; border-radius: 9px; background: var(--st-panel-2); margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
 .st-listitem .st-row { margin-bottom: 0; }
