@@ -11,8 +11,10 @@ describe("Add panel accordion", () => {
   });
 
   it("opens one section at a time, and can close them all", () => {
-    s().setAddGroup("elements");
-    expect(s().addGroup).toBe("elements");
+    for (const g of ["typography", "media", "products", "elements", "effects"] as const) {
+      s().setAddGroup(g);
+      expect(s().addGroup).toBe(g);
+    }
     s().setAddGroup(null);
     expect(s().addGroup).toBeNull();
   });

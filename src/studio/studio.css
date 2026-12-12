@@ -223,8 +223,11 @@ body.vastcr-app-screen #wpcontent { height: 100vh; }
 .st-section--acc > .st-section__head:hover { background: var(--st-hover); }
 .st-section__toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px 0 12px; border: 0; background: none; color: var(--st-muted); cursor: pointer; text-align: left; }
 .st-section__toggle:focus-visible { outline-offset: -2px; }
-.st-section__toggle svg { flex: none; transform: rotate(-90deg); transition: transform .15s; }
-.st-section__toggle[aria-expanded="true"] svg { transform: none; }
+.st-section__toggle svg { flex: none; }
+.st-section__toggle > svg + svg { color: var(--st-muted); transition: color .15s; } /* section icon, after the chevron */
+.st-section__toggle:hover > svg + svg, .st-section__toggle[aria-expanded="true"] > svg + svg { color: var(--st-text); }
+.st-section__toggle > svg:first-child { transform: rotate(-90deg); transition: transform .15s; }
+.st-section__toggle[aria-expanded="true"] > svg:first-child { transform: none; }
 .st-section__toggle:hover, .st-section__toggle[aria-expanded="true"], .st-section__toggle:hover .st-section__title, .st-section__toggle[aria-expanded="true"] .st-section__title { color: var(--st-text); }
 .st-section__body { padding: 4px 14px 16px; }
 /* Motions of a layer: an accordion inside the Motion section */

@@ -47,19 +47,16 @@ import { fontCategory } from "../../shared/fonts";
 const TABS: { key: Panel; label: string; icon: typeof Layers }[] = [
   { key: "layers", label: "Layers", icon: Layers },
   { key: "add", label: "Add", icon: PlusSquare },
-  { key: "assets", label: "Media", icon: ImageIcon },
-  { key: "products", label: "Shop", icon: ShoppingBag },
   { key: "ai", label: "Review", icon: Sparkles },
 ];
 
 export function LeftPanel() {
   const panel = useEditor((s) => s.panel);
   const setPanel = useEditor((s) => s.setPanel);
-  const tabs = boot().woocommerce ? TABS : TABS.filter((t) => t.key !== "products");
   return (
     <aside className="st-left" aria-label="Project panels">
       <div className="st-left__tabs" role="tablist">
-        {tabs.map((t) => {
+        {TABS.map((t) => {
           const Icon = t.icon;
           return (
             <button key={t.key} role="tab" aria-selected={panel === t.key} className="st-tab" onClick={() => setPanel(t.key)} title={t.label}>
@@ -72,8 +69,6 @@ export function LeftPanel() {
       <div className="st-scroll">
         {panel === "layers" && <LayersPanel />}
         {panel === "add" && <AddPanel />}
-        {panel === "assets" && <AssetsPanel />}
-        {panel === "products" && <ProductsPanel />}
         {panel === "ai" && <ReviewPanel />}
       </div>
     </aside>
@@ -268,7 +263,7 @@ function AddPanel() {
   const setOpen = useEditor((s) => s.setAddGroup);
   return (
     <Accordion open={open} onChange={setOpen}>
-      <Section id="typography" title="Typography">
+      <Section id="typography" title="Typography" icon={Type}>
         {TEXT_PRESETS.map((p) => (
           <button key={p.key} className="st-textpreset" onClick={() => insert(makeText(doc, artboard, h, p.key))}>
             <span
@@ -288,7 +283,15 @@ function AddPanel() {
           </button>
         ))}
       </Section>
-      <Section id="elements" title="Elements">
+      <Section id="media" title="Media" icon={ImageIcon}>
+        <AssetsPanel />
+      </Section>
+      {boot().woocommerce && (
+        <Section id="products" title="Woo products" icon={ShoppingBag}>
+          <ProductsPanel />
+        </Section>
+      )}
+      <Section id="elements" title="Elements" icon={Shapes}>
         <div className="st-tiles">
           <button className="st-tile" onClick={() => insert(makeShape(doc, artboard, h, "rect"))}>
             <Square /> Rectangle
@@ -338,7 +341,7 @@ function AddPanel() {
           )}
         </div>
       </Section>
-      <Section id="effects" title="Effects">
+      <Section id="effects" title="Effects" icon={Wand2}>
         <div className="st-tiles">
           <button className="st-tile" title="Snow, dust, bokeh, confetti, rain, embers or stars" onClick={() => insert(makeEffect(doc, artboard, h, "particles"))}>
             <Sparkles /> {EFFECT_LABELS.particles}
@@ -380,11 +383,12 @@ function AddPanel() {
   );
 }
 
+/** Media used in the project, in the Add panel. */
 function AssetsPanel() {
   const { doc, artboard, h, insert } = useInsert();
   const assets = Object.values(doc.assets).filter((a) => a.kind === "image" || a.kind === "video");
   return (
-    <div className="st-panel-pad">
+    <>
       {boot().user.canUpload && (
         <button
           className="st-btn st-btn--primary"
@@ -408,10 +412,11 @@ function AssetsPanel() {
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }
 
+/** Live WooCommerce products, in the Add panel. */
 function ProductsPanel() {
   const { doc, artboard, h, insert } = useInsert();
   const [q, setQ] = useState("");
@@ -431,7 +436,7 @@ function ProductsPanel() {
     };
   }, [q, notify]);
   return (
-    <div className="st-panel-pad">
+    <>
       <label className="st-inline" style={{ position: "relative", marginBottom: 10 }}>
         <Search size={13} style={{ position: "absolute", left: 9, color: "var(--st-faint)" }} />
         <input className="st-input" style={{ paddingLeft: 28 }} placeholder="Search products" aria-label="Search products" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -450,7 +455,7 @@ function ProductsPanel() {
       <p className="st-hint" style={{ marginTop: 12 }}>
         Product cards and hotspots always show the live price and link on your site.
       </p>
-    </div>
+    </>
   );
 }
 

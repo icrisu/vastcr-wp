@@ -5,7 +5,7 @@ import { applyOperations, type VOperation } from "@vastcr/engine/ops";
 import { api, ApiError, type ProjectFull } from "./api";
 
 export type Mode = "design" | "animate" | "audio" | "responsive" | "preview";
-export type LeftPanel = "layers" | "add" | "assets" | "products" | "ai" | "sections" | "navigator" | "projects" | "design";
+export type LeftPanel = "layers" | "add" | "products" | "ai" | "sections" | "navigator" | "projects" | "design";
 export type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
 
 /**
@@ -15,7 +15,7 @@ export type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
 export type InspectorSection = "type" | "layout" | "appearance" | "motion" | "scroll" | "interaction" | "link" | "a11y" | "scene" | "artboard" | "project" | "brand" | "artboards";
 
 /** Accordion sections of the project editor's Add panel. */
-export type AddGroup = "typography" | "elements" | "effects";
+export type AddGroup = "typography" | "media" | "products" | "elements" | "effects";
 
 type HistoryEntry = { label: string; forward: VOperation[]; inverse: VOperation[]; key?: string; at: number };
 

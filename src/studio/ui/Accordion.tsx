@@ -1,5 +1,5 @@
 import { createContext, useContext, useId } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
 import type { AddGroup, InspectorSection } from "../store";
 
 type SectionId = InspectorSection | AddGroup;
@@ -30,8 +30,8 @@ export function AccordionToggle({ open, bodyId, onToggle, children }: { open: bo
   );
 }
 
-/** A panel section. With an `id`, inside an accordion, its title opens and closes it. */
-export function Section({ id, title, children, action }: { id?: SectionId; title: string; children: React.ReactNode; action?: React.ReactNode }) {
+/** A panel section. With an `id`, inside an accordion, its title opens and closes it. The icon shows there only. */
+export function Section({ id, title, icon: Icon, children, action }: { id?: SectionId; title: string; icon?: LucideIcon; children: React.ReactNode; action?: React.ReactNode }) {
   const accordion = useContext(AccordionContext);
   const bodyId = useId();
   if (!id || !accordion) {
@@ -50,6 +50,7 @@ export function Section({ id, title, children, action }: { id?: SectionId; title
     <section className="st-section st-section--acc" data-open={open}>
       <div className="st-section__head">
         <AccordionToggle open={open} bodyId={bodyId} onToggle={() => accordion.toggle(id)}>
+          {Icon && <Icon size={15} aria-hidden />}
           <span className="st-section__title">{title}</span>
         </AccordionToggle>
         {action}
