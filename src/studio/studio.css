@@ -322,6 +322,12 @@ body.vastcr-app-screen #wpcontent { height: 100vh; }
 .st-scene-chip[aria-pressed="true"] { color: #fff; border-color: var(--st-accent); background: var(--st-accent-soft); }
 .st-scene-chip small { color: var(--st-faint); font-variant-numeric: tabular-nums; }
 .st-time__body { display: grid; grid-template-columns: 220px 1fr; min-height: 0; overflow: auto; position: relative; }
+/* Easier to see and grab than the Studio default: layers often run past the panel. */
+.st-time__body::-webkit-scrollbar { width: 12px; }
+.st-time__body::-webkit-scrollbar-track:vertical { background: rgba(255,255,255,.03); }
+.st-time__body::-webkit-scrollbar-thumb:vertical { background-color: #55556c; }
+.st-time__body::-webkit-scrollbar-thumb:vertical:hover { background-color: var(--st-muted); }
+.st-time__body::-webkit-scrollbar-thumb:vertical:active { background-color: var(--st-accent); }
 .st-track-names { position: sticky; left: 0; z-index: 3; background: var(--st-panel); border-right: 1px solid var(--st-border); }
 .st-track-name { height: 30px; display: flex; align-items: center; gap: 7px; padding: 0 10px; border-bottom: 1px solid rgba(38,38,51,.6); white-space: nowrap; overflow: hidden; cursor: pointer; color: var(--st-muted); }
 .st-track-name[aria-selected="true"] { color: #fff; background: rgba(124,102,255,.16); box-shadow: 2px 0 0 var(--st-accent) inset; }
