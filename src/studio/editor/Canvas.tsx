@@ -240,7 +240,7 @@ function Artboard({ doc, scene, artboard, zoom, time }: { doc: ReturnType<typeof
       frames.forEach((f, id) => {
         if (f.x < box.x + box.w && f.x + f.w > box.x && f.y < box.y + box.h && f.y + f.h > box.y) hit.push(id);
       });
-      useEditor.setState({ selection: hit });
+      useEditor.setState({ selection: hit, inspectorSection: null });
     };
     const up = () => {
       setMarquee(null);

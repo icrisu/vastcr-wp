@@ -8,6 +8,9 @@ export type Mode = "design" | "animate" | "audio" | "responsive" | "preview";
 export type LeftPanel = "layers" | "add" | "assets" | "products" | "ai" | "sections" | "navigator" | "projects" | "design";
 export type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
 
+/** Accordion sections of the layer inspector. "type" is the layer's own one (Text, Image, Gradient flow...). */
+export type InspectorSection = "type" | "layout" | "appearance" | "motion" | "interaction" | "link" | "a11y";
+
 type HistoryEntry = { label: string; forward: VOperation[]; inverse: VOperation[]; key?: string; at: number };
 
 type EditorState = {
@@ -19,6 +22,9 @@ type EditorState = {
   selection: string[];
   /** Animation selected on the timeline, on the one selected layer. Kept after it is deleted, so a second Delete doesn't take the layer. */
   animationId: string | null;
+  /** Open section of the layer inspector. null = all closed, as when a layer is first selected. */
+  inspectorSection: InspectorSection | null;
+  setInspectorSection: (id: InspectorSection | null) => void;
   sceneId: string | null;
   artboardId: string | null;
   mode: Mode;
@@ -66,6 +72,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   future: [],
   selection: [],
   animationId: null,
+  inspectorSection: null,
+  setInspectorSection: (id) => set({ inspectorSection: id }),
   sceneId: null,
   artboardId: null,
   mode: "design",
@@ -145,11 +153,16 @@ export const useEditor = create<EditorState>((set, get) => ({
     scheduleSave(get);
   },
 
-  select: (ids) => set({ selection: ids, animationId: null, editingTextId: null }),
-  selectAnimation: (layerId, animationId) => set({ selection: [layerId], animationId, editingTextId: null }),
+  select: (ids) => {
+    // Another layer starts with its sections closed; pressing the same one again (to drag it) keeps the open one.
+    const old = get().selection;
+    const same = ids.length === old.length && ids.every((id) => old.includes(id));
+    set({ selection: ids, animationId: null, editingTextId: null, ...(same ? {} : { inspectorSection: null }) });
+  },
+  selectAnimation: (layerId, animationId) => set({ selection: [layerId], animationId, editingTextId: null, inspectorSection: "motion" }),
   setScene: (id) => set({ sceneId: id, selection: [], playhead: 0, editingTextId: null }),
   setArtboard: (id) => set({ artboardId: id }),
-  setMode: (m) => set({ mode: m, playing: false, editingTextId: null, ...(m === "preview" ? { selection: [] } : {}) }),
+  setMode: (m) => set({ mode: m, playing: false, editingTextId: null, ...(m === "preview" ? { selection: [] } : {}), ...(m === "animate" ? { inspectorSection: "motion" as const } : {}) }),
   setPanel: (p) => set({ panel: p }),
   setZoom: (z) => set({ zoom: z }),
   setPlayhead: (ms) => set({ playhead: Math.max(0, ms) }),

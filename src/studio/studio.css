@@ -204,6 +204,16 @@ body.vastcr-app-screen #wpcontent { height: 100vh; }
 .st-section { border-bottom: 1px solid var(--st-border); padding: 14px 14px 16px; }
 .st-section__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .st-section__title { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--st-muted); }
+/* Accordion sections (layer inspector): one open at a time */
+.st-section--acc { padding: 0; }
+.st-section--acc > .st-section__head { margin: 0; padding-right: 14px; }
+.st-section--acc > .st-section__head:hover { background: var(--st-hover); }
+.st-section__toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px 0 12px; border: 0; background: none; color: var(--st-muted); cursor: pointer; text-align: left; }
+.st-section__toggle:focus-visible { outline-offset: -2px; }
+.st-section__toggle svg { flex: none; transform: rotate(-90deg); transition: transform .15s; }
+.st-section__toggle[aria-expanded="true"] svg { transform: none; }
+.st-section__toggle:hover, .st-section__toggle[aria-expanded="true"], .st-section__toggle:hover .st-section__title, .st-section__toggle[aria-expanded="true"] .st-section__title { color: var(--st-text); }
+.st-section__body { padding: 4px 14px 16px; }
 .st-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .st-row--3 { grid-template-columns: 1fr 1fr 1fr; }
 .st-row--1 { grid-template-columns: 1fr; }

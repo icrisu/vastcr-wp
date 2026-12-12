@@ -1,6 +1,6 @@
 import { useShallow } from "zustand/react/shallow";
-import { useMemo } from "react";
-import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, AlignLeft, AlignCenter, AlignRight, Trash2, Copy, Plus, X, RotateCcw, ArrowUpToLine, ArrowDownToLine, Image as ImageIcon, Group, Ungroup } from "lucide-react";
+import { createContext, useContext, useId, useMemo } from "react";
+import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, AlignLeft, AlignCenter, AlignRight, Trash2, Copy, Plus, X, RotateCcw, ArrowUpToLine, ArrowDownToLine, Image as ImageIcon, Group, Ungroup, ChevronDown } from "lucide-react";
 import type { VAnimation, VDocument, VEasing, VFill, VFrame, VLayer, VPreset, VScene } from "@vastcr/engine/core";
 import { baseArtboard, resolveFrame, resolveFontSize, PRESETS_BY_KIND, PRESET_LABELS, newId, ARTBOARD_PRESETS, sceneHeight } from "@vastcr/engine/core";
 
@@ -9,7 +9,7 @@ function artboardOf(doc: VDocument, id?: string) {
 }
 import type { VOperation } from "@vastcr/engine/ops";
 import { adaptSceneToArtboard } from "@vastcr/engine/build";
-import { useEditor, currentArtboard, currentScene, selectedLayers } from "../store";
+import { useEditor, currentArtboard, currentScene, selectedLayers, type InspectorSection } from "../store";
 import { NumField, ColorField, Seg, Field } from "../ui/fields";
 import { FONTS } from "../../shared/fonts";
 import { pickMedia } from "../media";
@@ -51,14 +51,48 @@ function useUpdate() {
   };
 }
 
-function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
+/** Set by LayerInspector: its sections open one at a time. */
+const AccordionContext = createContext<{ open: InspectorSection | null; toggle: (id: InspectorSection) => void } | null>(null);
+
+/** A panel section. With an `id`, inside an accordion, its title opens and closes it. */
+function Section({ id, title, children, action }: { id?: InspectorSection; title: string; children: React.ReactNode; action?: React.ReactNode }) {
+  const accordion = useContext(AccordionContext);
+  const bodyId = useId();
+  if (!id || !accordion) {
+    return (
+      <section className="st-section">
+        <div className="st-section__head">
+          <span className="st-section__title">{title}</span>
+          {action}
+        </div>
+        {children}
+      </section>
+    );
+  }
+  const open = accordion.open === id;
   return (
-    <section className="st-section">
+    <section className="st-section st-section--acc" data-open={open}>
       <div className="st-section__head">
-        <span className="st-section__title">{title}</span>
+        <button
+          type="button"
+          className="st-section__toggle"
+          aria-expanded={open}
+          aria-controls={open ? bodyId : undefined}
+          onClick={() => accordion.toggle(id)}
+          onKeyDown={(e) => {
+            if (e.key === " ") e.stopPropagation(); // Space toggles here, it must not play the timeline
+          }}
+        >
+          <ChevronDown size={14} aria-hidden />
+          <span className="st-section__title">{title}</span>
+        </button>
         {action}
       </div>
-      {children}
+      {open && (
+        <div className="st-section__body" id={bodyId}>
+          {children}
+        </div>
+      )}
     </section>
   );
 }
@@ -126,9 +160,13 @@ function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: bo
     u.frame(layer.id, p);
   };
 
+  const hasLink = layer.type !== "button" && layer.type !== "product-card" && layer.type !== "hotspot";
+  const open = useEditor((s) => s.inspectorSection);
+  const setOpen = useEditor((s) => s.setInspectorSection);
+
   const motion = <MotionSection layer={layer} scene={scene} />;
   return (
-    <>
+    <AccordionContext.Provider value={{ open, toggle: (id) => setOpen(id === open ? null : id) }}>
       <div className="st-section" style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span className="st-layer__icon" style={{ background: "var(--st-raised)", borderRadius: 7, width: 28, height: 28 }}>
           <Icon size={14} />
@@ -148,6 +186,7 @@ function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: bo
       </div>
       {motionFirst && motion}
       <Section
+        id="layout"
         title={u.ab ? `Layout · ${artboard.name}` : "Layout"}
         action={
           hasOverride ? (
@@ -221,11 +260,11 @@ function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: bo
       <TypeSection layer={layer} doc={doc} />
       <AppearanceSection layer={layer} />
       {!motionFirst && motion}
-      <Section title="Interaction">
+      <Section id="interaction" title="Interaction">
         <InteractionControls layer={layer} patch={(p, label, live) => u.patch(layer.id, p, label, live)} />
       </Section>
-      {layer.type !== "button" && layer.type !== "product-card" && layer.type !== "hotspot" && (
-        <Section title="Link">
+      {hasLink && (
+        <Section id="link" title="Link">
           <input
             className="st-input"
             placeholder="https://… or /page"
@@ -242,7 +281,7 @@ function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: bo
           />
         </Section>
       )}
-      <Section title="Accessibility">
+      <Section id="a11y" title="Accessibility">
         {layer.type === "image" ? (
           <Field label="Alternative text">
             <textarea className="st-textarea" rows={2} defaultValue={layer.alt ?? ""} key={layer.id} onBlur={(e) => u.patch(layer.id, { alt: e.target.value.slice(0, 500) }, "Alt text")} />
@@ -257,7 +296,7 @@ function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: bo
           Decorative (hidden from assistive technology)
         </label>
       </Section>
-    </>
+    </AccordionContext.Provider>
   );
 }
 
@@ -266,7 +305,7 @@ function TypeSection({ layer, doc }: { layer: VLayer; doc: VDocument }) {
   switch (layer.type) {
     case "effect":
       return (
-        <Section title={EFFECT_LABELS[layer.fx.kind]}>
+        <Section id="type" title={EFFECT_LABELS[layer.fx.kind]}>
           <EffectInspector layer={layer} patch={(p, label, live) => u.patch(layer.id, p, label, live)} />
         </Section>
       );
@@ -274,7 +313,7 @@ function TypeSection({ layer, doc }: { layer: VLayer; doc: VDocument }) {
       const s = layer.style;
       const set = (p: Partial<typeof s>, live = false) => u.patch(layer.id, { style: p }, "Text style", live);
       return (
-        <Section title="Text">
+        <Section id="type" title="Text">
           <TextContent layer={layer} onCommit={(paragraphs) => u.patch(layer.id, { paragraphs }, "Edit text")} />
           <Field label="Font">
             <select className="st-select" value={s.fontFamily} onChange={(e) => set({ fontFamily: e.target.value })}>
@@ -342,7 +381,7 @@ function TypeSection({ layer, doc }: { layer: VLayer; doc: VDocument }) {
     }
     case "image":
       return (
-        <Section title="Image">
+        <Section id="type" title="Image">
           <div className="st-inline" style={{ marginBottom: 8 }}>
             <img src={doc.assets[layer.assetId]?.src} alt="" style={{ width: 56, height: 56, objectFit: "cover", borderRadius: 8, border: "1px solid var(--st-border)" }} />
             <button
@@ -388,7 +427,7 @@ function TypeSection({ layer, doc }: { layer: VLayer; doc: VDocument }) {
       );
     case "shape":
       return (
-        <Section title="Shape">
+        <Section id="type" title="Shape">
           <FillEditor fill={layer.fill} onChange={(fill) => u.patch(layer.id, { fill }, "Fill")} allowNone />
           <div className="st-row" style={{ marginTop: 8 }}>
             <NumField label="SW" title="Stroke width" value={layer.stroke?.width ?? 0} min={0} max={200} onChange={(v) => u.patch(layer.id, { stroke: { color: layer.stroke?.color ?? "#111111", width: v } }, "Stroke")} />
@@ -398,7 +437,7 @@ function TypeSection({ layer, doc }: { layer: VLayer; doc: VDocument }) {
       );
     case "button":
       return (
-        <Section title="Button">
+        <Section id="type" title="Button">
           <Field label="Label">
             <input className="st-input" value={layer.label} onChange={(e) => u.patch(layer.id, { label: e.target.value.slice(0, 120) || " " }, "Label", true)} />
           </Field>
@@ -422,7 +461,7 @@ function TypeSection({ layer, doc }: { layer: VLayer; doc: VDocument }) {
       );
     case "product-card":
       return (
-        <Section title="Product">
+        <Section id="type" title="Product">
           <p style={{ margin: "0 0 8px", fontWeight: 600 }}>{layer.product.snapshot?.title ?? `#${layer.product.productId}`}</p>
           {(["image", "title", "price", "button"] as const).map((k) => (
             <label key={k} className="st-inline" style={{ marginBottom: 4 }}>
@@ -440,7 +479,7 @@ function TypeSection({ layer, doc }: { layer: VLayer; doc: VDocument }) {
       );
     case "hotspot":
       return (
-        <Section title="Hotspot">
+        <Section id="type" title="Hotspot">
           <p className="st-hint" style={{ marginBottom: 8 }}>{layer.product?.snapshot?.title ? `Product: ${layer.product.snapshot.title}` : "Not linked to a product. Add one from the Shop tab."}</p>
           <Field label="Tooltip text">
             <input className="st-input" value={layer.label ?? ""} onChange={(e) => u.patch(layer.id, { label: e.target.value.slice(0, 200) }, "Hotspot label", true)} />
@@ -457,7 +496,7 @@ function TypeSection({ layer, doc }: { layer: VLayer; doc: VDocument }) {
 function AppearanceSection({ layer }: { layer: VLayer }) {
   const u = useUpdate();
   return (
-    <Section title="Appearance">
+    <Section id="appearance" title="Appearance">
       <div className="st-row">
         <NumField label="R" title="Corner radius" value={layer.radius ?? 0} min={0} max={2000} onChange={(v, c) => u.patch(layer.id, { radius: v }, "Radius", !c)} />
         <select className="st-select" aria-label="Blend mode" value={layer.blendMode ?? "normal"} onChange={(e) => u.patch(layer.id, { blendMode: e.target.value }, "Blend mode")}>
@@ -537,6 +576,7 @@ function MotionSection({ layer, scene }: { layer: VLayer; scene: VScene }) {
   const set = (a: VAnimation, patch: Partial<VAnimation>, live = false) => dispatch([{ op: "setAnimation", layerId: layer.id, animation: { ...a, ...patch } }], "Edit animation", live ? { coalesce: `anim-${a.id}` } : undefined);
   return (
     <Section
+      id="motion"
       title="Motion"
       action={
         <div className="st-inline" style={{ gap: 4 }}>
