@@ -1,4 +1,5 @@
 import type { VAnimation, VLayer } from "../schema/document";
+import { withAppearances } from "./sequence";
 
 /**
  * Split-text motion ("by letter", "by word", typewriter).
@@ -135,7 +136,8 @@ export type SplitPlan = {
  */
 export function splitPlan(layer: VLayer, texts: string[] = layerTexts(layer)): SplitPlan | null {
   if (layer.type !== "text") return null;
-  const split = (layer.animations ?? []).filter(isSplit);
+  // Appearances come from all motions of the layer, so units follow whole-box exits and entrances too.
+  const split = withAppearances(layer.animations ?? []).filter(isSplit);
   if (!split.length) return null;
   const by = split[0].split!.by;
   const count = Math.min(countUnits(texts, by), MAX_UNITS);

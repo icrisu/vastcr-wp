@@ -7,6 +7,7 @@ export type * from "../schema/document";
 export { DOC_SCHEMA } from "../schema/constants";
 export * from "./easing";
 export * from "./presets";
+export * from "./sequence";
 export * from "./timeline";
 export * from "./split";
 export * from "./responsive";

@@ -1,4 +1,4 @@
-import { sampleLayerSeries, sampleLayer, clipInsets, stateTransform, PERSPECTIVE, type LayerState, type VAnimation } from "@vastcr/engine/core";
+import { sampleLayerSeries, sampleLayer, clipInsets, stateTransform, withAppearances, PERSPECTIVE, type LayerState, type TimedAnimation, type VAnimation } from "@vastcr/engine/core";
 import type { Payload } from "./types";
 import { splitLayerText } from "./split";
 import "./player.css";
@@ -45,11 +45,12 @@ class SceneMotion {
     for (const layer of scene.layers) {
       const el = stage.querySelector<HTMLElement>(`[data-layer="${CSS.escape(layer.id)}"] > .vx-a`);
       if (!el || !layer.a.length) continue;
-      const box = layer.a.filter((a) => !a.split);
+      const all = withAppearances(layer.a);
+      const box = all.filter((a) => !a.split);
       // The box's loops run on its first child so they compose with its one-off motion.
       this.animate(el, (el.firstElementChild as HTMLElement | null) ?? el, box, base);
-      if (box.length < layer.a.length) {
-        const split = splitLayerText(el, layer.id, layer.a);
+      if (box.length < all.length) {
+        const split = splitLayerText(el, layer.id, all);
         split?.units.forEach((u, i) => {
           const anims = split.plan.units[i];
           if (!anims) return;
@@ -69,15 +70,24 @@ class SceneMotion {
     this.pause(0);
   }
   /** One-off animations are baked into one sampled series on `el`; loops repeat on `loopEl`. */
-  private animate(el: HTMLElement, loopEl: HTMLElement, anims: VAnimation[], base: number) {
+  private animate(el: HTMLElement, loopEl: HTMLElement, anims: TimedAnimation[], base: number) {
     const once = anims.filter((a) => a.kind !== "loop");
     const loops = anims.filter((a) => a.kind === "loop");
     if (once.length) {
-      const end = Math.max(...once.map((a) => a.start + a.duration));
+      // Where one appearance hands over to the next (core/sequence.ts).
+      const cuts = [...new Set(once.flatMap((a) => [a.from!, a.until!]))].filter(Number.isFinite);
+      const end = Math.max(...once.map((a) => a.start + a.duration), ...cuts);
       const frames = sampleLayerSeries({ animations: once }, end, FPS);
       const d3 = needs3D(frames);
       const clip = needsClip(frames);
-      const kfs = frames.map((s, i) => ({ ...css(s, base, d3, clip), offset: i / (frames.length - 1) }));
+      const at = (t: number, s: LayerState) => ({ ...css(s, base, d3, clip), offset: t / end });
+      // The state jumps at a cut: two keyframes at the same offset, so the browser never blends across it.
+      const kfs = frames
+        .map((s, i) => ({ t: (i / (frames.length - 1)) * end, s }))
+        .filter(({ t }) => !cuts.some((c) => Math.abs(t - c) < 1))
+        .concat(cuts.flatMap((c) => [c - 0.01, c].map((t) => ({ t: c, s: sampleLayer({ animations: once }, t) }))))
+        .sort((a, b) => a.t - b.t)
+        .map(({ t, s }) => at(t, s));
       this.anims.push(el.animate(kfs, { duration: end, fill: "both", easing: "linear" }));
       this.total = Math.max(this.total, end);
     }

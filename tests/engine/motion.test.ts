@@ -65,6 +65,60 @@ describe("motion presets", () => {
   });
 });
 
+describe("entrances and exits in sequence", () => {
+  // As stored by Studio: in the order they were added, not in time order.
+  const seq = [
+    anim("revealUp", "in", { id: "c", start: 3600 }),
+    anim("fadeOut", "out", { id: "b", start: 2600, duration: 600 }),
+    anim("slideUp", "in", { id: "a", start: 1500 }),
+  ];
+  const at = (animations: VAnimation[], t: number) => sampleLayer({ animations }, t);
+  const text = (animations: VAnimation[]) => ({ id: "t", type: "text", paragraphs: [{ runs: [{ text: "abcd" }] }], animations }) as unknown as Parameters<typeof splitPlan>[0];
+
+  it("In, Out, In shows the layer twice", () => {
+    expect(at(seq, 0)).toMatchObject({ opacity: 0, clip: 0 });
+    atRest(at(seq, 2550));
+    expect(at(seq, 2900).opacity).toBeCloseTo(0.5);
+    expect(at(seq, 3400).opacity).toBe(0);
+    expect(at(seq, 3600)).toMatchObject({ opacity: 1, clip: 100 });
+    expect(at(seq, 4100)).toMatchObject({ opacity: 1, clip: 50 });
+    atRest(at(seq, 4600));
+    atRest(at(seq, 6000));
+  });
+
+  it("a final Out hides it again, and stored order does not matter", () => {
+    const four = [...seq, anim("fadeOut", "out", { id: "d", start: 5000, duration: 500 })];
+    atRest(at(four, 4800));
+    expect(at(four, 6000).opacity).toBe(0);
+    for (const t of [0, 2000, 2900, 3400, 4100, 5200]) expect(at([...four].reverse(), t)).toEqual(at(four, t));
+  });
+
+  it("entrances without an exit between them still combine", () => {
+    const two = [anim("fadeIn", "in"), anim("zoomIn", "in", { start: 500 })];
+    expect(at(two, 250).opacity).toBe(0);
+    expect(at(two, 750).opacity).toBeCloseTo(0.75 * 0.25);
+  });
+
+  it("loops run across appearances", () => {
+    const float = anim("float", "loop");
+    expect(at([...seq, float], 2500).y).toBe(-14);
+    expect(at([...seq, float], 5500).y).toBe(-14);
+  });
+
+  it("letters follow whole-box motions, and stagger adds no appearances", () => {
+    const l = text([anim("fadeIn", "in"), anim("fadeOut", "out", { start: 2000, split: { by: "chars", stagger: 100, order: "forward" } }), anim("fadeIn", "in", { start: 4000 })]);
+    const last = { animations: splitPlan(l)!.units[3] };
+    atRest(sampleLayer(l, 2000));
+    expect(sampleLayer(last, 3500).opacity).toBe(0);
+    atRest(sampleLayer(last, 4000));
+    expect(sampleLayer(l, 4000).opacity).toBe(0);
+    atRest(sampleLayer(l, 5000));
+
+    const both = text([anim("fadeIn", "in", { split: { by: "chars", stagger: 800, order: "forward" } }), anim("fadeOut", "out", { start: 1500, split: { by: "chars", stagger: 0, order: "forward" } })]);
+    expect(sampleLayer({ animations: splitPlan(both)!.units[3] }, 6000).opacity).toBe(0);
+  });
+});
+
 describe("stateMatrix2D", () => {
   const apply = (m: number[], x: number, y: number) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 

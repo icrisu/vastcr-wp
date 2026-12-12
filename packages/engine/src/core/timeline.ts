@@ -1,6 +1,7 @@
 import type { VAnimProperty, VAnimation, VKeyframe, VLayer, VScene, VDocument } from "../schema/document";
 import { ease } from "./easing";
 import { animationTracks, clipSide, type ClipSide } from "./presets";
+import { withAppearances } from "./sequence";
 import { countUnits, layerTexts, splitEnd } from "./split";
 
 /** Visual state of a layer at a point in time, relative to its resting frame. */
@@ -47,7 +48,8 @@ function sampleKeyframes(kfs: VKeyframe[], p: number, fallbackEasing: VAnimation
 /**
  * Progress (0..1) of an animation at scene time `t`, or null when it has no effect.
  * In-animations hold their first frame before they start; out-animations hold their
- * last frame after they end; loops repeat for `iterations` (default: forever).
+ * last frame after they end, both only within their appearance (see core/sequence.ts);
+ * loops repeat for `iterations` (default: forever).
  */
 export function animationProgress(anim: VAnimation, t: number): number | null {
   const local = t - anim.start;
@@ -65,8 +67,9 @@ export function animationProgress(anim: VAnimation, t: number): number | null {
 /** Samples a layer's animated state at scene time `t` (ms). Pure and deterministic. */
 export function sampleLayer(layer: Pick<VLayer, "animations">, t: number): LayerState {
   const s: LayerState = { ...REST_STATE };
-  for (const anim of layer.animations ?? []) {
+  for (const anim of withAppearances(layer.animations ?? [])) {
     if (anim.split) continue; // applied per word/letter, see core/split.ts
+    if (t < anim.from! || t >= anim.until!) continue; // belongs to another appearance
     const p = animationProgress(anim, t);
     if (p === null) continue;
     for (const track of animationTracks(anim)) {
