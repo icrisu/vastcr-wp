@@ -65,6 +65,7 @@ export function PageEditor() {
 
 function isTyping(e: KeyboardEvent): boolean {
   const t = e.target as HTMLElement | null;
+  if (document.querySelector(".st-dialog")) return true; // shortcuts must not act on the layers behind a dialog
   return !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 }
 

@@ -12,6 +12,13 @@ import type { VAnimation } from "../schema/document";
 /** Runtime only, never saved: the motion counts while `from <= t < until` (scene time, ms). */
 export type TimedAnimation = VAnimation & { from?: number; until?: number };
 
+/** A layer's entrances and exits in time order (an entrance first when both start together). */
+export function motionSequence<A extends VAnimation>(animations: A[]): A[] {
+  return animations
+    .filter((a) => a.kind === "in" || a.kind === "out")
+    .sort((a, b) => a.start - b.start || (a.kind === b.kind ? 0 : a.kind === "in" ? -1 : 1));
+}
+
 /**
  * Adds each motion's appearance (`from`/`until`), keeping the stored order. Pass all motions of a
  * layer, split ones included; the result can then be filtered or staggered safely, because motions
@@ -19,9 +26,7 @@ export type TimedAnimation = VAnimation & { from?: number; until?: number };
  */
 export function withAppearances(animations: TimedAnimation[]): TimedAnimation[] {
   if (animations.every((a) => a.from !== undefined)) return animations;
-  const sequence = animations
-    .filter((a) => a.kind === "in" || a.kind === "out")
-    .sort((a, b) => a.start - b.start || (a.kind === b.kind ? 0 : a.kind === "in" ? -1 : 1));
+  const sequence = motionSequence(animations);
   const starts = [-Infinity];
   const index = new Map<VAnimation, number>();
   sequence.forEach((a, i) => {
