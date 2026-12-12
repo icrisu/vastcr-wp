@@ -1,3 +1,4 @@
+import { __ } from "../i18n";
 import type { VBinding, VDocument, VFill, VFlowNode, VNodeStyle, VProductRef, VScene, VTokens } from "../schema/document";
 import { breakpointOrder, isBox, tokenCss, walkNodes } from "../core/flow";
 
@@ -529,7 +530,7 @@ export function renderNode(node: VFlowNode, ctx: FlowRenderContext): string {
       const p = productOf(ctx, node.product);
       let out = `<form${attrs(node, "add-to-cart")} method="post" action="${escUrl(p?.url ?? "#")}">`;
       if (node.showPrice && p?.price) out += `<span class="vx-f-atc__price">${p.regularPrice ? `<del>${escHtml(p.regularPrice)}</del> ` : ""}${escHtml(p.price)}</span>`;
-      if (node.quantity) out += '<input class="vx-f-atc__qty" type="number" name="quantity" value="1" min="1" step="1" inputmode="numeric" aria-label="Quantity">';
+      if (node.quantity) out += `<input class="vx-f-atc__qty" type="number" name="quantity" value="1" min="1" step="1" inputmode="numeric" aria-label="${escAttr(__("Quantity", "vastcr"))}">`;
       out += `<button type="submit" name="add-to-cart" value="${num(node.product.productId)}" class="vx-f-button" data-variant="solid" data-vx-goal="add_to_cart">${escHtml(node.label)}</button>`;
       return out + "</form>";
     }

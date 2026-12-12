@@ -4,12 +4,13 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "build": "node bin/copy-fonts.mjs && vite build && VX_TARGET=player vite build && node bin/copy-vendor.mjs && node bin/check-size.mjs",
+    "build": "node bin/copy-fonts.mjs && vite build && VX_TARGET=player vite build && node bin/copy-vendor.mjs && node bin/check-size.mjs && node bin/check-i18n.mjs",
     "dev": "vite build --watch --mode development",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "schema": "vite-node bin/build-schema.ts",
     "zip": "bash bin/build-zip.sh",
+    "pot": "wp i18n make-pot . languages/vastcr.pot --slug=vastcr --exclude=dist,tests",
     "parity": "vite-node bin/flow-parity.ts",
     "reset": "bash bin/dev-reset.sh"
   },
@@ -26,6 +27,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "@wordpress/i18n": "^7.3.0",
     "lucide-react": "^1.81.0",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",

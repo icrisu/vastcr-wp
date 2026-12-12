@@ -1,3 +1,4 @@
+import { _n, sprintf } from "@wordpress/i18n";
 import { countUnits, layerTexts, splitEnd, type VAnimation, type VLayer, type VScene } from "@vastcr/engine/core";
 import { currentScene, useEditor } from "../store";
 
@@ -28,7 +29,7 @@ export function warnCutMotions(from: number) {
   if (!scene) return;
   const cut = motionsPastEnd(scene, scene.duration);
   if (cut <= motionsPastEnd(scene, from)) return;
-  s.notify("info", `${cut === 1 ? "1 motion runs" : `${cut} motions run`} past the end of the scene. Double-click the scene end in the timeline to fit.`);
+  s.notify("info", sprintf(_n("%d motion runs past the end of the scene. Double-click the scene end in the timeline to fit.", "%d motions run past the end of the scene. Double-click the scene end in the timeline to fit.", cut, "vastcr"), cut));
 }
 
 /**

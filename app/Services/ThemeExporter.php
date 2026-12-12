@@ -179,12 +179,12 @@ class ThemeExporter {
 				array(
 					'name'  => 'header',
 					'area'  => 'header',
-					'title' => 'Header',
+					'title' => __( 'Header', 'vastcr' ),
 				),
 				array(
 					'name'  => 'footer',
 					'area'  => 'footer',
-					'title' => 'Footer',
+					'title' => __( 'Footer', 'vastcr' ),
 				),
 			),
 		);

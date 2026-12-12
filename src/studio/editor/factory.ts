@@ -1,3 +1,4 @@
+import { __, sprintf } from "@wordpress/i18n";
 import type { VArtboard, VAsset, VDocument, VLayer, VTextStyle } from "@vastcr/engine/core";
 import { baseArtboard, newId, sceneHeight } from "@vastcr/engine/core";
 import type { Product } from "../api";
@@ -29,12 +30,12 @@ function style(doc: VDocument, s: Partial<VTextStyle>): VTextStyle {
 }
 
 export const TEXT_PRESETS = [
-  { key: "display", label: "Display", sample: "Autumn Edit", tag: "h1" as const, w: 980, h: 210, style: { fontFamily: "Fraunces", fontSize: 168, fontWeight: 400, lineHeight: 0.95, letterSpacing: -0.035 } },
-  { key: "headline", label: "Headline", sample: "Crafted for the season", tag: "h2" as const, w: 860, h: 130, style: { fontFamily: "Fraunces", fontSize: 72, fontWeight: 400, lineHeight: 1.05, letterSpacing: -0.02 } },
-  { key: "subhead", label: "Subheading", sample: "New arrivals in wool, silk and cashmere", tag: "h3" as const, w: 680, h: 80, style: { fontFamily: "Inter", fontSize: 28, fontWeight: 500, lineHeight: 1.3, letterSpacing: -0.01 } },
-  { key: "body", label: "Body", sample: "Each piece is cut in small batches from natural fibres and finished by hand.", tag: "p" as const, w: 560, h: 110, style: { fontFamily: "Inter", fontSize: 20, fontWeight: 400, lineHeight: 1.55 } },
-  { key: "eyebrow", label: "Eyebrow", sample: "COLLECTION 01", tag: "p" as const, w: 360, h: 30, style: { fontFamily: "Inter", fontSize: 14, fontWeight: 600, lineHeight: 1.2, letterSpacing: 0.24, transform: "uppercase" as const } },
-  { key: "quote", label: "Quote", sample: "“Quiet luxury, made to last.”", tag: "blockquote" as const, w: 760, h: 110, style: { fontFamily: "Cormorant Garamond", fontSize: 56, fontWeight: 500, lineHeight: 1.1, italic: true } },
+  { key: "display", label: __("Display", "vastcr"), sample: __("Autumn Edit", "vastcr"), tag: "h1" as const, w: 980, h: 210, style: { fontFamily: "Fraunces", fontSize: 168, fontWeight: 400, lineHeight: 0.95, letterSpacing: -0.035 } },
+  { key: "headline", label: __("Headline", "vastcr"), sample: __("Crafted for the season", "vastcr"), tag: "h2" as const, w: 860, h: 130, style: { fontFamily: "Fraunces", fontSize: 72, fontWeight: 400, lineHeight: 1.05, letterSpacing: -0.02 } },
+  { key: "subhead", label: __("Subheading", "vastcr"), sample: __("New arrivals in wool, silk and cashmere", "vastcr"), tag: "h3" as const, w: 680, h: 80, style: { fontFamily: "Inter", fontSize: 28, fontWeight: 500, lineHeight: 1.3, letterSpacing: -0.01 } },
+  { key: "body", label: __("Body", "vastcr"), sample: __("Each piece is cut in small batches from natural fibres and finished by hand.", "vastcr"), tag: "p" as const, w: 560, h: 110, style: { fontFamily: "Inter", fontSize: 20, fontWeight: 400, lineHeight: 1.55 } },
+  { key: "eyebrow", label: __("Eyebrow", "vastcr"), sample: __("COLLECTION 01", "vastcr"), tag: "p" as const, w: 360, h: 30, style: { fontFamily: "Inter", fontSize: 14, fontWeight: 600, lineHeight: 1.2, letterSpacing: 0.24, transform: "uppercase" as const } },
+  { key: "quote", label: __("Quote", "vastcr"), sample: __("“Quiet luxury, made to last.”", "vastcr"), tag: "blockquote" as const, w: 760, h: 110, style: { fontFamily: "Cormorant Garamond", fontSize: 56, fontWeight: 500, lineHeight: 1.1, italic: true } },
 ];
 
 export function makeText(doc: VDocument, artboard: VArtboard, sceneH: number, presetKey: string): VLayer {
@@ -56,7 +57,7 @@ export function makeShape(doc: VDocument, artboard: VArtboard, sceneH: number, s
   const size = shape === "line" ? [400, 8] : [320, 320];
   return {
     id: newId("l"),
-    name: shape === "rect" ? "Rectangle" : shape === "ellipse" ? "Ellipse" : "Line",
+    name: shape === "rect" ? __("Rectangle", "vastcr") : shape === "ellipse" ? __("Ellipse", "vastcr") : __("Line", "vastcr"),
     type: "shape",
     shape,
     frame: centeredFrame(doc, artboard, sceneH, size[0], size[1]),
@@ -69,9 +70,9 @@ export function makeShape(doc: VDocument, artboard: VArtboard, sceneH: number, s
 export function makeButton(doc: VDocument, artboard: VArtboard, sceneH: number): VLayer {
   return {
     id: newId("l"),
-    name: "Button",
+    name: __("Button", "vastcr"),
     type: "button",
-    label: "Shop the collection",
+    label: __("Shop the collection", "vastcr"),
     href: "/",
     variant: "solid",
     background: doc.brand?.colors.primary ?? "#111111",
@@ -88,7 +89,7 @@ export function makeImage(doc: VDocument, artboard: VArtboard, sceneH: number, a
   const h = Math.min(sceneH * 0.8, 720);
   return {
     id: newId("l"),
-    name: asset.alt?.slice(0, 40) || "Image",
+    name: asset.alt?.slice(0, 40) || __("Image", "vastcr"),
     type: "image",
     assetId: asset.id,
     fit: "cover",
@@ -102,7 +103,7 @@ export function makeImage(doc: VDocument, artboard: VArtboard, sceneH: number, a
 export function makeVideo(doc: VDocument, artboard: VArtboard, sceneH: number, asset: VAsset): VLayer {
   return {
     id: newId("l"),
-    name: "Video",
+    name: __("Video", "vastcr"),
     type: "video",
     assetId: asset.id,
     fit: "cover",
@@ -126,7 +127,7 @@ export function makeProductCard(doc: VDocument, artboard: VArtboard, sceneH: num
       type: "product-card",
       product: { productId: p.id, sku: p.sku || undefined, snapshot: { title: p.title, price: p.price, ...(p.regularPrice ? { regularPrice: p.regularPrice } : {}), url: p.url, ...(asset ? { imageAssetId: asset.id } : {}) } },
       show: { image: true, title: true, price: true, button: true },
-      buttonLabel: "Shop now",
+      buttonLabel: __("Shop now", "vastcr"),
       theme: { background: "#ffffff", color: "#111111", accent: doc.brand?.colors.primary ?? "#111111" },
       style: { fontFamily: doc.brand?.fonts.body ?? "Inter", fontSize: 18 },
       frame: centeredFrame(doc, artboard, sceneH, 360, 520),
@@ -139,11 +140,11 @@ export function makeHotspot(doc: VDocument, artboard: VArtboard, sceneH: number,
   const f = centeredFrame(doc, artboard, sceneH, 28, 28);
   return {
     id: newId("l"),
-    name: p ? `Hotspot · ${p.title.slice(0, 40)}` : "Hotspot",
+    name: p ? sprintf(__("Hotspot · %s", "vastcr"), p.title.slice(0, 40)) : __("Hotspot", "vastcr"),
     type: "hotspot",
     dotColor: "#ffffff",
     placement: "top",
-    ...(p ? { product: { productId: p.id, sku: p.sku || undefined, snapshot: { title: p.title, price: p.price, url: p.url } }, href: p.url, label: p.title } : { label: "Hotspot" }),
+    ...(p ? { product: { productId: p.id, sku: p.sku || undefined, snapshot: { title: p.title, price: p.price, url: p.url } }, href: p.url, label: p.title } : { label: __("Hotspot", "vastcr") }),
     frame: f,
     animations: [{ id: newId("a"), kind: "in", preset: "zoomIn", intensity: 1, start: 600, duration: 600, easing: "easeOutBack" }],
   } as VLayer;
@@ -164,11 +165,11 @@ function fullFrame(doc: VDocument, artboard: VArtboard, sceneH: number) {
 export type EffectKind = Extract<VLayer, { type: "effect" }>["fx"]["kind"];
 
 export const EFFECT_LABELS: Record<EffectKind, string> = {
-  particles: "Particles",
-  gradientFlow: "Gradient flow",
-  marquee: "Ticker",
-  filmstrip: "Filmstrip",
-  beforeAfter: "Before / after",
+  particles: __("Particles", "vastcr"),
+  gradientFlow: __("Gradient flow", "vastcr"),
+  marquee: __("Ticker", "vastcr"),
+  filmstrip: __("Filmstrip", "vastcr"),
+  beforeAfter: __("Before / after", "vastcr"),
 };
 
 /** A new effect layer with tasteful defaults (brand colours when the project has a brand). */
@@ -179,20 +180,20 @@ export function makeEffect(doc: VDocument, artboard: VArtboard, sceneH: number, 
     case "particles":
       return { ...base, frame: fullFrame(doc, artboard, sceneH), a11y: { decorative: true }, fx: { kind, preset: "dust", density: 1, size: 1, speed: 1, wind: 0, colors: [b?.surface ?? "#ffffff"], seed: Math.floor(Math.random() * 10000) } } as VLayer;
     case "gradientFlow":
-      return { ...base, name: "Gradient flow", frame: fullFrame(doc, artboard, sceneH), a11y: { decorative: true }, fx: { kind, colors: [b?.background ?? "#0f1020", b?.primary ?? "#5b4bff", b?.accent ?? "#ff6a3d"], speed: 1, scale: 1, seed: Math.floor(Math.random() * 10000) } } as VLayer;
+      return { ...base, name: __("Gradient flow", "vastcr"), frame: fullFrame(doc, artboard, sceneH), a11y: { decorative: true }, fx: { kind, colors: [b?.background ?? "#0f1020", b?.primary ?? "#5b4bff", b?.accent ?? "#ff6a3d"], speed: 1, scale: 1, seed: Math.floor(Math.random() * 10000) } } as VLayer;
     case "marquee": {
       const f = fullFrame(doc, artboard, sceneH);
-      return { ...base, frame: { ...f, y: Math.max(0, f.h - 110), h: 80 }, fx: { kind, items: ["Free shipping", "New season", "Made to last"], separator: "•", speed: 80, direction: "left", style: style(doc, { fontFamily: doc.brand?.fonts.heading ?? "Inter", fontSize: 40, fontWeight: 600 }) } } as VLayer;
+      return { ...base, frame: { ...f, y: Math.max(0, f.h - 110), h: 80 }, fx: { kind, items: [__("Free shipping", "vastcr"), __("New season", "vastcr"), __("Made to last", "vastcr")], separator: "•", speed: 80, direction: "left", style: style(doc, { fontFamily: doc.brand?.fonts.heading ?? "Inter", fontSize: 40, fontWeight: 600 }) } } as VLayer;
     }
     case "filmstrip": {
       const f = fullFrame(doc, artboard, sceneH);
       return { ...base, frame: { ...f, y: Math.round(f.h * 0.3), h: Math.round(f.h * 0.4) }, fx: { kind, speed: 40, direction: "left", itemWidth: 320, gap: 16, radius: 12 } } as VLayer;
     }
     case "beforeAfter":
-      return { ...base, frame: centeredFrame(doc, artboard, sceneH, 800, 520), fx: { kind, position: 0.5, beforeLabel: "Before", afterLabel: "After", handleColor: "#ffffff" } } as VLayer;
+      return { ...base, frame: centeredFrame(doc, artboard, sceneH, 800, 520), fx: { kind, position: 0.5, beforeLabel: __("Before", "vastcr"), afterLabel: __("After", "vastcr"), handleColor: "#ffffff" } } as VLayer;
   }
 }
 
 export function makeGallery(doc: VDocument, artboard: VArtboard, sceneH: number, assets: VAsset[]): VLayer {
-  return { id: newId("l"), name: "Gallery", type: "gallery", assetIds: assets.map((a) => a.id), layout: "grid", columns: Math.min(3, assets.length), gap: 12, frame: centeredFrame(doc, artboard, sceneH, 960, 640), animations: [] } as VLayer;
+  return { id: newId("l"), name: __("Gallery", "vastcr"), type: "gallery", assetIds: assets.map((a) => a.id), layout: "grid", columns: Math.min(3, assets.length), gap: 12, frame: centeredFrame(doc, artboard, sceneH, 960, 640), animations: [] } as VLayer;
 }

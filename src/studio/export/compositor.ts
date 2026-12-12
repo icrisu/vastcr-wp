@@ -1,3 +1,4 @@
+import { __, sprintf } from "@wordpress/i18n";
 import { domToCanvas, type Options } from "modern-screenshot";
 import type { VDocument, VLayer, VScene } from "@vastcr/engine/core";
 import { sampleLayer, clipBox, sceneTimeline, splitPlan, stateMatrix2D, type LayerState } from "@vastcr/engine/core";
@@ -281,7 +282,7 @@ export class StageCompositor {
       const r = this.rs;
       return await createImageBitmap(canvas, Math.floor(crop.x * r), Math.floor(crop.y * r), Math.max(1, Math.ceil(crop.w * r)), Math.max(1, Math.ceil(crop.h * r)));
     } catch (e) {
-      this.warnings.push(`A layer could not be captured (${(e as Error).message})`);
+      this.warnings.push(sprintf(__("A layer could not be captured (%s)", "vastcr"), (e as Error).message));
       return null;
     }
   }
@@ -397,7 +398,7 @@ export class StageCompositor {
               resolve();
             };
             img.onerror = () => {
-              this.warnings.push(`An effect image could not be loaded: ${src.split("/").pop()}`);
+              this.warnings.push(sprintf(__("An effect image could not be loaded: %s", "vastcr"), src.split("/").pop() ?? ""));
               resolve();
             };
             img.src = src;
@@ -420,7 +421,7 @@ export class StageCompositor {
       setTimeout(() => resolve(v.readyState >= 2), 15_000);
     });
     if (!ok) {
-      this.warnings.push(`A video could not be loaded and is left out: ${src.split("/").pop()}`);
+      this.warnings.push(sprintf(__("A video could not be loaded and is left out: %s", "vastcr"), src.split("/").pop() ?? ""));
       releaseVideo(v);
       return null;
     }

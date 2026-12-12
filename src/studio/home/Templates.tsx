@@ -1,3 +1,5 @@
+import { valueLabel } from "../labels";
+import { __, _n, sprintf } from "@wordpress/i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { LayoutTemplate, Plus, Trash2 } from "lucide-react";
 import { HomeNav } from "./HomeNav";
@@ -49,7 +51,7 @@ export function Templates() {
   const total = counts.reduce((n, [, v]) => n + v, 0);
   const mine = items?.filter((t) => !kind || kindOf(t.type) === kind) ?? null;
   const theirs = official?.filter((t) => !kind || kindOf(t.type) === kind) ?? null;
-  const none = kind ? `No ${kindLabel(kind).toLowerCase()} templates here yet.` : "";
+  const none = kind ? __("No templates of this type here yet.", "vastcr") : "";
 
   const load = useCallback(() => {
     api.request<LocalTemplate[]>("GET", "templates").then(setItems).catch((e) => notify("error", e.message));
@@ -80,13 +82,13 @@ export function Templates() {
         <div className="st-home__inner">
           <div className="st-home__hero">
             <div>
-              <h1>Templates</h1>
-              <p>Original designs that fill with your brand, products and images. Hover to play, open to preview on every device.</p>
+              <h1>{__("Templates", "vastcr")}</h1>
+              <p>{__("Original designs that fill with your brand, products and images. Hover to play, open to preview on every device.", "vastcr")}</p>
             </div>
           </div>
-          <div className="st-kinds" role="group" aria-label="Filter templates by type">
+          <div className="st-kinds" role="group" aria-label={__("Filter templates by type", "vastcr")}>
             <button type="button" aria-pressed={!kind} onClick={() => setKind(null)}>
-              All <small>{total}</small>
+              {__("All", "vastcr")} <small>{total}</small>
             </button>
             {counts.map(([k, n]) => (
               <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(kind === k ? null : k)}>
@@ -95,10 +97,10 @@ export function Templates() {
             ))}
           </div>
           <h2 className="st-section-title" style={{ marginTop: 0 }}>
-            VASTCR library
+            {__("VASTCR library", "vastcr")}
           </h2>
           <Library kind={kind} empty={none} />
-          <h2 className="st-section-title">Your templates</h2>
+          <h2 className="st-section-title">{__("Your templates", "vastcr")}</h2>
           {items === null ? (
             <div className="st-spinner" />
           ) : items.length > 0 && mine!.length === 0 ? (
@@ -106,8 +108,8 @@ export function Templates() {
           ) : items.length === 0 ? (
             <div className="st-empty" style={{ padding: "40px 30px" }}>
               <LayoutTemplate size={26} color="#c9bfff" />
-              <h2>No templates yet</h2>
-              <p>Open a project and choose Export → Save as template to reuse its layout, type and motion.</p>
+              <h2>{__("No templates yet", "vastcr")}</h2>
+              <p>{__("Open a project and choose Export → Save as template to reuse its layout, type and motion.", "vastcr")}</p>
             </div>
           ) : (
             <div className="st-grid">
@@ -122,18 +124,18 @@ export function Templates() {
                       <p className="st-card__title">{t.name}</p>
                       <div className="st-card__meta">
                         <span>{typeMeta(t.type as never).name}</span>
-                        {t.scenes ? <span>· {t.scenes} scenes</span> : null}
+                        {t.scenes ? <span>· {sprintf(_n("%d scene", "%d scenes", t.scenes, "vastcr"), t.scenes)}</span> : null}
                         <span className="st-badge" style={{ marginLeft: "auto" }}>
-                          {t.source}
+                          {valueLabel(t.source)}
                         </span>
                       </div>
                     </div>
                     <div className="st-card__menu" onClick={(e) => e.stopPropagation()}>
                       <button
                         className="st-btn st-icon-btn st-btn--danger"
-                        aria-label={`Delete template ${t.name}`}
+                        aria-label={sprintf(__("Delete template %s", "vastcr"), t.name)}
                         onClick={async () => {
-                          if (!(await confirmDialog({ title: "Delete this template?", text: `“${t.name}” will be deleted. Projects made from it are not affected.`, confirmLabel: "Delete template", danger: true }))) return;
+                          if (!(await confirmDialog({ title: __("Delete this template?", "vastcr"), text: sprintf(__("“%s” will be deleted. Projects made from it are not affected.", "vastcr"), t.name), confirmLabel: __("Delete template", "vastcr"), danger: true }))) return;
                           await api.request("DELETE", `templates/${t.id}`);
                           load();
                         }}
@@ -146,13 +148,13 @@ export function Templates() {
               })}
             </div>
           )}
-          <h2 className="st-section-title">Official library</h2>
+          <h2 className="st-section-title">{__("Official library", "vastcr")}</h2>
           {!cloud.connected ? (
-            <p className="st-hint">Connect this site to VASTCR Cloud in Settings to browse the free official template library.</p>
+            <p className="st-hint">{__("Connect this site to VASTCR Cloud in Settings to browse the free official template library.", "vastcr")}</p>
           ) : official === null ? (
             <div className="st-spinner" />
           ) : official.length === 0 ? (
-            <p className="st-hint">The official library has no templates published yet.</p>
+            <p className="st-hint">{__("The official library has no templates published yet.", "vastcr")}</p>
           ) : theirs!.length === 0 ? (
             <p className="st-hint">{none}</p>
           ) : (
@@ -167,7 +169,7 @@ export function Templates() {
                       {t.description ? <span>· {t.description}</span> : null}
                     </div>
                     <p className="st-hint" style={{ marginTop: 6 }}>
-                      Ask your AI assistant to “create a project from the {t.name} template”.
+                      {sprintf(__("Ask your AI assistant to “create a project from the %s template”.", "vastcr"), t.name)}
                     </p>
                   </div>
                 </div>

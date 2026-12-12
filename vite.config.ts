@@ -1,11 +1,22 @@
-import { defineConfig, type UserConfig } from "vite";
+import { defineConfig, type Plugin, type UserConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "node:path";
+
+/** In the Studio, the engine's pass-through translations become WordPress's `wp.i18n`. */
+const engineI18n = (): Plugin => ({
+  name: "vastcr-engine-i18n",
+  enforce: "pre",
+  async resolveId(source, importer, options) {
+    if (!/(^|\/)i18n$/.test(source) || source.startsWith("@wordpress/")) return null;
+    const hit = await this.resolve(source, importer, { ...options, skipSelf: true });
+    return hit?.id === path.resolve(__dirname, "packages/engine/src/i18n/index.ts") ? { id: "@wordpress/i18n", external: true } : null;
+  },
+});
 
 /**
  * Two builds into assets/build (selected with VX_TARGET):
  *  - studio: classic IIFE script using WordPress's own React (handles react, react-dom,
- *    react-jsx-runtime). React is never bundled (WordPress.org requirement).
+ *    react-jsx-runtime) and its wp.i18n and wp.element. React is never bundled (WordPress.org requirement).
  *  - player: ES module (script module) with lazily loaded feature chunks. No React.
  */
 export default defineConfig(({ mode }): UserConfig => {
@@ -34,7 +45,7 @@ export default defineConfig(({ mode }): UserConfig => {
   }
   return {
     ...common,
-    plugins: [react({ jsxRuntime: "automatic" })],
+    plugins: [engineI18n(), react({ jsxRuntime: "automatic" })],
     build: {
       outDir: "assets/build",
       emptyOutDir: true,
@@ -44,12 +55,12 @@ export default defineConfig(({ mode }): UserConfig => {
       minify: mode !== "development",
       rollupOptions: {
         input: { studio: path.resolve(__dirname, "src/studio/main.tsx") },
-        external: ["react", "react-dom", "react-dom/client", "react/jsx-runtime"],
+        external: ["react", "react-dom", "react-dom/client", "react/jsx-runtime", "@wordpress/i18n", "@wordpress/element"],
         output: {
           format: "iife",
           entryFileNames: "[name].js",
           assetFileNames: (info) => (info.names?.[0]?.endsWith(".css") ? "studio.css" : "media/[name]-[hash][extname]"),
-          globals: { react: "React", "react-dom": "ReactDOM", "react-dom/client": "ReactDOM", "react/jsx-runtime": "ReactJSXRuntime" },
+          globals: { react: "React", "react-dom": "ReactDOM", "react-dom/client": "ReactDOM", "react/jsx-runtime": "ReactJSXRuntime", "@wordpress/i18n": "wp.i18n", "@wordpress/element": "wp.element" },
         },
       },
     },

@@ -1,3 +1,5 @@
+import { createInterpolateElement } from "@wordpress/element";
+import { __ } from "@wordpress/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Copy, FileJson, LayoutTemplate } from "lucide-react";
 import { api } from "../api";
@@ -19,7 +21,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   }, [busy]);
   const close = useCallback(async () => {
     if (rendering.current) {
-      const stop = await confirmDialog({ title: "Stop creating the video?", text: "The video is not finished. If you stop now, you will have to start again.", confirmLabel: "Stop", cancelLabel: "Keep going", danger: true });
+      const stop = await confirmDialog({ title: __("Stop creating the video?", "vastcr"), text: __("The video is not finished. If you stop now, you will have to start again.", "vastcr"), confirmLabel: __("Stop", "vastcr"), cancelLabel: __("Keep going", "vastcr"), danger: true });
       // The render goes on behind the question: if it finished meanwhile, keep the video on screen.
       if (!stop || !rendering.current) return;
     }
@@ -27,19 +29,19 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   const shortcode = `[vastcr id="${project.id}"]`;
   return (
-    <Dialog title="Export & embed" onClose={close} width={tab === "video" ? 720 : 620}>
+    <Dialog title={__("Export & embed", "vastcr")} onClose={close} width={tab === "video" ? 720 : 620}>
       <div className="st-seg" style={{ marginBottom: 16 }}>
         <button aria-pressed={tab === "embed"} onClick={() => setTab("embed")} disabled={busy}>
-          Website embed
+          {__("Website embed", "vastcr")}
         </button>
         <button aria-pressed={tab === "video"} onClick={() => setTab("video")}>
-          Video file
+          {__("Video file", "vastcr")}
         </button>
       </div>
       {tab === "embed" ? (
         <>
           <p className="st-hint" style={{ marginBottom: 10 }}>
-            Publish the project, then add the <b>VASTCR Project</b> block in the block editor, or paste this shortcode anywhere:
+            {createInterpolateElement(__("Publish the project, then add the <b>VASTCR Project</b> block in the block editor, or paste this shortcode anywhere:", "vastcr"), { b: <b /> })}
           </p>
           <div className="st-inline" style={{ marginBottom: 18 }}>
             <div className="st-copybox" style={{ flex: 1 }}>
@@ -49,10 +51,10 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
               className="st-btn"
               onClick={async () => {
                 await navigator.clipboard.writeText(shortcode);
-                notify("success", "Shortcode copied");
+                notify("success", __("Shortcode copied", "vastcr"));
               }}
             >
-              <Copy /> Copy
+              <Copy /> {__("Copy", "vastcr")}
             </button>
           </div>
           <button
@@ -66,24 +68,24 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
               URL.revokeObjectURL(a.href);
             }}
           >
-            <FileJson /> Download project file (.vastcr.json)
+            <FileJson /> {__("Download project file (.vastcr.json)", "vastcr")}
           </button>
           <button
             className="st-btn"
             style={{ marginLeft: 8 }}
             onClick={async () => {
-              const name = window.prompt("Template name", doc.meta.title);
+              const name = window.prompt(__("Template name", "vastcr"), doc.meta.title);
               if (!name) return;
               try {
                 await useEditor.getState().save();
                 await api.request("POST", "templates", { projectId: project.id, name });
-                notify("success", "Saved as template");
+                notify("success", __("Saved as template", "vastcr"));
               } catch (e) {
                 notify("error", (e as Error).message);
               }
             }}
           >
-            <LayoutTemplate /> Save as template
+            <LayoutTemplate /> {__("Save as template", "vastcr")}
           </button>
         </>
       ) : (

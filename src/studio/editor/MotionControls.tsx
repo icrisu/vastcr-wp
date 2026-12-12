@@ -1,3 +1,4 @@
+import { __, sprintf } from "@wordpress/i18n";
 import { useEffect, useRef, useState } from "react";
 import { animationTracks, PRESET_LABELS, PRESETS_BY_KIND, REST_STATE, sampleLayer, stateTransform, clipInsets, type VAnimation, type VAnimProperty, type VEasing, type VLayer, type VPreset } from "@vastcr/engine/core";
 import { addKeyframeAt, addTrack, keyframeTimes, moveKeyframeTime, removeKeyframeAt, removeTrack, setKeyframeEasing, setKeyframeValue } from "./keyframes";
@@ -11,7 +12,7 @@ import { NumField, Seg, ColorField } from "../ui/fields";
  */
 export function PresetPicker({ kind, value, onPick, custom }: { kind: VAnimation["kind"]; value?: VPreset; onPick: (p: VPreset) => void; custom: boolean }) {
   return (
-    <div className="st-presets" role="listbox" aria-label="Animation preset">
+    <div className="st-presets" role="listbox" aria-label={__("Animation preset", "vastcr")}>
       {PRESETS_BY_KIND[kind].map((p) => (
         <PresetTile key={p} kind={kind} preset={p} selected={!custom && p === value} onPick={() => onPick(p)} />
       ))}
@@ -83,25 +84,25 @@ export function TextFxControls({ anim, onChange }: { anim: VAnimation; onChange:
   return (
     <div className="st-textfx">
       <Seg
-        label="Animate text"
+        label={__("Animate text", "vastcr")}
         value={mode}
         onChange={setMode}
         options={[
-          { value: "box", label: "Whole", title: "Animate the text box" },
-          { value: "chars", label: "Letters", title: "Letter by letter" },
-          { value: "words", label: "Words", title: "Word by word" },
-          { value: "typewriter", label: "Type", title: "Typewriter: letters appear one at a time over the duration" },
+          { value: "box", label: __("Whole", "vastcr"), title: __("Animate the text box", "vastcr") },
+          { value: "chars", label: __("Letters", "vastcr"), title: __("Letter by letter", "vastcr") },
+          { value: "words", label: __("Words", "vastcr"), title: __("Word by word", "vastcr") },
+          { value: "typewriter", label: __("Type", "vastcr"), title: __("Typewriter: letters appear one at a time over the duration", "vastcr") },
         ]}
       />
       {anim.split && !anim.split.typewriter && (
         <div className="st-row" style={{ marginTop: 6 }}>
-          <NumField label="⋯" title="Delay between letters/words (ms)" value={anim.split.stagger} min={0} max={2000} step={5} onChange={(v, c) => onChange({ split: { ...anim.split!, stagger: v } }, !c)} />
-          <select className="st-select" aria-label="Order" value={anim.split.order} onChange={(e) => onChange({ split: { ...anim.split!, order: e.target.value as NonNullable<VAnimation["split"]>["order"] } })}>
-            <option value="forward">First to last</option>
-            <option value="reverse">Last to first</option>
-            <option value="center">From the centre</option>
-            <option value="edges">From the edges</option>
-            <option value="random">Random</option>
+          <NumField label="⋯" title={__("Delay between letters/words (ms)", "vastcr")} value={anim.split.stagger} min={0} max={2000} step={5} onChange={(v, c) => onChange({ split: { ...anim.split!, stagger: v } }, !c)} />
+          <select className="st-select" aria-label={__("Order", "vastcr")} value={anim.split.order} onChange={(e) => onChange({ split: { ...anim.split!, order: e.target.value as NonNullable<VAnimation["split"]>["order"] } })}>
+            <option value="forward">{__("First to last", "vastcr")}</option>
+            <option value="reverse">{__("Last to first", "vastcr")}</option>
+            <option value="center">{__("From the centre", "vastcr")}</option>
+            <option value="edges">{__("From the edges", "vastcr")}</option>
+            <option value="random">{__("Random", "vastcr")}</option>
           </select>
         </div>
       )}
@@ -124,19 +125,19 @@ export function InteractionControls({ layer, patch }: { layer: VLayer; patch: (p
     <>
       <label className="st-inline">
         <input type="checkbox" checked={!!hover} onChange={(e) => setHover(e.target.checked ? { scale: 1.04, lift: 4 } : null)} />
-        On hover
+        {__("On hover", "vastcr")}
       </label>
       {hover && (
         <div style={{ marginTop: 6 }}>
           <div className="st-row">
-            <NumField label="⤢" title="Scale %" value={Math.round(hover.scale * 100)} min={50} max={200} onChange={(v, c) => setHover({ scale: v / 100 }, !c)} />
-            <NumField label="↑" title="Lift (px)" value={hover.lift} min={-200} max={200} onChange={(v, c) => setHover({ lift: v }, !c)} />
+            <NumField label="⤢" title={__("Scale %", "vastcr")} value={Math.round(hover.scale * 100)} min={50} max={200} onChange={(v, c) => setHover({ scale: v / 100 }, !c)} />
+            <NumField label="↑" title={__("Lift (px)", "vastcr")} value={hover.lift} min={-200} max={200} onChange={(v, c) => setHover({ lift: v }, !c)} />
           </div>
           <div className="st-row">
-            <NumField label="☀" title="Brightness %" value={Math.round(hover.brightness * 100)} min={0} max={200} onChange={(v, c) => setHover({ brightness: v / 100 }, !c)} />
+            <NumField label="☀" title={__("Brightness %", "vastcr")} value={Math.round(hover.brightness * 100)} min={0} max={200} onChange={(v, c) => setHover({ brightness: v / 100 }, !c)} />
             <label className="st-inline">
               <input type="checkbox" checked={!!hover.shadow} onChange={(e) => setHover({ shadow: e.target.checked })} />
-              Shadow
+              {__("Shadow", "vastcr")}
             </label>
           </div>
         </div>
@@ -144,18 +145,18 @@ export function InteractionControls({ layer, patch }: { layer: VLayer; patch: (p
       <div className="st-row" style={{ marginTop: 8 }}>
         <select
           className="st-select"
-          aria-label="Follow the pointer"
+          aria-label={__("Follow the pointer", "vastcr")}
           value={cursor?.kind ?? ""}
           onChange={(e) => patch({ interact: { cursor: e.target.value ? { kind: e.target.value, strength: cursor?.strength ?? 0.5 } : null } }, "Pointer effect")}
         >
-          <option value="">No pointer effect</option>
-          <option value="tilt">Tilt toward the pointer</option>
-          <option value="magnetic">Magnetic</option>
-          <option value="depth">Depth (moves with the mouse)</option>
+          <option value="">{__("No pointer effect", "vastcr")}</option>
+          <option value="tilt">{__("Tilt toward the pointer", "vastcr")}</option>
+          <option value="magnetic">{__("Magnetic", "vastcr")}</option>
+          <option value="depth">{__("Depth (moves with the mouse)", "vastcr")}</option>
         </select>
-        {cursor && <NumField label="◉" title="Strength %" value={Math.round(cursor.strength * 100)} min={0} max={100} onChange={(v, c) => patch({ interact: { cursor: { ...cursor, strength: v / 100 } } }, "Pointer effect", !c)} />}
+        {cursor && <NumField label="◉" title={__("Strength %", "vastcr")} value={Math.round(cursor.strength * 100)} min={0} max={100} onChange={(v, c) => patch({ interact: { cursor: { ...cursor, strength: v / 100 } } }, "Pointer effect", !c)} />}
       </div>
-      <p className="st-hint">Works on the website with a mouse. Previews and videos show the resting state.</p>
+      <p className="st-hint">{__("Works on the website with a mouse. Previews and videos show the resting state.", "vastcr")}</p>
     </>
   );
 }
@@ -169,7 +170,7 @@ export function ShadowControls({ layer, patch }: { layer: VLayer; patch: (p: Rec
     <>
       <label className="st-inline">
         <input type="checkbox" checked={!!sh} onChange={(e) => (e.target.checked ? set({}) : patch({ shadow: null }, "Shadow"))} />
-        Shadow
+        {__("Shadow", "vastcr")}
       </label>
       {sh && (
         <div style={{ marginTop: 6 }}>
@@ -178,10 +179,10 @@ export function ShadowControls({ layer, patch }: { layer: VLayer; patch: (p: Rec
             <NumField label="Y" value={sh.y} min={-400} max={400} onChange={(v, c) => set({ y: v }, !c)} />
           </div>
           <div className="st-row">
-            <NumField label="◌" title="Blur" value={sh.blur} min={0} max={400} onChange={(v, c) => set({ blur: v }, !c)} />
-            <NumField label="±" title="Spread" value={sh.spread ?? 0} min={-200} max={200} onChange={(v, c) => set({ spread: v }, !c)} />
+            <NumField label="◌" title={__("Blur", "vastcr")} value={sh.blur} min={0} max={400} onChange={(v, c) => set({ blur: v }, !c)} />
+            <NumField label="±" title={__("Spread", "vastcr")} value={sh.spread ?? 0} min={-200} max={200} onChange={(v, c) => set({ spread: v }, !c)} />
           </div>
-          <ColorField label="Shadow colour" value={sh.color} onChange={(c) => set({ color: c })} />
+          <ColorField label={__("Shadow colour", "vastcr")} value={sh.color} onChange={(c) => set({ color: c })} />
         </div>
       )}
     </>
@@ -190,7 +191,7 @@ export function ShadowControls({ layer, patch }: { layer: VLayer; patch: (p: Rec
 
 /* ───────── keyframe table (custom tracks) ───────── */
 
-const PROP_LABEL: Record<VAnimProperty, string> = { x: "X", y: "Y", scale: "Scale", rotate: "Rotate", opacity: "Opacity", blur: "Blur", clip: "Mask %", skewX: "Skew", rotateY: "Turn 3D" };
+const PROP_LABEL: Record<VAnimProperty, string> = { x: "X", y: "Y", scale: __("Scale", "vastcr"), rotate: __("Rotate", "vastcr"), opacity: __("Opacity", "vastcr"), blur: __("Blur", "vastcr"), clip: __("Mask %", "vastcr"), skewX: __("Skew", "vastcr"), rotateY: __("Turn 3D", "vastcr") };
 const EASE_OPTS: VEasing[] = ["linear", "easeOutCubic", "easeInOutCubic", "easeOutExpo", "easeInOutExpo", "easeOutBack", "spring", "easeIn", "easeOut", "easeInOut"];
 
 export function KeyframeTable({ anim, playhead, onChange }: { anim: VAnimation; playhead: number; onChange: (a: VAnimation, label: string, live?: boolean) => void }) {
@@ -205,7 +206,7 @@ export function KeyframeTable({ anim, playhead, onChange }: { anim: VAnimation; 
         <div key={t} className="st-kftable__row">
           <NumField
             label="t"
-            title="Time (ms from the animation's start)"
+            title={__("Time (ms from the animation's start)", "vastcr")}
             value={Math.round(t * anim.duration)}
             min={0}
             max={anim.duration}
@@ -231,8 +232,8 @@ export function KeyframeTable({ anim, playhead, onChange }: { anim: VAnimation; 
               );
             })}
             {i > 0 && (
-              <select className="st-select" aria-label="Easing into this keyframe" value={anim.tracks?.[0]?.keyframes.find((k) => Math.abs(k.t - t) < 1e-4)?.easing ?? ""} onChange={(e) => onChange(setKeyframeEasing(anim, t, (e.target.value || undefined) as VEasing | undefined), "Keyframe easing")}>
-                <option value="">Ease: auto</option>
+              <select className="st-select" aria-label={__("Easing into this keyframe", "vastcr")} value={anim.tracks?.[0]?.keyframes.find((k) => Math.abs(k.t - t) < 1e-4)?.easing ?? ""} onChange={(e) => onChange(setKeyframeEasing(anim, t, (e.target.value || undefined) as VEasing | undefined), "Keyframe easing")}>
+                <option value="">{__("Ease: auto", "vastcr")}</option>
                 {EASE_OPTS.map((e) => (
                   <option key={e} value={e}>
                     {e}
@@ -243,7 +244,7 @@ export function KeyframeTable({ anim, playhead, onChange }: { anim: VAnimation; 
           </div>
           <button
             className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm"
-            aria-label="Delete keyframe"
+            aria-label={__("Delete keyframe", "vastcr")}
             disabled={times.length <= 2}
             onClick={() => {
               const r = removeKeyframeAt(anim, t);
@@ -258,25 +259,25 @@ export function KeyframeTable({ anim, playhead, onChange }: { anim: VAnimation; 
         <button
           className="st-btn"
           disabled={atPlayhead <= 0 || atPlayhead >= 1}
-          title={atPlayhead <= 0 || atPlayhead >= 1 ? "Move the playhead inside this animation" : "Add a keyframe where the playhead is"}
+          title={atPlayhead <= 0 || atPlayhead >= 1 ? __("Move the playhead inside this animation", "vastcr") : __("Add a keyframe where the playhead is", "vastcr")}
           onClick={() => {
             const r = addKeyframeAt(anim, atPlayhead, (tt) => sampleLayer({ animations: [{ ...anim, start: 0, duration: 1 }] }, tt));
             if (r) onChange(r, "Add keyframe");
           }}
         >
-          + Keyframe at playhead
+          {__("+ Keyframe at playhead", "vastcr")}
         </button>
         {missing.length > 0 && (
           <select
             className="st-select"
-            aria-label="Animate another property"
+            aria-label={__("Animate another property", "vastcr")}
             value=""
             onChange={(e) => {
               const r = addTrack(anim, e.target.value as VAnimProperty);
               if (r) onChange(r, "Add property");
             }}
           >
-            <option value="">+ Property…</option>
+            <option value="">{__("+ Property…", "vastcr")}</option>
             {missing.map((p) => (
               <option key={p} value={p}>
                 {PROP_LABEL[p]}
@@ -288,7 +289,7 @@ export function KeyframeTable({ anim, playhead, onChange }: { anim: VAnimation; 
       {props.length > 1 && (
         <div className="st-inline" style={{ flexWrap: "wrap", gap: 4 }}>
           {props.map((p) => (
-            <button key={p} className="st-btn st-btn--ghost" style={{ height: 22, padding: "0 6px", fontSize: 11 }} title={`Stop animating ${PROP_LABEL[p]}`} onClick={() => {
+            <button key={p} className="st-btn st-btn--ghost" style={{ height: 22, padding: "0 6px", fontSize: 11 }} title={sprintf(__("Stop animating %s", "vastcr"), PROP_LABEL[p])} onClick={() => {
               const r = removeTrack(anim, p);
               if (r) onChange(r, "Remove property");
             }}>

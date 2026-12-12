@@ -1,3 +1,4 @@
+import { __ } from "@wordpress/i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { VArtboard, VDocument } from "@vastcr/engine/core";
 import { colorResolver, drawEffect, marqueeFont, type DrawEnv, type EffectLayer } from "../../shared/effects";
@@ -105,7 +106,7 @@ function BeforeAfter({ doc, layer }: { doc: VDocument; layer: EffectLayer }) {
         </span>
       ) : null}
       {interactive ? (
-        <span className="vx-ba__handle" role="slider" tabIndex={0} aria-orientation="horizontal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fx.position * 100)} aria-label="Compare before and after" />
+        <span className="vx-ba__handle" role="slider" tabIndex={0} aria-orientation="horizontal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fx.position * 100)} aria-label={__("Compare before and after", "vastcr")} />
       ) : (
         <span className="vx-ba__handle" aria-hidden="true" />
       )}

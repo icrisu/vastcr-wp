@@ -1,3 +1,4 @@
+import { __, sprintf } from "@wordpress/i18n";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /** Numeric input with drag-to-scrub on its label and keyboard arrows (Shift = ×10). */
@@ -83,7 +84,7 @@ export function ColorField({ value, onChange, label }: { value: string; onChange
       </span>
       <input
         className="st-input"
-        aria-label={`${label} hex`}
+        aria-label={sprintf(__("%s (hex code)", "vastcr"), label)}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(text) ? onChange(text) : setText(value))}

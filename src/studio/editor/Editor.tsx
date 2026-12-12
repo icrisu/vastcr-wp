@@ -1,3 +1,4 @@
+import { __, _n, sprintf } from "@wordpress/i18n";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useEditor, currentScene, selectedLayers, selectedAnimationLayer } from "../store";
@@ -54,7 +55,7 @@ export function Editor({ projectId }: { projectId: number }) {
         <div style={{ textAlign: "center" }}>
           <p style={{ color: "var(--st-danger)", marginBottom: 14 }}>{error}</p>
           <button className="st-btn" onClick={() => navigate("/")}>
-            Back to projects
+            {__("Back to projects", "vastcr")}
           </button>
         </div>
       </div>
@@ -133,7 +134,7 @@ function useKeyboard(notify: (k: "info" | "error" | "success", t: string) => voi
         if (s.animationId) {
           // A timeline bar is selected: delete that animation, never its layer.
           const layer = selectedAnimationLayer(s);
-          if (layer?.locked) notify("info", "Unlock the layer to delete its animation.");
+          if (layer?.locked) notify("info", __("Unlock the layer to delete its animation.", "vastcr"));
           else if (layer) s.dispatch([{ op: "removeAnimation", layerId: layer.id, animationId: s.animationId }], "Remove animation");
           return;
         }
@@ -180,7 +181,7 @@ function useKeyboard(notify: (k: "info" | "error" | "success", t: string) => voi
       const assets = Object.fromEntries([...layerAssetIds(sel)].filter((id) => s.doc!.assets[id]).map((id) => [id, s.doc!.assets[id]]));
       if (e.clipboardData) writeLayers(e.clipboardData, sel, assets);
       e.preventDefault();
-      notify("info", sel.length > 1 ? `${sel.length} layers copied` : "Layer copied");
+      notify("info", sprintf(_n("%d layer copied", "%d layers copied", sel.length, "vastcr"), sel.length));
     };
     const onPaste = (e: ClipboardEvent) => {
       const s = useEditor.getState();

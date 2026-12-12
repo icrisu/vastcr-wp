@@ -1,3 +1,4 @@
+import { __, sprintf } from "@wordpress/i18n";
 import { memo, useMemo, useState } from "react";
 import type { VDocument } from "@vastcr/engine/core";
 import { SECTION_PRESETS, type SectionPreset } from "@vastcr/engine/build";
@@ -6,15 +7,15 @@ import { useEditor } from "../store";
 import { DRAG_MIME, setDrag } from "./blocks";
 
 const CATEGORY_NAMES: Record<SectionPreset["category"], string> = {
-  hero: "Hero",
-  features: "Features",
-  "social-proof": "Social proof",
-  pricing: "Pricing",
-  faq: "FAQ",
-  cta: "Call to action",
-  footer: "Footer",
-  product: "Product",
-  motion: "Motion",
+  hero: __("Hero", "vastcr"),
+  features: __("Features", "vastcr"),
+  "social-proof": __("Social proof", "vastcr"),
+  pricing: __("Pricing", "vastcr"),
+  faq: __("FAQ", "vastcr"),
+  cta: __("Call to action", "vastcr"),
+  footer: __("Footer", "vastcr"),
+  product: __("Product", "vastcr"),
+  motion: __("Motion", "vastcr"),
 };
 
 /**
@@ -32,7 +33,7 @@ export function SectionLibrary({ onPick, compact }: { onPick: (presetId: string)
       {!compact && (
         <div className="st-lib__cats" role="tablist">
           <button role="tab" aria-selected={cat === "all"} onClick={() => setCat("all")}>
-            All
+            {__("All", "vastcr")}
           </button>
           {cats.map((c) => (
             <button key={c} role="tab" aria-selected={cat === c} onClick={() => setCat(c)}>
@@ -54,7 +55,7 @@ export function SectionLibrary({ onPick, compact }: { onPick: (presetId: string)
             }}
             onDragEnd={() => setDrag(null)}
             onClick={() => onPick(p.id)}
-            title={`${p.name}: click or drag onto the page`}
+            title={sprintf(__("%s: click or drag onto the page", "vastcr"), p.name)}
           >
             <PresetThumb preset={p} tokens={tokens} artboards={artboards} />
             <span>{p.name}</span>
@@ -70,7 +71,7 @@ const THUMB_W = 1200;
 const PresetThumb = memo(function PresetThumb({ preset, tokens, artboards }: { preset: SectionPreset; tokens: VDocument["tokens"]; artboards?: VDocument["artboards"] }) {
   const { html, css } = useMemo(() => {
     const scene = preset.build();
-    const doc = { tokens, artboards: artboards ?? [{ id: "desktop", name: "Desktop", preset: "desktop", width: 1440, height: 810 }], assets: {}, scenes: [scene] } as unknown as VDocument;
+    const doc = { tokens, artboards: artboards ?? [{ id: "desktop", name: __("Desktop", "vastcr"), preset: "desktop", width: 1440, height: 810 }], assets: {}, scenes: [scene] } as unknown as VDocument;
     const scope = `vx-prev-${preset.id}`;
     return { html: renderFlowSection(scene, { doc, scope }), css: flowCss(doc, scope) };
   }, [preset, tokens, artboards]);

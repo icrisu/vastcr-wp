@@ -45,7 +45,17 @@ class AppPage {
 			'cloud'       => class_exists( CloudConnection::class ) ? CloudConnection::public_status() : array( 'connected' => false ),
 			'cloudUrl'    => OptionUtils::cloud_url(),
 			'assetsUrl'   => esc_url_raw( VASTCR_URL . '/assets/' ),
+			'locale'      => self::browser_locale( get_user_locale() ),
 		);
+	}
+
+	/**
+	 * A WordPress locale as browsers write it, without variants they reject ("pt_PT_ao90" is "pt-PT").
+	 *
+	 * @param string $locale WordPress locale.
+	 */
+	private static function browser_locale( string $locale ): string {
+		return preg_match( '/^([a-z]{2,3})(?:_([A-Z]{2}))?/', $locale, $m ) ? $m[1] . ( isset( $m[2] ) ? '-' . $m[2] : '' ) : 'en';
 	}
 
 	/**

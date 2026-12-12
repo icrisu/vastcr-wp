@@ -1,3 +1,6 @@
+import { typeMeta } from "../projectTypes";
+import { createInterpolateElement } from "@wordpress/element";
+import { __, _n, sprintf, _x } from "@wordpress/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, AlertTriangle, ChevronRight, Clapperboard, Info, LayoutPanelTop, ListTree, PlusSquare, Search, ShoppingBag, Sparkles, Image as ImageIcon } from "lucide-react";
 import type { VFlowNode } from "@vastcr/engine/core";
@@ -7,18 +10,18 @@ import { useEditor, type LeftPanel as Panel } from "../store";
 import { boot } from "../bootstrap";
 import { api } from "../api";
 import { pickMedia } from "../media";
-import { BLOCKS, DRAG_MIME, nodeLabel, setDrag, type DragPayload } from "./blocks";
+import { BLOCKS, GROUP_LABELS, DRAG_MIME, nodeLabel, setDrag, type DragPayload } from "./blocks";
 import { addSection, dropPayload } from "./actions";
 import { usePageData } from "./data";
 import { SectionLibrary } from "./SectionLibrary";
 
 const TABS: { key: Panel; label: string; icon: typeof PlusSquare }[] = [
-  { key: "add", label: "Add", icon: PlusSquare },
-  { key: "sections", label: "Sections", icon: LayoutPanelTop },
-  { key: "navigator", label: "Navigator", icon: ListTree },
-  { key: "products", label: "Shop", icon: ShoppingBag },
-  { key: "projects", label: "Projects", icon: Clapperboard },
-  { key: "ai", label: "Review", icon: Sparkles },
+  { key: "add", label: __("Add", "vastcr"), icon: PlusSquare },
+  { key: "sections", label: __("Sections", "vastcr"), icon: LayoutPanelTop },
+  { key: "navigator", label: __("Navigator", "vastcr"), icon: ListTree },
+  { key: "products", label: __("Shop", "vastcr"), icon: ShoppingBag },
+  { key: "projects", label: __("Projects", "vastcr"), icon: Clapperboard },
+  { key: "ai", label: __("Review", "vastcr"), icon: Sparkles },
 ];
 
 function dragProps(p: DragPayload) {
@@ -39,7 +42,7 @@ export function PageLeftPanel() {
   const tabs = boot().woocommerce ? TABS : TABS.filter((t) => t.key !== "products");
   const active = tabs.some((t) => t.key === panel) ? panel : "add";
   return (
-    <aside className="st-left" aria-label="Page panels">
+    <aside className="st-left" aria-label={__("Page panels", "vastcr")}>
       <div className="st-left__tabs" role="tablist">
         {tabs.map((t) => {
           const Icon = t.icon;
@@ -56,7 +59,7 @@ export function PageLeftPanel() {
         {active === "sections" && (
           <div className="st-section">
             <p className="st-hint" style={{ marginBottom: 10 }}>
-              Previewed in your brand. Click to add after the selection, or drag between sections.
+              {__("Previewed in your brand. Click to add after the selection, or drag between sections.", "vastcr")}
             </p>
             <SectionLibrary
               onPick={(id) => {
@@ -85,13 +88,13 @@ function AddBlocks() {
       {groups.map((g) => (
         <div className="st-section" key={g}>
           <div className="st-section__head">
-            <span className="st-section__title">{g}</span>
+            <span className="st-section__title">{GROUP_LABELS[g]}</span>
           </div>
           <div className="st-blocks">
             {BLOCKS.filter((b) => b.group === g).map((b) => {
               const Icon = b.icon;
               return (
-                <button key={b.key} className="st-block" title={b.hint ?? `${b.name}: click or drag onto the page`} {...dragProps({ kind: "block", key: b.key })} onClick={() => void dropPayload({ kind: "block", key: b.key }, null)}>
+                <button key={b.key} className="st-block" title={b.hint ?? sprintf(__("%s: click or drag onto the page", "vastcr"), b.name)} {...dragProps({ kind: "block", key: b.key })} onClick={() => void dropPayload({ kind: "block", key: b.key }, null)}>
                   <Icon />
                   <span>{b.name}</span>
                 </button>
@@ -102,17 +105,17 @@ function AddBlocks() {
       ))}
       <div className="st-section">
         <div className="st-section__head">
-          <span className="st-section__title">Media library</span>
+          <span className="st-section__title">{__("Media library", "vastcr")}</span>
         </div>
         <button
           className="st-btn"
           style={{ width: "100%" }}
           onClick={async () => {
-            const assets = await pickMedia({ type: "image", multiple: true, title: "Add images" });
+            const assets = await pickMedia({ type: "image", multiple: true, title: __("Add images", "vastcr") });
             for (const a of assets) await dropPayload({ kind: "asset", asset: a }, null);
           }}
         >
-          <ImageIcon /> Add images from the library
+          <ImageIcon /> {__("Add images from the library", "vastcr")}
         </button>
       </div>
     </>
@@ -143,7 +146,7 @@ function Navigator() {
         {...dragProps({ kind: "node", nodeId: n.id })}
       >
         {isBox(n) ? (
-          <button className="st-tree__caret" data-open={!closed.has(n.id)} onClick={(e) => (e.stopPropagation(), toggle(n.id))} aria-label="Toggle">
+          <button className="st-tree__caret" data-open={!closed.has(n.id)} onClick={(e) => (e.stopPropagation(), toggle(n.id))} aria-label={__("Toggle", "vastcr")}>
             <ChevronRight size={12} />
           </button>
         ) : (
@@ -155,13 +158,13 @@ function Navigator() {
     </div>
   );
   return (
-    <div className="st-section" role="tree" aria-label="Page structure">
+    <div className="st-section" role="tree" aria-label={__("Page structure", "vastcr")}>
       {doc.scenes.map((s) => (
         <div key={s.id} style={{ marginBottom: 6 }}>
           <div className="st-layer st-layer--section" aria-selected={selection.includes(s.id)} onClick={() => select([s.id])} onDoubleClick={() => s.layout !== "flow" && setMotionScene(s.id)}>
             <span className="st-tree__caret" />
             <span className="st-layer__name">
-              <b>{s.name}</b> <small style={{ color: "var(--st-faint)" }}>{s.layout === "flow" ? s.flow?.tag : "motion"}</small>
+              <b>{s.name}</b> <small style={{ color: "var(--st-faint)" }}>{s.layout === "flow" ? s.flow?.tag : _x("motion", "section type", "vastcr")}</small>
             </span>
           </div>
           {s.flow?.children.map((n) => row(n, 1))}
@@ -191,10 +194,10 @@ function ShopPanel() {
     <div className="st-section">
       <label className="st-inline" style={{ position: "relative", marginBottom: 10 }}>
         <Search size={13} style={{ position: "absolute", left: 9, color: "var(--st-faint)" }} />
-        <input className="st-input" style={{ paddingLeft: 28 }} placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search products" />
+        <input className="st-input" style={{ paddingLeft: 28 }} placeholder={__("Search products", "vastcr")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={__("Search products", "vastcr")} />
       </label>
       <p className="st-hint" style={{ marginBottom: 10 }}>
-        Drag a product in as a card; hold <span className="st-kbd">⌥</span> while dropping for an add-to-cart button. Prices stay live.
+        {createInterpolateElement(__("Drag a product in as a card; hold <key/> while dropping for an add-to-cart button. Prices stay live.", "vastcr"), { key: <span className="st-kbd">⌥</span> })}
       </p>
       <div className="st-plist">
         {items.map((p) => (
@@ -214,16 +217,16 @@ function ShopPanel() {
               <small>{p.price}</small>
             </span>
             <span className="st-pitem__actions">
-              <button className="st-btn st-btn--ghost st-icon-btn--sm" title="Add as product card" onClick={() => void dropPayload({ kind: "product", productId: p.id, as: "product-card" }, null)}>
+              <button className="st-btn st-btn--ghost st-icon-btn--sm" title={__("Add as product card", "vastcr")} onClick={() => void dropPayload({ kind: "product", productId: p.id, as: "product-card" }, null)}>
                 <PlusSquare size={13} />
               </button>
-              <button className="st-btn st-btn--ghost st-icon-btn--sm" title="Add-to-cart button" onClick={() => void dropPayload({ kind: "product", productId: p.id, as: "add-to-cart" }, null)}>
+              <button className="st-btn st-btn--ghost st-icon-btn--sm" title={__("Add-to-cart button", "vastcr")} onClick={() => void dropPayload({ kind: "product", productId: p.id, as: "add-to-cart" }, null)}>
                 <ShoppingBag size={13} />
               </button>
             </span>
           </div>
         ))}
-        {!items.length && <p className="st-hint">No products found.</p>}
+        {!items.length && <p className="st-hint">{__("No products found.", "vastcr")}</p>}
       </div>
     </div>
   );
@@ -234,7 +237,7 @@ function ProjectsPanel() {
   return (
     <div className="st-section">
       <p className="st-hint" style={{ marginBottom: 10 }}>
-        Embed a slider, lookbook or any VASTCR project. It renders exactly like its shortcode and updates when you republish it.
+        {__("Embed a slider, lookbook or any VASTCR project. It renders exactly like its shortcode and updates when you republish it.", "vastcr")}
       </p>
       <div className="st-plist">
         {projects.map((p) => (
@@ -245,17 +248,17 @@ function ProjectsPanel() {
             <span className="st-pitem__body">
               <b>{p.title}</b>
               <small>
-                {p.type} · {p.status === "published" ? "live" : "draft, publish it to show on the site"}
+                {typeMeta(p.type).name} · {p.status === "published" ? __("live", "vastcr") : __("draft, publish it to show on the site", "vastcr")}
               </small>
             </span>
             <span className="st-pitem__actions">
-              <button className="st-btn st-btn--ghost st-icon-btn--sm" title="Embed" onClick={() => void dropPayload({ kind: "embed", projectId: p.id, title: p.title }, null)}>
+              <button className="st-btn st-btn--ghost st-icon-btn--sm" title={__("Embed", "vastcr")} onClick={() => void dropPayload({ kind: "embed", projectId: p.id, title: p.title }, null)}>
                 <PlusSquare size={13} />
               </button>
             </span>
           </div>
         ))}
-        {!projects.length && <p className="st-hint">No other projects yet.</p>}
+        {!projects.length && <p className="st-hint">{__("No other projects yet.", "vastcr")}</p>}
       </div>
     </div>
   );
@@ -271,8 +274,8 @@ function ReviewPanel() {
       <div className="st-score" data-good={report.score >= 85}>
         <b>{report.score}</b>
         <span>
-          Page quality
-          <small>{report.findings.length ? `${report.findings.length} suggestion${report.findings.length > 1 ? "s" : ""}` : "Looks great"}</small>
+          {__("Page quality", "vastcr")}
+          <small>{report.findings.length ? sprintf(_n("%d suggestion", "%d suggestions", report.findings.length, "vastcr"), report.findings.length) : __("Looks great", "vastcr")}</small>
         </span>
       </div>
       {report.findings.map((f) => {

@@ -1,3 +1,4 @@
+import { __, _n, sprintf } from "../i18n";
 import type { VArtboard, VDocument, VFill, VLayer, VScene } from "../schema/document";
 import { baseArtboard, isHiddenOn, resolveFontSize, resolveFrame, sceneHeight } from "../core/responsive";
 import { walkLayers, referencedAssetIds } from "../core/tree";
@@ -110,44 +111,44 @@ export function analyzeDocument(doc: VDocument, opts: { now?: number } = {}): Re
         const isBase = ab.id === base.id;
         // Off-canvas
         if (f.x + f.w < 0 || f.y + f.h < 0 || f.x > ab.width || f.y > H) {
-          add({ severity: "warning", category: "layout", message: `“${layer.name}” is completely outside the ${ab.name} artboard.`, sceneId: scene.id, layerId: layer.id, artboardId: ab.id, fix: "Move it inside the artboard or hide it on this artboard." });
+          add({ severity: "warning", category: "layout", message: sprintf(__("“%1$s” is completely outside the %2$s artboard.", "vastcr"), layer.name, ab.name), sceneId: scene.id, layerId: layer.id, artboardId: ab.id, fix: __("Move it inside the artboard or hide it on this artboard.", "vastcr") });
         } else if (layer.type === "text" && (f.x < 0 || f.x + f.w > ab.width + 1)) {
-          add({ severity: "warning", category: "responsive", message: `Text “${layer.name}” is cut off at the edge of the ${ab.name} artboard.`, sceneId: scene.id, layerId: layer.id, artboardId: ab.id, fix: "Reduce its width or font size on this artboard." });
+          add({ severity: "warning", category: "responsive", message: sprintf(__("Text “%1$s” is cut off at the edge of the %2$s artboard.", "vastcr"), layer.name, ab.name), sceneId: scene.id, layerId: layer.id, artboardId: ab.id, fix: __("Reduce its width or font size on this artboard.", "vastcr") });
         }
         if (layer.type === "text") {
           if (isBase) fonts.add(layer.style.fontFamily);
           const fontPx = resolveFontSize(layer, layer.style.fontSize, base, ab);
           const visualPx = fontPx;
           if (ab.width <= 600 && visualPx < 13) {
-            add({ severity: "warning", category: "responsive", message: `Text “${layer.name}” is only ${visualPx.toFixed(1)}px on ${ab.name}.`, sceneId: scene.id, layerId: layer.id, artboardId: ab.id, fix: "Give it a mobile-specific frame (wider) or larger type for this artboard." });
+            add({ severity: "warning", category: "responsive", message: sprintf(__("Text “%1$s” is only %2$spx on %3$s.", "vastcr"), layer.name, visualPx.toFixed(1), ab.name), sceneId: scene.id, layerId: layer.id, artboardId: ab.id, fix: __("Give it a mobile-specific frame (wider) or larger type for this artboard.", "vastcr") });
           }
           const est = estimateTextHeight(layer, f.w, fontPx);
           if (est > f.h * 1.15) {
-            add({ severity: "warning", category: "typography", message: `Text in “${layer.name}” probably overflows its box on ${ab.name} (needs ~${Math.round(est)}px, has ${Math.round(f.h)}px).`, sceneId: scene.id, layerId: layer.id, artboardId: ab.id, fix: "Increase the box height or reduce the font size or copy." });
+            add({ severity: "warning", category: "typography", message: sprintf(__("Text in “%1$s” probably overflows its box on %2$s (needs ~%3$spx, has %4$spx).", "vastcr"), layer.name, ab.name, Math.round(est), Math.round(f.h)), sceneId: scene.id, layerId: layer.id, artboardId: ab.id, fix: __("Increase the box height or reduce the font size or copy.", "vastcr") });
           }
           if (isBase) {
             const bd = backdropAt(scene, top, index, f.x + f.w / 2, f.y + f.h / 2, base, ab);
             const ratio = bd.color ? contrastRatio(layer.style.color, bd.color) : null;
             const large = layer.style.fontSize >= 24 || (layer.style.fontSize >= 19 && layer.style.fontWeight >= 700);
             if (ratio !== null && ratio < (large ? 3 : 4.5)) {
-              add({ severity: ratio < 2 ? "error" : "warning", category: "contrast", message: `Low contrast (${ratio.toFixed(2)}:1) for “${layer.name}” against its background.`, sceneId: scene.id, layerId: layer.id, fix: `Use a colour with at least ${large ? "3" : "4.5"}:1 contrast, or add an overlay behind it.` });
+              add({ severity: ratio < 2 ? "error" : "warning", category: "contrast", message: sprintf(__("Low contrast (%1$s:1) for “%2$s” against its background.", "vastcr"), ratio.toFixed(2), layer.name), sceneId: scene.id, layerId: layer.id, fix: sprintf(__("Use a colour with at least %s:1 contrast, or add an overlay behind it.", "vastcr"), large ? "3" : "4.5") });
             } else if (bd.overImage && !layer.background && !layer.shadow) {
-              add({ severity: "info", category: "contrast", message: `“${layer.name}” sits directly on an image; check legibility on every crop.`, sceneId: scene.id, layerId: layer.id, fix: "Add a subtle overlay to the image or a text shadow." });
+              add({ severity: "info", category: "contrast", message: sprintf(__("“%s” sits directly on an image; check legibility on every crop.", "vastcr"), layer.name), sceneId: scene.id, layerId: layer.id, fix: __("Add a subtle overlay to the image or a text shadow.", "vastcr") });
             }
             const empty = layer.paragraphs.every((p) => p.runs.every((r) => !r.text.trim()));
-            if (empty) add({ severity: "warning", category: "content", message: `Text layer “${layer.name}” is empty.`, sceneId: scene.id, layerId: layer.id, fix: "Delete it or add copy." });
+            if (empty) add({ severity: "warning", category: "content", message: sprintf(__("Text layer “%s” is empty.", "vastcr"), layer.name), sceneId: scene.id, layerId: layer.id, fix: __("Delete it or add copy.", "vastcr") });
           }
         }
         if (isBase && layer.type === "image" && !layer.a11y?.decorative && !(layer.alt || doc.assets[layer.assetId]?.alt)) {
-          add({ severity: "warning", category: "accessibility", message: `Image “${layer.name}” has no alternative text.`, sceneId: scene.id, layerId: layer.id, fix: "Describe the image, or mark it decorative." });
+          add({ severity: "warning", category: "accessibility", message: sprintf(__("Image “%s” has no alternative text.", "vastcr"), layer.name), sceneId: scene.id, layerId: layer.id, fix: __("Describe the image, or mark it decorative.", "vastcr") });
         }
         if (isBase) {
           for (const a of layer.animations ?? []) {
             if (a.kind !== "loop" && a.start + a.duration > scene.duration) {
-              add({ severity: "warning", category: "motion", message: `An animation on “${layer.name}” ends after the scene (${a.start + a.duration} ms > ${scene.duration} ms).`, sceneId: scene.id, layerId: layer.id, fix: "Shorten it, start it earlier, or lengthen the scene." });
+              add({ severity: "warning", category: "motion", message: sprintf(__("An animation on “%1$s” ends after the scene (%2$s ms > %3$s ms).", "vastcr"), layer.name, a.start + a.duration, scene.duration), sceneId: scene.id, layerId: layer.id, fix: __("Shorten it, start it earlier, or lengthen the scene.", "vastcr") });
             }
             if (a.kind === "in" && a.duration < 200) {
-              add({ severity: "info", category: "motion", message: `The entrance on “${layer.name}” is very fast (${a.duration} ms).`, sceneId: scene.id, layerId: layer.id, fix: "Premium motion usually uses 600–1200 ms entrances." });
+              add({ severity: "info", category: "motion", message: sprintf(__("The entrance on “%1$s” is very fast (%2$s ms).", "vastcr"), layer.name, a.duration), sceneId: scene.id, layerId: layer.id, fix: __("Premium motion usually uses 600–1200 ms entrances.", "vastcr") });
             }
           }
         }
@@ -160,7 +161,7 @@ export function analyzeDocument(doc: VDocument, opts: { now?: number } = {}): Re
       for (let j = i + 1; j < fs.length; j++) {
         const d = Math.abs(fs[i].f.x - fs[j].f.x);
         if (d > 0.5 && d <= 6 && fs[i].l.type !== "shape" && fs[j].l.type !== "shape") {
-          add({ severity: "info", category: "layout", message: `“${fs[i].l.name}” and “${fs[j].l.name}” are almost left-aligned (${d.toFixed(0)}px apart).`, sceneId: scene.id, layerId: fs[j].l.id, fix: `Align both to x=${Math.round(fs[i].f.x)}.` });
+          add({ severity: "info", category: "layout", message: sprintf(__("“%1$s” and “%2$s” are almost left-aligned (%3$spx apart).", "vastcr"), fs[i].l.name, fs[j].l.name, d.toFixed(0)), sceneId: scene.id, layerId: fs[j].l.id, fix: sprintf(__("Align both to x=%s.", "vastcr"), Math.round(fs[i].f.x)) });
         }
       }
     }
@@ -176,22 +177,22 @@ export function analyzeDocument(doc: VDocument, opts: { now?: number } = {}): Re
       const min = Math.min(...gaps);
       const max = Math.max(...gaps);
       if (max - min > 24 && max / Math.max(1, min) > 2.2) {
-        add({ severity: "info", category: "layout", message: `Spacing between stacked text in “${scene.name}” is inconsistent (${Math.round(min)}–${Math.round(max)}px).`, sceneId: scene.id, fix: "Use a consistent spacing scale (e.g. 16 / 24 / 40px)." });
+        add({ severity: "info", category: "layout", message: sprintf(__("Spacing between stacked text in “%1$s” is inconsistent (%2$s–%3$spx).", "vastcr"), scene.name, Math.round(min), Math.round(max)), sceneId: scene.id, fix: __("Use a consistent spacing scale (e.g. 16 / 24 / 40px).", "vastcr") });
       }
     }
 
     for (const { layer } of walkLayers(scene.layers)) layerCount++;
 
     if (scene.layout !== "flow" && !flow.hasCta && !scene.layers.some((l) => l.type === "button" || l.type === "product-card" || l.type === "hotspot" || l.link) && doc.scenes.indexOf(scene) === doc.scenes.length - 1 && ["landing", "campaign", "lookbook", "product_ad"].includes(doc.type)) {
-      add({ severity: "info", category: "content", message: "The last scene has no call to action.", sceneId: scene.id, fix: "End with a button, product card or link." });
+      add({ severity: "info", category: "content", message: __("The last scene has no call to action.", "vastcr"), sceneId: scene.id, fix: __("End with a button, product card or link.", "vastcr") });
     }
   }
 
   if (fonts.size > 3) {
-    add({ severity: "warning", category: "typography", message: `The project uses ${fonts.size} font families (${[...fonts].join(", ")}).`, fix: "Limit to one display and one text family for a premium, consistent look." });
+    add({ severity: "warning", category: "typography", message: sprintf(_n("The project uses %1$d font family (%2$s).", "The project uses %1$d font families (%2$s).", fonts.size, "vastcr"), fonts.size, [...fonts].join(", ")), fix: __("Limit to one display and one text family for a premium, consistent look.", "vastcr") });
   }
   for (const id of referencedAssetIds(doc)) {
-    if (!doc.assets[id]) add({ severity: "error", category: "assets", message: `Missing media "${id}".`, fix: "Replace or remove the layer that uses it." });
+    if (!doc.assets[id]) add({ severity: "error", category: "assets", message: sprintf(__("Missing media \"%s\".", "vastcr"), id), fix: __("Replace or remove the layer that uses it.", "vastcr") });
   }
 
   const weights = { error: 18, warning: 6, info: 1.5 };

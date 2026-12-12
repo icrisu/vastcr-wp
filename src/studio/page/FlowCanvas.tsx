@@ -1,3 +1,4 @@
+import { __, sprintf } from "@wordpress/i18n";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, CornerLeftUp, GripVertical, Plus, Trash2, Clapperboard } from "lucide-react";
 import type { VDocument, VFlowNode, VScene } from "@vastcr/engine/core";
@@ -74,7 +75,7 @@ export function FlowCanvas() {
       site: { name: boot().siteName, tagline: "", url: boot().siteUrl },
       embed: (projectId: number) => {
         const n = [...doc.scenes].flatMap((s) => (s.flow ? collect(s.flow.children) : [])).find((x) => x.type === "embed" && x.projectId === projectId) as Extract<VFlowNode, { type: "embed" }> | undefined;
-        return `<div class="st-embed-ph"><span>▶</span><b>${escape(n?.title ?? "VASTCR project")}</b><small>Embedded project #${projectId} · plays on the website</small></div>`;
+        return `<div class="st-embed-ph"><span>▶</span><b>${escape(n?.title ?? __("VASTCR project", "vastcr"))}</b><small>${escape(sprintf(__("Embedded project #%d · plays on the website", "vastcr"), projectId))}</small></div>`;
       },
     }),
     [doc, products],
@@ -301,7 +302,7 @@ export function FlowCanvas() {
   };
 
   return (
-    <main className="st-canvas st-pcanvas" aria-label="Page canvas">
+    <main className="st-canvas st-pcanvas" aria-label={__("Page canvas", "vastcr")}>
       <div className="st-pcanvas__viewport" ref={viewportRef} onClick={(e) => e.target === e.currentTarget && select([])}>
         <div className="st-pcanvas__frame" ref={frameRef} style={{ width: W * scale, height: rootH * scale }} data-artboard={artboard.preset}>
           <div
@@ -321,7 +322,7 @@ export function FlowCanvas() {
             {doc.scenes.map((scene) =>
               scene.layout === "flow" ? <FlowSection key={scene.id} scene={scene} ctx={ctx} /> : <MotionSection key={scene.id} doc={doc} scene={scene} artboardId={artboard.id} width={W} />,
             )}
-            {!doc.scenes.length && <div className="st-pempty">Add a section to start.</div>}
+            {!doc.scenes.length && <div className="st-pempty">{__("Add a section to start.", "vastcr")}</div>}
           </div>
 
           {/* overlay */}
@@ -338,7 +339,7 @@ export function FlowCanvas() {
                     <span
                       className="st-pov__grip"
                       draggable
-                      title="Drag to move"
+                      title={__("Drag to move", "vastcr")}
                       onDragStart={(e) => {
                         setDrag({ kind: "node", nodeId: selHit.node.id });
                         e.dataTransfer.setData(DRAG_MIME, "node");
@@ -352,26 +353,26 @@ export function FlowCanvas() {
                       <GripVertical size={13} />
                     </span>
                   )}
-                  <b>{selHit ? nodeLabel(selHit.node) : selScene ? `Section · ${selScene.name}` : ""}</b>
+                  <b>{selHit ? nodeLabel(selHit.node) : selScene ? sprintf(__("Section · %s", "vastcr"), selScene.name) : ""}</b>
                   {selHit && (
-                    <button title="Select parent (Esc)" onClick={() => select([selHit.parent?.id ?? selHit.scene.id])}>
+                    <button title={__("Select parent (Esc)", "vastcr")} onClick={() => select([selHit.parent?.id ?? selHit.scene.id])}>
                       <CornerLeftUp size={13} />
                     </button>
                   )}
-                  <button title="Move up (⌥↑)" onClick={() => moveSel(-1)}>
+                  <button title={__("Move up (⌥↑)", "vastcr")} onClick={() => moveSel(-1)}>
                     <ArrowUp size={13} />
                   </button>
-                  <button title="Move down (⌥↓)" onClick={() => moveSel(1)}>
+                  <button title={__("Move down (⌥↓)", "vastcr")} onClick={() => moveSel(1)}>
                     <ArrowDown size={13} />
                   </button>
                   <button
-                    title="Duplicate (⌘D)"
+                    title={__("Duplicate (⌘D)", "vastcr")}
                     onClick={() => (selHit ? dispatch([{ op: "duplicateNode", nodeId: selHit.node.id }], "Duplicate") : selScene && dispatch([{ op: "duplicateScene", sceneId: selScene.id }], "Duplicate section"))}
                   >
                     <Copy size={13} />
                   </button>
                   <button
-                    title="Delete (⌫)"
+                    title={__("Delete (⌫)", "vastcr")}
                     onClick={() => {
                       if (selHit) dispatch([{ op: "removeNode", nodeId: selHit.node.id }], "Delete");
                       else if (selScene && doc.scenes.length > 1) dispatch([{ op: "deleteScene", sceneId: selScene.id }], "Delete section");
@@ -391,7 +392,7 @@ export function FlowCanvas() {
                 key={i}
                 className="st-pov__add"
                 style={{ top: r.y + r.h, pointerEvents: "auto" }}
-                title="Add a section here"
+                title={__("Add a section here", "vastcr")}
                 onClick={(e) => {
                   const fr = frameRef.current!.getBoundingClientRect();
                   setLibrary({ index: i + 1, x: e.clientX - fr.left, y: r.y + r.h });
@@ -430,7 +431,7 @@ function MotionSection({ doc, scene, artboardId, width }: { doc: VDocument; scen
     <div data-scene-wrap={scene.id} className="st-pwrap st-pwrap--motion">
       <StageView doc={doc} scene={scene} artboard={artboard} time={null} width={width} />
       <button className="st-pmotion" onClick={() => setMotionScene(scene.id)}>
-        <Clapperboard size={14} /> Edit motion section
+        <Clapperboard size={14} /> {__("Edit motion section", "vastcr")}
       </button>
     </div>
   );
@@ -442,7 +443,7 @@ function box(r: Rect) {
 
 function sceneName(doc: VDocument, id: string) {
   const s = doc.scenes.find((x) => x.id === id);
-  return s ? `Section · ${s.name}` : "";
+  return s ? sprintf(__("Section · %s", "vastcr"), s.name) : "";
 }
 
 function collect(nodes: VFlowNode[]): VFlowNode[] {

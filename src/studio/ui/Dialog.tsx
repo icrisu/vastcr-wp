@@ -1,3 +1,4 @@
+import { __ } from "@wordpress/i18n";
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
@@ -34,7 +35,7 @@ export function Dialog({ title, onClose, children, footer, width }: { title: str
       <div className="st-dialog" role="dialog" aria-modal="true" aria-label={title} ref={ref} style={width ? { width: `min(${width}px, calc(100vw - 40px))` } : undefined}>
         <div className="st-dialog__head">
           <h2 className="st-dialog__title">{title}</h2>
-          <button className="st-btn st-btn--ghost st-icon-btn" onClick={onClose} aria-label="Close">
+          <button className="st-btn st-btn--ghost st-icon-btn" onClick={onClose} aria-label={__("Close", "vastcr")}>
             <X />
           </button>
         </div>

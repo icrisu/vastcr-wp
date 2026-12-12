@@ -1,3 +1,4 @@
+import { __ } from "@wordpress/i18n";
 import { useMemo } from "react";
 import { FilePlus2, Play } from "lucide-react";
 import type { VBrand, VDocument } from "@vastcr/engine/core";
@@ -11,9 +12,9 @@ import type { Product } from "../api";
 export type Focus = "products" | "entries" | "images" | null;
 
 const GROUPS: Record<NonNullable<Focus>, { label: string; test: (r: TemplateRecipe) => boolean }[]> = {
-  products: [{ label: "Made for your products", test: (r) => !!r.wantsProduct }, { label: "More designs (use your product photos)", test: () => true }],
-  entries: [{ label: "Made for your entries", test: (r) => !!r.wantsProduct }, { label: "More designs (use your entry images)", test: () => true }],
-  images: [{ label: "Made for your images", test: (r) => !!r.wantsImages }, { label: "More designs (use your images)", test: () => true }],
+  products: [{ label: __("Made for your products", "vastcr"), test: (r) => !!r.wantsProduct }, { label: __("More designs (use your product photos)", "vastcr"), test: () => true }],
+  entries: [{ label: __("Made for your entries", "vastcr"), test: (r) => !!r.wantsProduct }, { label: __("More designs (use your entry images)", "vastcr"), test: () => true }],
+  images: [{ label: __("Made for your images", "vastcr"), test: (r) => !!r.wantsImages }, { label: __("More designs (use your images)", "vastcr"), test: () => true }],
 };
 
 /** Id of the "Blank canvas" choice in the design step (a page uses the page-blank recipe). */
@@ -83,33 +84,33 @@ export function WizardDesign({
           leading={
             <button type="button" className="st-tcard st-tcard--blank" aria-selected={selectedId === BLANK} onClick={() => onSelect(BLANK)} onDoubleClick={() => onCreate(BLANK)}>
               <FilePlus2 size={22} />
-              <b>Blank canvas</b>
-              <small>Start empty, in your brand.</small>
+              <b>{__("Blank canvas", "vastcr")}</b>
+              <small>{__("Start empty, in your brand.", "vastcr")}</small>
             </button>
           }
         />
       </div>
-      <aside className="st-wpanel" aria-label="Selected design">
+      <aside className="st-wpanel" aria-label={__("Selected design", "vastcr")}>
         <div className="st-wpanel__stage">
           <LivePreview doc={selectedDoc} renderPagePreview={(doc) => <RecipePreview composed={doc} box={404} height={300} products={picked} />} />
         </div>
         <div className="st-wpanel__meta">
-          <b>{selectedId === BLANK ? "Blank canvas" : (selected?.name ?? "Pick a design")}</b>
+          <b>{selectedId === BLANK ? __("Blank canvas", "vastcr") : (selected?.name ?? __("Pick a design", "vastcr"))}</b>
           {selected && selectedId !== BLANK && (
             <small>
               {selected.description}
-              {selected.wantsProduct && !focus && " Add products or entries to see your own."}
+              {selected.wantsProduct && !focus && <> {__("Add products or entries to see your own.", "vastcr")}</>}
             </small>
           )}
         </div>
         <label className="st-label" htmlFor="st-wname">
-          Name
+          {__("Name", "vastcr")}
         </label>
         <input id="st-wname" className="st-input st-wpanel__name" placeholder={name} value={title} onChange={(e) => onTitle(e.target.value)} />
-        <p className="st-label">Brand</p>
+        <p className="st-label">{__("Brand", "vastcr")}</p>
         <BrandInline brand={brand} onChange={onBrand} save={saveBrand} onSave={onSaveBrand} />
         <p className="st-hint st-wpanel__tip">
-          <Play size={11} /> Hover a card to play it. Double click to create it right away.
+          <Play size={11} /> {__("Hover a card to play it. Double click to create it right away.", "vastcr")}
         </p>
       </aside>
     </div>

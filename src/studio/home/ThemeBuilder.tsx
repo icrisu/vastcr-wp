@@ -1,3 +1,5 @@
+import { typeMeta } from "../projectTypes";
+import { __, _n, sprintf } from "@wordpress/i18n";
 import { useEffect, useState } from "react";
 import { Download, Paintbrush, RotateCcw, ShieldCheck, Wand2 } from "lucide-react";
 import { HomeNav } from "./HomeNav";
@@ -16,7 +18,7 @@ export function ThemeBuilder() {
   const notify = useEditor((s) => s.notify);
   const [status, setStatus] = useState<Status | null>(null);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
-  const [name, setName] = useState(`${boot().siteName} by VASTCR`);
+  const [name, setName] = useState<string>(sprintf(__("%s by VASTCR", "vastcr"), boot().siteName));
   const [headerId, setHeaderId] = useState(0);
   const [footerId, setFooterId] = useState(0);
   const [tokensFrom, setTokensFrom] = useState(0);
@@ -37,7 +39,7 @@ export function ThemeBuilder() {
       a.href = URL.createObjectURL(new Blob([bin], { type: "application/zip" }));
       a.download = r.filename;
       a.click();
-      notify("success", `${r.filename}: ${r.files.length} files, no PHP. Upload it in Appearance → Themes → Add New.`);
+      notify("success", sprintf(_n("%1$s: %2$d file, no PHP. Upload it in Appearance → Themes → Add New.", "%1$s: %2$d files, no PHP. Upload it in Appearance → Themes → Add New.", r.files.length, "vastcr"), r.filename, r.files.length));
     } catch (e) {
       notify("error", (e as Error).message);
     } finally {
@@ -62,7 +64,7 @@ export function ThemeBuilder() {
         <option value={0}>{none}</option>
         {projects.map((p) => (
           <option key={p.id} value={p.id}>
-            {p.title} ({p.isPage ? "page" : p.type})
+            {p.title} ({typeMeta(p.type).name})
           </option>
         ))}
       </select>
@@ -76,56 +78,56 @@ export function ThemeBuilder() {
         <div className="st-home__inner" style={{ maxWidth: 880 }}>
           <div className="st-home__hero">
             <div>
-              <h1>Theme</h1>
-              <p>Use your VASTCR design everywhere on the site, as a real WordPress block theme.</p>
+              <h1>{__("Theme", "vastcr")}</h1>
+              <p>{__("Use your VASTCR design everywhere on the site, as a real WordPress block theme.", "vastcr")}</p>
             </div>
           </div>
           <section className="st-panel-card">
             <div className="st-row">
               <div>
-                <label className="st-label">Theme name</label>
+                <label className="st-label">{__("Theme name", "vastcr")}</label>
                 <input className="st-input" value={name} onChange={(e) => setName(e.target.value)} />
               </div>
               <div>
-                <label className="st-label">Design tokens from</label>
+                <label className="st-label">{__("Design tokens from", "vastcr")}</label>
                 <select className="st-select" value={tokensFrom} onChange={(e) => setTokensFrom(Number(e.target.value))}>
-                  <option value={0}>Site brand</option>
+                  <option value={0}>{__("Site brand", "vastcr")}</option>
                   {pages.map((p) => (
                     <option key={p.id} value={p.id}>
-                      Page: {p.title}
+                      {sprintf(__("Page: %s", "vastcr"), p.title)}
                     </option>
                   ))}
                 </select>
               </div>
             </div>
             <div className="st-row">
-              {select(headerId, setHeaderId, "Header", "Site title + menu")}
-              {select(footerId, setFooterId, "Footer", "Site title + ©")}
+              {select(headerId, setHeaderId, __("Header", "vastcr"), __("Site title + menu", "vastcr"))}
+              {select(footerId, setFooterId, __("Footer", "vastcr"), __("Site title + ©", "vastcr"))}
             </div>
             <p className="st-hint" style={{ margin: "4px 0 16px" }}>
-              <ShieldCheck size={12} /> The theme contains only style.css, theme.json, HTML templates and the fonts you use. Never PHP. Header and footer sections stay editable in VASTCR and update everywhere when you republish them.
+              <ShieldCheck size={12} /> {__("The theme contains only style.css, theme.json, HTML templates and the fonts you use. Never PHP. Header and footer sections stay editable in VASTCR and update everywhere when you republish them.", "vastcr")}
             </p>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button className="st-btn st-btn--primary st-btn--lg" disabled={busy} onClick={download}>
-                <Download /> Download block theme
+                <Download /> {__("Download block theme", "vastcr")}
               </button>
               <button
                 className="st-btn st-btn--lg"
                 disabled={busy || !status?.blockTheme || !status.canInstall}
-                title={status?.blockTheme ? "Applies colours, fonts, sizes and header/footer to the active theme" : "The active theme is not a block theme"}
-                onClick={() => act("theme/install", `Applied to ${status?.name}. You can fine-tune it in Appearance → Editor.`)}
+                title={status?.blockTheme ? __("Applies colours, fonts, sizes and header/footer to the active theme", "vastcr") : __("The active theme is not a block theme", "vastcr")}
+                onClick={() => act("theme/install", sprintf(__("Applied to %s. You can fine-tune it in Appearance → Editor.", "vastcr"), status?.name ?? ""))}
               >
-                <Paintbrush /> Apply to {status?.name ?? "active theme"}
+                <Paintbrush /> {status?.name ? sprintf(__("Apply to %s", "vastcr"), status.name) : __("Apply to active theme", "vastcr")}
               </button>
               {status?.backup && (
-                <button className="st-btn st-btn--ghost st-btn--lg" disabled={busy} onClick={() => act("theme/revert", "Restored the theme's previous styles and parts.")}>
-                  <RotateCcw /> Undo apply
+                <button className="st-btn st-btn--ghost st-btn--lg" disabled={busy} onClick={() => act("theme/revert", __("Restored the theme's previous styles and parts.", "vastcr"))}>
+                  <RotateCcw /> {__("Undo apply", "vastcr")}
                 </button>
               )}
             </div>
             {status && !status.blockTheme && (
               <p className="st-hint" style={{ marginTop: 12 }}>
-                <Wand2 size={12} /> “{status.name}” is a classic theme, so it can't take styles from the database. Download the block theme and activate it, or keep using VASTCR pages in “Full canvas” layout.
+                <Wand2 size={12} /> {sprintf(__("“%s” is a classic theme, so it can't take styles from the database. Download the block theme and activate it, or keep using VASTCR pages in “Full canvas” layout.", "vastcr"), status.name)}
               </p>
             )}
           </section>

@@ -1,0 +1,6380 @@
+# Copyright (C) 2026 VASTCR
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: VASTCR: AI Creative Studio 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/vastcr\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-12T10:27:45+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: vastcr\n"
+
+#. Plugin Name of the plugin
+#: vastcr.php
+msgid "VASTCR: AI Creative Studio"
+msgstr ""
+
+#. Plugin URI of the plugin
+#. Author URI of the plugin
+#: vastcr.php
+msgid "https://vastcr.com"
+msgstr ""
+
+#. Description of the plugin
+#: vastcr.php
+msgid "A premium visual creative studio for WordPress: design animated lookbooks, landing pages, sliders, social creatives and product ads, and let AI agents create them for you."
+msgstr ""
+
+#. Author of the plugin
+#: vastcr.php
+#: app/Hooks/ActionAdminMenu.php:40
+#: assets/build/studio.js:72
+#: blocks/project/index.js:46
+msgid "VASTCR"
+msgstr ""
+
+#. translators: %s: WordPress capability name.
+#: app/Controllers/Rest/BaseRestController.php:49
+#, php-format
+msgid "Your WordPress user is missing the \"%s\" capability for this action."
+msgstr ""
+
+#: app/Controllers/Rest/BaseRestController.php:61
+#: app/Repositories/DocumentRepository.php:131
+#: app/Repositories/DocumentRepository.php:185
+#: app/Services/ProjectService.php:36
+#: app/Services/TemplateService.php:67
+msgid "Project not found."
+msgstr ""
+
+#: app/Controllers/Rest/CloudController.php:72
+msgid "This site is not connected to VASTCR Cloud."
+msgstr ""
+
+#: app/Controllers/Rest/CloudController.php:85
+msgid "Invalid VASTCR Cloud signature."
+msgstr ""
+
+#: app/Controllers/Rest/CloudController.php:91
+msgid "The WordPress user this connection acts as no longer exists or cannot edit content. Reconnect the site."
+msgstr ""
+
+#: app/Controllers/Rest/CloudController.php:213
+msgid "WooCommerce is not active on this site."
+msgstr ""
+
+#: app/Controllers/Rest/CloudController.php:226
+msgid "Product not found or not published."
+msgstr ""
+
+#: app/Controllers/Rest/CloudController.php:275
+msgid "Saving the site brand requires an administrator."
+msgstr ""
+
+#: app/Controllers/Rest/CloudController.php:284
+msgid "Unknown action."
+msgstr ""
+
+#: app/Controllers/Rest/PagesController.php:53
+#: app/Services/PageService.php:81
+msgid "This project is not a page."
+msgstr ""
+
+#: app/Controllers/Rest/PagesController.php:259
+msgid "The form could not be sent."
+msgstr ""
+
+#: app/Controllers/Rest/PagesController.php:276
+msgid "Too many submissions. Try again later."
+msgstr ""
+
+#: app/Controllers/Rest/PagesController.php:328
+msgid "Submission"
+msgstr ""
+
+#: app/Controllers/Rest/StudioController.php:119
+msgid "This post type cannot be used as content."
+msgstr ""
+
+#: app/Hooks/ActionAdminMenu.php:39
+msgid "VASTCR Studio"
+msgstr ""
+
+#: app/Hooks/ActionAdminMenu.php:76
+#: blocks/project/quick-edit.js:217
+msgid "Open Studio"
+msgstr ""
+
+#: app/Hooks/ActionPages.php:56
+msgid "VASTCR Form Submissions"
+msgstr ""
+
+#: app/Hooks/ActionPrivacy.php:33
+msgid "VASTCR projects, their media and any product data are stored in this WordPress site. The frontend player does not set cookies or collect visitor data."
+msgstr ""
+
+#: app/Hooks/ActionPrivacy.php:34
+msgid "If an administrator connects this site to VASTCR Cloud, AI assistants authorised by that administrator can read and edit VASTCR projects, product information and brand settings through VASTCR Cloud. VASTCR Cloud processes this data in transit and does not store project content."
+msgstr ""
+
+#: app/Models/Page.php:41
+msgid "VASTCR Pages"
+msgstr ""
+
+#: app/Models/Page.php:42
+msgid "VASTCR Page"
+msgstr ""
+
+#: app/Models/Project.php:50
+msgid "VASTCR Projects"
+msgstr ""
+
+#: app/Models/Project.php:51
+#: blocks/project/index.js:52
+msgid "VASTCR Project"
+msgstr ""
+
+#: app/Repositories/DocumentRepository.php:41
+msgid "Untitled project"
+msgstr ""
+
+#: app/Repositories/DocumentRepository.php:136
+#: app/Repositories/DocumentRepository.php:159
+msgid "This project was changed elsewhere. Reload it and try again."
+msgstr ""
+
+#: app/Services/CloudConnection.php:72
+msgid "VASTCR Cloud URL is not configured."
+msgstr ""
+
+#: app/Services/CloudConnection.php:106
+msgid "This connection request has expired. Please start again."
+msgstr ""
+
+#: app/Services/CloudConnection.php:109
+msgid "Please finish the connection as the administrator who started it."
+msgstr ""
+
+#: app/Services/CloudConnection.php:134
+msgid "VASTCR Cloud could not be reached. Please try again."
+msgstr ""
+
+#: app/Services/CloudConnection.php:139
+msgid "VASTCR Cloud rejected the connection."
+msgstr ""
+
+#: app/Services/CloudConnection.php:190
+msgid "This site is not connected."
+msgstr ""
+
+#: app/Services/CloudConnection.php:193
+msgid "That user cannot edit content."
+msgstr ""
+
+#: app/Services/DocumentValidator.php:53
+msgid "The project document is not a JSON object."
+msgstr ""
+
+#: app/Services/DocumentValidator.php:57
+msgid "The project document is too large."
+msgstr ""
+
+#: app/Services/DocumentValidator.php:63
+msgid "The project document is invalid."
+msgstr ""
+
+#: app/Services/DocumentValidator.php:74
+msgid "The project document is inconsistent."
+msgstr ""
+
+#: app/Services/ExperimentService.php:245
+msgid "A/B tests run on pages."
+msgstr ""
+
+#: app/Services/ExperimentService.php:249
+msgid "This page already has an A/B test."
+msgstr ""
+
+#: app/Services/ExperimentService.php:257
+msgid "Any button click"
+msgstr ""
+
+#: app/Services/ExperimentService.php:263
+#: assets/build/studio.js:85
+#: assets/build/studio.js:98
+msgid "A/B test"
+msgstr ""
+
+#: app/Services/ExperimentService.php:268
+msgid "Original"
+msgstr ""
+
+#: app/Services/ExperimentService.php:296
+msgid "Variants can be added before the test starts."
+msgstr ""
+
+#: app/Services/ExperimentService.php:299
+msgid "A test can have at most 4 variants."
+msgstr ""
+
+#: app/Services/ExperimentService.php:309
+msgid "Page document missing."
+msgstr ""
+
+#. translators: %s: variant letter.
+#: app/Services/ExperimentService.php:312
+#, php-format
+msgid "Variant %s"
+msgstr ""
+
+#: app/Services/ExperimentService.php:395
+#: app/Services/ExperimentService.php:492
+msgid "No A/B test on this page."
+msgstr ""
+
+#: app/Services/ExperimentService.php:443
+#: app/Services/ProjectService.php:233
+msgid "Your WordPress user cannot publish."
+msgstr ""
+
+#: app/Services/ExperimentService.php:447
+msgid "No active A/B test on this page."
+msgstr ""
+
+#: app/Services/ExperimentService.php:451
+msgid "Add at least one variant before starting."
+msgstr ""
+
+#: app/Services/ExperimentService.php:501
+msgid "Unknown variant."
+msgstr ""
+
+#: app/Services/ExperimentService.php:507
+msgid "Variant document missing."
+msgstr ""
+
+#: app/Services/FlowRenderer.php:868
+#: assets/build/studio.js:72
+msgid "Quantity"
+msgstr ""
+
+#: app/Services/PageService.php:247
+#: app/Services/ProjectService.php:179
+msgid "Project document missing."
+msgstr ""
+
+#: app/Services/ProjectService.php:41
+msgid "Your WordPress user cannot edit this project."
+msgstr ""
+
+#: app/Services/ProjectService.php:148
+msgid "Your WordPress user cannot create projects."
+msgstr ""
+
+#: app/Services/ProjectService.php:265
+msgid "Your WordPress user cannot delete this project."
+msgstr ""
+
+#: app/Services/Renderer.php:738
+#: assets/build/studio.js:58
+msgid "Compare before and after"
+msgstr ""
+
+#: app/Services/Renderer.php:844
+msgid "Previous slide"
+msgstr ""
+
+#: app/Services/Renderer.php:845
+msgid "Next slide"
+msgstr ""
+
+#. translators: %d: slide number.
+#: app/Services/Renderer.php:853
+#, php-format
+msgid "Go to slide %d"
+msgstr ""
+
+#: app/Services/Renderer.php:951
+msgid "Play sound"
+msgstr ""
+
+#: app/Services/Renderer.php:952
+msgid "Mute sound"
+msgstr ""
+
+#: app/Services/TemplateService.php:134
+msgid "Template not found."
+msgstr ""
+
+#: app/Services/TemplateService.php:157
+msgid "Using templates needs permission to create content and upload media."
+msgstr ""
+
+#: app/Services/TemplateService.php:165
+msgid "Invalid template package reference."
+msgstr ""
+
+#: app/Services/TemplateService.php:175
+msgid "The template package could not be downloaded."
+msgstr ""
+
+#: app/Services/TemplateService.php:179
+msgid "The template package failed its integrity check."
+msgstr ""
+
+#: app/Services/TemplateService.php:183
+msgid "Not a VASTCR template package."
+msgstr ""
+
+#: app/Services/ThemeExporter.php:182
+#: assets/build/studio.js:98
+msgid "Header"
+msgstr ""
+
+#: app/Services/ThemeExporter.php:187
+#: assets/build/studio.js:91
+#: assets/build/studio.js:98
+msgid "Footer"
+msgstr ""
+
+#: app/Services/ThemeExporter.php:281
+msgid "The PHP zip extension is not available on this server."
+msgstr ""
+
+#: app/Services/ThemeExporter.php:291
+msgid "Could not build the theme zip."
+msgstr ""
+
+#: app/Services/ThemeExporter.php:331
+#: app/Services/ThemeExporter.php:447
+msgid "Your WordPress user cannot change the theme."
+msgstr ""
+
+#: app/Services/ThemeExporter.php:334
+msgid "The active theme is not a block theme. Download the VASTCR theme zip and activate it instead."
+msgstr ""
+
+#: app/Services/TransferService.php:38
+msgid "Importing needs permission to create content and upload media."
+msgstr ""
+
+#: app/Services/TransferService.php:46
+msgid "Nothing to import."
+msgstr ""
+
+#: app/Views/Admin/AppPage.php:66
+msgid "You do not have permission to use VASTCR Studio."
+msgstr ""
+
+#: app/Views/Admin/AppPage.php:71
+msgid "VASTCR Studio assets are missing. Please reinstall the plugin."
+msgstr ""
+
+#: vastcr.php:32
+msgid "VASTCR is missing its autoloader. Please reinstall the plugin."
+msgstr ""
+
+#: assets/build/studio.js:1
+#, js-format
+msgid "Request failed (%d)"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Fade in"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Fade out"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Slide up"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Slide down"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Slide left"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Slide right"
+msgstr ""
+
+#: assets/build/studio.js:1
+#: assets/build/studio.js:85
+msgid "Zoom in"
+msgstr ""
+
+#: assets/build/studio.js:1
+#: assets/build/studio.js:85
+msgid "Zoom out"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Blur in"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Mask reveal →"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Mask reveal ↑"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Mask reveal ↓"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Rotate in"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Flip in (3D)"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Skew in"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Drop in"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Elastic pop"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Slide out ↑"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Shrink out"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Blur out"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Mask hide"
+msgstr ""
+
+#: assets/build/studio.js:1
+#: assets/build/studio.js:72
+msgid "Ken Burns"
+msgstr ""
+
+#: assets/build/studio.js:1
+#: assets/build/studio.js:72
+msgid "Float"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Pulse"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Sway"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Breathe"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Drift"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Spin"
+msgstr ""
+
+#: assets/build/studio.js:1
+#: assets/build/studio.js:72
+msgid "Shake"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Pop"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Wiggle"
+msgstr ""
+
+#: assets/build/studio.js:1
+#: assets/build/studio.js:91
+msgid "Desktop"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Tablet"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Mobile"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Square 1:1"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Portrait 4:5"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Story 9:16"
+msgstr ""
+
+#: assets/build/studio.js:1
+msgid "Landscape 16:9"
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "Save failed"
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "Published. Your page is live."
+msgstr ""
+
+#: assets/build/studio.js:57
+#, js-format
+msgid "Published. Embed it with the VASTCR block or %s"
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "Publish failed"
+msgstr ""
+
+#: assets/build/studio.js:57
+#: assets/build/studio.js:72
+msgid "Close"
+msgstr ""
+
+#: assets/build/studio.js:57
+#: assets/build/studio.js:98
+msgid "Cancel"
+msgstr ""
+
+#: assets/build/studio.js:57
+#: assets/build/studio.js:93
+#: assets/build/studio.js:97
+#: assets/build/studio.js:98
+msgid "Page"
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "A real web page with its own URL: sections, blocks, sliders, A/B tests."
+msgstr ""
+
+#: assets/build/studio.js:57
+#: assets/build/studio.js:72
+msgid "Lookbook"
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "Editorial scroll story with full-bleed imagery and shoppable hotspots."
+msgstr ""
+
+#: assets/build/studio.js:57
+#: assets/build/studio.js:72
+msgid "Landing page"
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "Scroll sections with hero, features and calls to action."
+msgstr ""
+
+#: assets/build/studio.js:57
+#: assets/build/studio.js:72
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+msgid "Slider"
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "Animated slides with transitions for any page."
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "Campaign"
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "A multi-section campaign page built around products."
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "Product ad"
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "Cinematic product advert for social or video."
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "Social creative"
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "Square, portrait and story formats for Instagram, Facebook and TikTok."
+msgstr ""
+
+#: assets/build/studio.js:57
+#: assets/build/studio.js:72
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+#: assets/build/studio.js:93
+msgid "Video"
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "Timeline-driven video exported in the browser."
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "Interactive"
+msgstr ""
+
+#: assets/build/studio.js:57
+msgid "Free-form interactive experience."
+msgstr ""
+
+#: assets/build/studio.js:58
+#, js-format
+msgid "Product #%d"
+msgstr ""
+
+#: assets/build/studio.js:58
+msgid "Missing media"
+msgstr ""
+
+#: assets/build/studio.js:58
+msgid "Section 1"
+msgstr ""
+
+#: assets/build/studio.js:58
+msgid "Scene 1"
+msgstr ""
+
+#: assets/build/studio.js:61
+msgid "Hero · split"
+msgstr ""
+
+#: assets/build/studio.js:61
+msgid "Features · three columns"
+msgstr ""
+
+#: assets/build/studio.js:61
+msgid "Call to action · banner"
+msgstr ""
+
+#: assets/build/studio.js:61
+msgid "Hero · centred"
+msgstr ""
+
+#: assets/build/studio.js:61
+msgid "Product spotlight"
+msgstr ""
+
+#: assets/build/studio.js:61
+msgid "Testimonials · three"
+msgstr ""
+
+#: assets/build/studio.js:61
+msgid "Pricing · two plans"
+msgstr ""
+
+#: assets/build/studio.js:61
+#: assets/build/studio.js:91
+#: assets/build/studio.js:93
+msgid "FAQ"
+msgstr ""
+
+#: assets/build/studio.js:61
+msgid "Newsletter signup"
+msgstr ""
+
+#: assets/build/studio.js:61
+msgid "Footer · simple"
+msgstr ""
+
+#: assets/build/studio.js:62
+msgid "Night market"
+msgstr ""
+
+#: assets/build/studio.js:62
+msgid "Type-only poster hero: three giant words drop in letter by letter on a cobalt field, with a ticker of what’s on along the bottom."
+msgstr ""
+
+#: assets/build/studio.js:63
+msgid "Harbour hotel"
+msgstr ""
+
+#: assets/build/studio.js:63
+msgid "Full-bleed photo with a slow push-in; a quiet serif title breaks the image edge. Calm, cinematic, for places people stay."
+msgstr ""
+
+#: assets/build/studio.js:64
+msgid "Ridgeline"
+msgstr ""
+
+#: assets/build/studio.js:64
+msgid "Layered depth hero for gear: landscape, a huge light word and the product move at different depths with the mouse and on scroll."
+msgstr ""
+
+#: assets/build/studio.js:64
+msgid "Before & after"
+msgstr ""
+
+#: assets/build/studio.js:64
+msgid "A drag-to-compare image is the hero: two thirds of the screen, with a short promise and one action beside it."
+msgstr ""
+
+#: assets/build/studio.js:65
+msgid "Portfolio strip"
+msgstr ""
+
+#: assets/build/studio.js:65
+msgid "A still, quiet name over an endless strip of your photographs. For photographers, studios and anyone whose work speaks first."
+msgstr ""
+
+#: assets/build/studio.js:65
+msgid "Architecture practice"
+msgstr ""
+
+#: assets/build/studio.js:65
+msgid "Three slides with three different compositions (split, full-bleed, manifesto) tied together by one quiet type system and clip-panel reveals."
+msgstr ""
+
+#: assets/build/studio.js:68
+msgid "Coffee roaster"
+msgstr ""
+
+#: assets/build/studio.js:68
+msgid "One product per slide on its own colour field, live price and add to bag. The colour pair changes every slide; the product pops in."
+msgstr ""
+
+#: assets/build/studio.js:68
+msgid "Patient voices"
+msgstr ""
+
+#: assets/build/studio.js:68
+msgid "Testimonial slider: one large quote per slide whose words rise in order, the person small beneath. Warm, credible, unhurried."
+msgstr ""
+
+#: assets/build/studio.js:68
+msgid "Ceramics studio"
+msgstr ""
+
+#: assets/build/studio.js:68
+msgid "Gallery-wall slider: each piece hangs off-centre with its caption beside it, alternating sides; a clip reveal on every image and a live price."
+msgstr ""
+
+#: assets/build/studio.js:69
+msgid "Streetwear drop"
+msgstr ""
+
+#: assets/build/studio.js:69
+msgid "Poster-loud product carousel: a giant drop number, then three live product cards per slide on a saturated field that switches colour."
+msgstr ""
+
+#: assets/build/studio.js:69
+msgid "Bento trips"
+msgstr ""
+
+#: assets/build/studio.js:69
+msgid "Bento grid hero: one large photo, two small ones and a colour tile with the offer; tiles reveal on a diagonal."
+msgstr ""
+
+#: assets/build/studio.js:71
+msgid "Flash sale post"
+msgstr ""
+
+#: assets/build/studio.js:71
+msgid "The discount is the picture: a huge number cropped by the edge, the product overlapping it, confetti. Square, 4:5 and story in one go."
+msgstr ""
+
+#: assets/build/studio.js:71
+msgid "New arrival"
+msgstr ""
+
+#: assets/build/studio.js:71
+msgid "Dark, cinematic post for a new piece: full-bleed photo pushing in, the name arriving letter by letter, the live price in brass."
+msgstr ""
+
+#: assets/build/studio.js:71
+msgid "Quote card"
+msgstr ""
+
+#: assets/build/studio.js:71
+msgid "A sentence worth sharing, typed out letter by letter on a soft field, with an oversized quotation mark. For bookshops, podcasts and coaches."
+msgstr ""
+
+#: assets/build/studio.js:71
+msgid "Dish of the day"
+msgstr ""
+
+#: assets/build/studio.js:71
+msgid "Restaurant ad: the plate spins into a circle on a tomato field with a little steam, the dish named in a warm serif, price on a basil badge."
+msgstr ""
+
+#: assets/build/studio.js:71
+msgid "Class launch video"
+msgstr ""
+
+#: assets/build/studio.js:71
+msgid "Four fast scenes with wipe cuts: two words that hit, the schedule, the offer. Chalk and ink with one volt bar per scene."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Bakery slideshow"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Vertical slideshow of your photos with gentle push-ins, blur cuts and one warm caption per shot. Add music in Export."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Product launch"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Hero, live product spotlight, benefits, reviews, FAQ and a closing call to action."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Flash sale"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Urgent, focused: a bold offer, the product with its live price, proof and one action."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Lead capture"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "A clear promise, three reasons and an email signup. Ideal for waitlists and offers."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Services & pricing"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Explain the offer, compare plans, answer objections and convert."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Blank page"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "One empty section in your brand. Build it your way."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Editorial lookbook"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Light, airy scroll story with shoppable products."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Noir lookbook"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Dark, high-contrast and cinematic."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Product slider"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Animated slides, one product each, with live prices."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Choose media"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Use in VASTCR"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Search %s"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Clear search"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Filter"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:91
+#: assets/build/studio.js:98
+msgid "All"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Picked %s"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Remove %s"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "That's the most a design takes (%d)."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "No image"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Could not load %s. Try again in a moment."
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "No %1$s match “%2$s”."
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "No %s found."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Loading…"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Load more"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Pick the photos for your design, in the order you want them. Each slide or look uses the next one."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Used first, before entry photos. Leave empty to use those."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Used first, before product photos. Leave empty to use those."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Leave empty to use the design's own art."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Nothing to add yet? Just continue: every design comes with sample content you can replace later."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Or describe it to your AI assistant in VASTCR Cloud"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "products"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Products"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:89
+#: assets/build/studio.js:91
+msgid "Product"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Pick up to %d. Photos, names and live prices flow into the design."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "The page is built around it and the price stays live."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Entries"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Content type"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:91
+msgid "Shop"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "WooCommerce products"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:89
+#: assets/build/studio.js:93
+msgid "Content"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Custom post types"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Changing the type clears your picks."
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:87
+#, js-format
+msgid "%d image"
+msgid_plural "%d images"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Pick up to %d. Titles, images and links flow into the design: the featured image first, then image and gallery fields."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Your images"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Remove image"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Your images for the design"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "%d images, the most a design takes"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Add more"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:91
+msgid "Choose images"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Ask an admin for upload rights to use your own images."
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:91
+msgid "Hero"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Carousel"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "One-page site"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Social post"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Ad"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Food & drink"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Hotels & stays"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Fashion"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Beauty"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Health & clinics"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Fitness"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Home & interiors"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Architecture"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Creative & portfolio"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Shops"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Travel"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Events"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Outdoor"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Software & services"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Letter & word motion"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Typewriter"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:85
+msgid "Ticker"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:85
+msgid "Particles"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:85
+msgid "Filmstrip"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:85
+msgid "Before / after"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Mouse depth"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:89
+msgid "Parallax"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Mask reveals"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Elastic pops"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Slide transitions"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Hover tilt"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Bento grid"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:87
+msgid "Skew"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Spin in"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Filters"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Search, or describe it: “calm hero for a seaside hotel”"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Search templates"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Format"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Made for"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:85
+msgid "Effects"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Best matches for your description first."
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Select %s"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Preview %s"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Popular"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Uses your products, with live prices"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Looks best with %d+ of your images"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:85
+msgid "Preview"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Nothing matches yet"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Try fewer words, or clear a filter."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Blank"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Blank canvas"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Preview: %s"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Device"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Use this template"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Close preview"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Scene %1$d of %2$d"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:91
+msgid "Accent"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:89
+msgid "Base"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+#: assets/build/studio.js:91
+#: assets/build/studio.js:93
+msgid "Text"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "%s colour"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:97
+msgid "Headings"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "More"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Save as the site brand (used by every new project and AI)"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Made for your products"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "More designs (use your product photos)"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Made for your entries"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "More designs (use your entry images)"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Made for your images"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "More designs (use your images)"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Start empty, in your brand."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Selected design"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Pick a design"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Add products or entries to see your own."
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:89
+#: assets/build/studio.js:93
+#: assets/build/studio.js:95
+msgid "Name"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:89
+msgid "Brand"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Hover a card to play it. Double click to create it right away."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "A real page with its own URL: sections, products, forms, A/B tests."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "An editorial, shoppable scroll story."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Slider or hero"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Animated heroes, sliders and carousels to embed anywhere."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Video & social"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Posts, stories, ads and short videos."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "What"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:85
+msgid "Design"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Images"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Untitled landing page"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "An empty landing page in your brand. Build it your way."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Create blank landing page"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Untitled lookbook"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "An empty lookbook in your brand. Build it your way."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Create blank lookbook"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Untitled slider"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "An empty slider in your brand. Build it your way."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Create blank slider"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Untitled video or social post"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "An empty video or social post in your brand. Build it your way."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Create blank video or social post"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Choose a design"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "%d entry"
+msgid_plural "%d entries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "%d product"
+msgid_plural "%d products"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "%1$s and %2$s"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Continue with %s"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Continue with samples"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Search your shop and pick products. Photos, names and live prices flow in."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "WooCommerce is not installed or activated."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Get WooCommerce"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Posts & custom post types"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Posts, pages, custom post types or shop products, with their featured image and image fields."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Portfolios, trips, events, recipes… with their featured image and image fields."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "No post types with published entries yet."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Upload photos or pick them from the media library."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Start from scratch"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Create"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "What are you making?"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Start from"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Which products?"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Which entries?"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Which images?"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "What goes in it?"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Optional. Every design on the next step is shown with what you add here."
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Using %s"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Add products / images"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Add your content"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:89
+msgid "Back"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Creating…"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Create & open"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Continue"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:91
+msgid "Projects"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:98
+msgid "Templates"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:89
+#: assets/build/studio.js:98
+msgid "Theme"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:98
+msgid "Settings"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Lookbooks, landing pages, sliders and social creatives for %s."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "New project"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Search projects"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Filter by type"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "All types"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Create your first project"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Design a lookbook, landing page or campaign on a real canvas, or connect VASTCR Cloud and ask your AI assistant to create one for you."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "No projects match your filters."
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "Open %s"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Changes"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Live"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Draft"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Project actions"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Open"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "View page"
+msgstr ""
+
+#: assets/build/studio.js:72
+#: assets/build/studio.js:85
+msgid "Shortcode copied"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Copy shortcode"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Creates a page with its own URL from this project (the original stays)"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Page created. Its motion sections stay editable."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Convert to page"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Move to trash?"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "“%s” will be moved to the trash."
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Move to trash"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "Project moved to trash"
+msgstr ""
+
+#: assets/build/studio.js:72
+msgid "WordPress admin"
+msgstr ""
+
+#: assets/build/studio.js:72
+#, js-format
+msgid "%s (hex code)"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "A layer could not be captured (%s)"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "An effect image could not be loaded: %s"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "A video could not be loaded and is left out: %s"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Vertical"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Landscape"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Feed"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Square"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "%1$s allows up to %2$d s"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Scene could not be rendered"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "%1$d image in “%2$s” could not be loaded"
+msgid_plural "%1$d images in “%2$s” could not be loaded"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "“%1$s” used the simplified renderer (%2$s)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "This browser can’t encode video at this size."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "%d s"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "%1$d min %2$d s"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Track"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+msgid "Audio"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Background music"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Preparing audio…"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "“%s” could not be read, so the music was left out"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Rendering %s…"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "%d video ready"
+msgid_plural "%d videos ready"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/build/studio.js:85
+msgid "Video ready"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "This browser can’t create videos at this size. Use a current Chrome, Edge or Safari on a computer."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Export failed: %s"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "This browser can’t encode video. Use a current version of Chrome, Edge or Safari on a computer to export video files."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Formats"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Artboard"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "from %s"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Different shape"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "When the artboard shape differs"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+#: assets/build/studio.js:93
+msgid "Fit"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Show everything, on a blurred background"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+#: assets/build/studio.js:93
+#: assets/build/studio.js:97
+msgid "Fill"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Fill the frame, cropping the edges"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Quality"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Frame rate"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "%d fps"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+#: assets/build/studio.js:91
+#: assets/build/studio.js:93
+#: assets/build/studio.js:97
+#: assets/build/studio.js:98
+msgid "None"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Choose from Media Library…"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "VASTCR music library"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Change"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Pause preview"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Play preview"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Volume %d%%"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Fade in/out %s s"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Lower project audio"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "The VASTCR music library is not available right now. You can use any audio file from your Media Library."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "This browser can’t add sound to videos, so the export will be silent."
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:98
+#, js-format
+msgid "%d scene"
+msgid_plural "%d scenes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/build/studio.js:85
+msgid "rendered in your browser. Keep this tab open while it renders."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "%s. Trim scenes, or post it as a regular video."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "%1$d of %2$d"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "about %s left"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Cancel export"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Create %d video"
+msgid_plural "Create %d videos"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/build/studio.js:85
+msgid "Create video"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Download"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "This browser couldn’t add sound, so the video is silent."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Stop creating the video?"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "The video is not finished. If you stop now, you will have to start again."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Stop"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Keep going"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Export & embed"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Website embed"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Video file"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Publish the project, then add the <b>VASTCR Project</b> block in the block editor, or paste this shortcode anywhere:"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Copy"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Download project file (.vastcr.json)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Template name"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Saved as template"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Save as template"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Animate"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Responsive"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:98
+msgid "Back to projects"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Project name"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Back to the page editor"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Back to page"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Workspace mode"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Plays as"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+msgid "Presentation on the website"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "How this project plays on the website"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Scroll story"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+msgid "Single scene"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:98
+msgid "Undo"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Undo (⌘Z)"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:98
+msgid "Redo"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Redo (⇧⌘Z)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Command palette (⌘K)"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:97
+msgid "Command palette"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:98
+msgid "Version history"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Page settings: URL, SEO, layout"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:98
+msgid "Page settings"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Open a preview of the saved draft (shareable link copied)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Preview opened. The link is copied and works for 7 days."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "View live page"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Pause (Space)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Play (Space)"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+#: assets/build/studio.js:98
+msgid "Pause"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+msgid "Play"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Back to editing (Esc)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Exit preview"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Esc"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Export"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Publish to the website"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Your WordPress role cannot publish"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Published"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:98
+msgid "Publish"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Saving…"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Changed elsewhere, reload to continue"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Changed elsewhere"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Reload"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Retry save"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Unsaved changes"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Saved · draft"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Saved · unpublished changes"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Saved · live"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Section “%s” is empty."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Add content from the section library or delete it."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "A %1$s text block in “%2$s” is empty."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Add copy or delete it."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Low contrast (%1$s:1) for text in “%2$s”."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Use a text colour with at least %s:1 contrast against the background."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "An image in “%s” has no alternative text."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Describe the image, or mark it decorative."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "An image in “%1$s” is %2$spx wide; pages load faster with ≤ 2560px."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Use a smaller image size from the media library."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Button “%1$s” in “%2$s” doesn't link anywhere."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Set its link (a page, product, #section or URL)."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "The countdown in “%s” has already ended."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Set a future date or remove the countdown."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "An empty %1$s (“%2$s”) in “%3$s”."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Add content or remove it."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "The page has no H1 heading."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Make the main hero headline an H1."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "The page has %d H1 heading."
+msgid_plural "The page has %d H1 headings."
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/build/studio.js:85
+msgid "Keep one H1; use H2 for section titles."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Heading level jumps from H%1$s to H%2$s."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Use H%s here."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "“%1$s” is completely outside the %2$s artboard."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Move it inside the artboard or hide it on this artboard."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Text “%1$s” is cut off at the edge of the %2$s artboard."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Reduce its width or font size on this artboard."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Text “%1$s” is only %2$spx on %3$s."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Give it a mobile-specific frame (wider) or larger type for this artboard."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Text in “%1$s” probably overflows its box on %2$s (needs ~%3$spx, has %4$spx)."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Increase the box height or reduce the font size or copy."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Low contrast (%1$s:1) for “%2$s” against its background."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Use a colour with at least %s:1 contrast, or add an overlay behind it."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "“%s” sits directly on an image; check legibility on every crop."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Add a subtle overlay to the image or a text shadow."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Text layer “%s” is empty."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Delete it or add copy."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Image “%s” has no alternative text."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "An animation on “%1$s” ends after the scene (%2$s ms > %3$s ms)."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Shorten it, start it earlier, or lengthen the scene."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "The entrance on “%1$s” is very fast (%2$s ms)."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Premium motion usually uses 600–1200 ms entrances."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "“%1$s” and “%2$s” are almost left-aligned (%3$spx apart)."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Align both to x=%s."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Spacing between stacked text in “%1$s” is inconsistent (%2$s–%3$spx)."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Use a consistent spacing scale (e.g. 16 / 24 / 40px)."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "The last scene has no call to action."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "End with a button, product card or link."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "The project uses %1$d font family (%2$s)."
+msgid_plural "The project uses %1$d font families (%2$s)."
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/build/studio.js:85
+msgid "Limit to one display and one text family for a premium, consistent look."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Missing media \"%s\"."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Replace or remove the layer that uses it."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Display"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Autumn Edit"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Headline"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Crafted for the season"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Subheading"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "New arrivals in wool, silk and cashmere"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Body"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Each piece is cut in small batches from natural fibres and finished by hand."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Eyebrow"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "COLLECTION 01"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:95
+msgid "Quote"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "“Quiet luxury, made to last.”"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Rectangle"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Ellipse"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:97
+msgid "Line"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+#: assets/build/studio.js:91
+#: assets/build/studio.js:93
+msgid "Button"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Shop the collection"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+#: assets/build/studio.js:91
+#: assets/build/studio.js:93
+#: assets/build/studio.js:97
+msgid "Image"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+msgid "Shop now"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Hotspot · %s"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+msgid "Hotspot"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Gradient flow"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Free shipping"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "New season"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+msgid "Made to last"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:87
+msgid "Before"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:87
+msgid "After"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+#: assets/build/studio.js:93
+msgid "Gallery"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Layers"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+msgid "Add"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+msgid "Review"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Project panels"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "This scene is empty. Use the Add tab to place text, media, shapes or products."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Shown above every scene; their motion plays once"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "On every scene"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Drag to reorder · double-click to rename · Shift-click to multi-select"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Global layers"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+msgid "Layer name"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Move to this scene only"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Show on every scene"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Show on every scene (logo, menu, call to action)"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+msgid "Show layer"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+msgid "Hide layer"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+msgid "Unlock layer"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+msgid "Lock layer"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:97
+msgid "Typography"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+msgid "Media"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Woo products"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Elements"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Add an image"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Add a video"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Choose gallery images"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Snow, dust, bokeh, confetti, rain, embers or stars"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "A slowly moving colour field"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "An endless line of text"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "An endless strip of images"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Choose filmstrip images"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Drag to compare two images"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:87
+msgid "Choose the before and after images (2)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Choose two images: before, then after."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Add media to the project"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Add from Media Library"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Media used in this project appears here. Everything stays in your WordPress Media Library."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Add to scene"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+msgid "Search products"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "No published products found."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Product cards and hotspots always show the live price and link on your site."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Insert %s"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:93
+msgid "Product card"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Design score"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Checks contrast, typography, layout, responsive behaviour, motion timing, accessibility and media."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "No issues found. Looks polished."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "AI Creative Director"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "In Claude or ChatGPT (with VASTCR connected), ask for example:"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "“Improve the visual hierarchy of the VASTCR project “%s” and make the motion more cinematic.”"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Connect this site to VASTCR Cloud in Settings to let Claude or ChatGPT refine this project with you."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Text formatting"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Bold (⌘B)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Italic (⌘I)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Underline (⌘U)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Text colour of the selection"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:87
+#: assets/build/studio.js:89
+#: assets/build/studio.js:97
+msgid "Text colour"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Remove link"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+#: assets/build/studio.js:93
+#: assets/build/studio.js:95
+#: blocks/project/quick-edit.js:78
+msgid "Link"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Link the selection"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Link to (https://…, /page, #section, mailto: or tel:)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Clear formatting"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Smaller text"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Smaller (whole layer)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Font size (px)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Larger text"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Larger (whole layer)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Letter spacing"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Letter spacing: tighter / wider (Shift-click: tighter)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Canvas"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Zoom"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Fit to screen"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Rotate (Shift snaps to 15°)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "<b>Scroll story:</b> scroll down to see the next scene. For a slideshow, switch <em>Scroll story</em> to <em>Slider</em> in the top bar."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Dismiss hint"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "blend mode"
+msgid "normal"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "blend mode"
+msgid "multiply"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "blend mode"
+msgid "screen"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "blend mode"
+msgid "overlay"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "blend mode"
+msgid "soft light"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "blend mode"
+msgid "difference"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "slide transition"
+msgid "none"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "slide transition"
+msgid "fade"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "slide transition"
+msgid "slide"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "slide transition"
+msgid "zoom"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "slide transition"
+msgid "wipe"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "slide transition"
+msgid "blur"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "button or border style"
+msgid "solid"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "button style"
+msgid "outline"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "button style"
+msgid "ghost"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "button style"
+msgid "link"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "border style"
+msgid "dashed"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "border style"
+msgid "dotted"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "alignment"
+msgid "start"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "alignment"
+msgid "center"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "alignment"
+msgid "end"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "alignment"
+msgid "stretch"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "alignment"
+msgid "between"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "alignment"
+msgid "around"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "form field"
+msgid "email"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "form field"
+msgid "text"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "form field"
+msgid "phone"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "form field"
+msgid "long text"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "form field"
+msgid "checkbox"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "icon"
+msgid "check"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "icon"
+msgid "star"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "icon"
+msgid "heart"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "icon"
+msgid "truck"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "icon"
+msgid "shield"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "icon"
+msgid "leaf"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "icon"
+msgid "gift"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "icon"
+msgid "clock"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "icon"
+msgid "arrow"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "icon"
+msgid "sparkle"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "icon"
+msgid "plus"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "icon"
+msgid "cross"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "particles"
+msgid "Snow"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "particles"
+msgid "Dust"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "particles"
+msgid "Bokeh"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "particles"
+msgid "Confetti"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "particles"
+msgid "Rain"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "particles"
+msgid "Embers"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "particles"
+msgid "Stars"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Autoplay"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Muted"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+msgid "Loop"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Controls"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "source"
+msgid "studio"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "source"
+msgid "user"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "source"
+msgid "official"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "source"
+msgid "imported"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgctxt "source"
+msgid "cloud"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+#: assets/build/studio.js:97
+msgid "Divider"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+#: assets/build/studio.js:93
+msgid "Spacer"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+msgid "Embed"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:93
+msgid "Form"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Accordion"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+#: assets/build/studio.js:93
+msgid "Countdown"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+#: assets/build/studio.js:93
+msgid "Pricing"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+#: assets/build/studio.js:95
+msgid "Testimonial"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+#: assets/build/studio.js:95
+msgid "Icon list"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+#: assets/build/studio.js:93
+msgid "Add to cart"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+msgid "Container"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:91
+msgid "Stack"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:93
+msgid "Grid"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Select two or more layers to group."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Layers in different groups or scenes can’t be grouped together."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Unlock the layers first."
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+msgid "Group"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Select a group to ungroup."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Unlock the group first."
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "The group’s own animation was removed; its layers keep theirs."
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Colour %d"
+msgstr ""
+
+#: assets/build/studio.js:85
+#, js-format
+msgid "Remove colour %d"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "+ Colour"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:89
+#: assets/build/studio.js:93
+msgid "Style"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Amount %"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Size %"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Speed %"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Wind (-100 … 100)"
+msgstr ""
+
+#: assets/build/studio.js:85
+#: assets/build/studio.js:97
+msgid "Colours"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Shuffle layout"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Colours (the first fills the background)"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Blob size %"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Shuffle"
+msgstr ""
+
+#: assets/build/studio.js:85
+msgid "Messages (one per line)"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Separator"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Separator between messages"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Speed (px per second)"
+msgstr ""
+
+#: assets/build/studio.js:87
+#: assets/build/studio.js:97
+msgid "Direction"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "← Left"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Right →"
+msgstr ""
+
+#: assets/build/studio.js:87
+#: assets/build/studio.js:89
+#: assets/build/studio.js:97
+msgid "Font"
+msgstr ""
+
+#: assets/build/studio.js:87
+#: assets/build/studio.js:89
+#: assets/build/studio.js:97
+msgid "Size"
+msgstr ""
+
+#: assets/build/studio.js:87
+#: assets/build/studio.js:89
+#: assets/build/studio.js:97
+msgid "Weight"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Uppercase"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Add filmstrip images"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "+ Images"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Replace filmstrip images"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Replace all"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Image width"
+msgstr ""
+
+#: assets/build/studio.js:87
+#: assets/build/studio.js:97
+msgid "Gap"
+msgstr ""
+
+#: assets/build/studio.js:87
+#: assets/build/studio.js:89
+msgid "Corner radius"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Divider position %"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Swap before and after"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "⇄ Swap"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Before label"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "After label"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Handle colour"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Replace images"
+msgstr ""
+
+#: assets/build/studio.js:87
+#, js-format
+msgid "%d motion runs past the end of the scene. Double-click the scene end in the timeline to fit."
+msgid_plural "%d motions run past the end of the scene. Double-click the scene end in the timeline to fit."
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/build/studio.js:87
+msgid "Animation preset"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Animate text"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Whole"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Animate the text box"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Letters"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Letter by letter"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Words"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Word by word"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Type"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Typewriter: letters appear one at a time over the duration"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Delay between letters/words (ms)"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Order"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "First to last"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Last to first"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "From the centre"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "From the edges"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Random"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "On hover"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Scale %"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Lift (px)"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Brightness %"
+msgstr ""
+
+#: assets/build/studio.js:87
+#: assets/build/studio.js:97
+msgid "Shadow"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Follow the pointer"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "No pointer effect"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Tilt toward the pointer"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Magnetic"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Depth (moves with the mouse)"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Strength %"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Works on the website with a mouse. Previews and videos show the resting state."
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Blur"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Spread"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Shadow colour"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Scale"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Rotate"
+msgstr ""
+
+#: assets/build/studio.js:87
+#: assets/build/studio.js:97
+msgid "Opacity"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Mask %"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Turn 3D"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Time (ms from the animation's start)"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Easing into this keyframe"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Ease: auto"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Delete keyframe"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Move the playhead inside this animation"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Add a keyframe where the playhead is"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "+ Keyframe at playhead"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "Animate another property"
+msgstr ""
+
+#: assets/build/studio.js:87
+msgid "+ Property…"
+msgstr ""
+
+#: assets/build/studio.js:87
+#, js-format
+msgid "Stop animating %s"
+msgstr ""
+
+#: assets/build/studio.js:87
+#: assets/build/studio.js:91
+msgid "Inspector"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Text content"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Or double-click the text on the stage."
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Ungroup"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Ungroup (⇧⌘G)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Duplicate layer"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:91
+msgid "Duplicate (⌘D)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Delete layer"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:98
+msgid "Delete"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "Layout · %s"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:91
+#: assets/build/studio.js:93
+#: assets/build/studio.js:98
+msgid "Layout"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Use the scaled desktop layout on this artboard"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Reset"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Rotation"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Opacity %"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Align horizontally"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Align left"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Align centre"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Align right"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Align vertically"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Align top"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Align middle"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Align bottom"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Front"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "Hide on %s"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Interaction"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Link URL"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Links must start with https://, /, #, mailto: or tel:"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Accessibility"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: blocks/project/quick-edit.js:109
+msgid "Alternative text"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Label for screen readers"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Decorative (hidden from assistive technology)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Font size on this artboard"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Font size"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Light"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Regular"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Medium"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Semibold"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Bold"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Extra bold"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Black"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "LH"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:97
+msgid "Line height"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "LS"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:97
+msgid "Letter spacing (em)"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:97
+msgid "Colour"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Alignment"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Left"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Centre"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Right"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Vertical alignment"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:97
+msgid "Case"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "As typed"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "UPPERCASE"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "lowercase"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Capitalize"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "HTML tag"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Italic"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Double-click the text on the canvas to edit it."
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:93
+#: blocks/project/quick-edit.js:105
+msgid "Replace image"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Replace"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "FX"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Focal point X %"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "FY"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Focal point Y %"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Adjustments"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Brightness"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Contrast"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Saturation"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Mono"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:97
+msgid "Shape"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "SW"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Stroke width"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Stroke colour"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:93
+msgid "Label"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Solid"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Outline"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Ghost"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Button colour"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:93
+msgid "Show image"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:93
+msgid "Show title"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:93
+msgid "Show price"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:93
+msgid "Show button"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:93
+#: assets/build/studio.js:95
+msgid "Button label"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Card colour"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "Product: %s"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Not linked to a product. Add one from Woo products, in the Add tab."
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Tooltip text"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Dot colour"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Appearance"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Blend mode"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:97
+msgid "Gradient"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Background image"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Fill type"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Fill colour"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgctxt "gradient"
+msgid "Colour stop %d"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Angle"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Gradient kind"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Linear"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Radial"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Overlay (for legible text)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Overlay colour"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Focal X %"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Focal Y %"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "Scene extended to %s s to fit the new motion."
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:91
+msgid "Motion"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "In"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Out"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "No animation. Add an entrance to bring this layer in with intent."
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Custom keyframes"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "from %s s"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Remove animation"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Start (ms)"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:93
+msgid "Duration (ms)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Easing"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Intensity"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Edit this motion as keyframes on the timeline"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Edit as keyframes"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Scroll effect"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Scroll parallax (-100 … 100)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Moves the layer as the visitor scrolls the page, separate from its In, Out and Loop motions. Positive is slower than the page, negative is faster, 0 is off. Visible on the website, not in the editor."
+msgstr ""
+
+#: assets/build/studio.js:89
+msgctxt "motion"
+msgid "in"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgctxt "motion"
+msgid "out"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgctxt "motion"
+msgid "loop"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgctxt "motion"
+msgid "emphasis"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Add another In motion?"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Add another Out motion?"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "The last motion on “%1$s” is already an In%2$s. A second In keeps the layer hidden until it starts, so the first one will not be seen unless you add an Out between them."
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "The last motion on “%1$s” is already an Out%2$s, so the layer is hidden by then. A second Out will not be visible unless you add an In between them."
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Add anyway"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "%d layer"
+msgid_plural "%d layers"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/build/studio.js:89
+msgid "Group (⌘G)"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:97
+msgid "Align"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Align left edges"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Align centres"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Align right edges"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Align tops"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Align middles"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Align bottoms"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Distribute ↔"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Distribute ↕"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Stagger entrances"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Scene"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Length (s)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Scene length (seconds)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Height (px)"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "Height on %s"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:91
+#: assets/build/studio.js:97
+msgid "Background"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Animations start"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "When the section enters the screen"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Linked to scroll position"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Transition in"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Length (ms)"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "%s layout"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "Re-flow this scene for %s: stack content in reading order with comfortable margins and mobile type sizes. Undo restores the previous layout."
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "Re-flow this scene for %s: stack content in reading order with comfortable margins and tablet type sizes. Undo restores the previous layout."
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "Auto-layout for %s"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: blocks/project/index.js:36
+msgid "Project"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Scroll story (sections)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Video (timeline)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Show arrows and dots"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Maximum width on the website in px (0 = full width)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Primary colour"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Heading font"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Body font"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "New elements use these brand settings."
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Add brand settings"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Artboards"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "Remove %s artboard"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Add artboard"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "+ Add artboard…"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Arrows"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Round arrows"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Square arrows"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Minimal arrows"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "No arrows"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Arrow position"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "At the bottom"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "On the sides"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Slide indicator"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Dots"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:91
+msgid "Lines"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Numbers"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Progress bars"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "No indicator"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Dark"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "This scene has no motions to fit to."
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "Scene %d"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Timeline"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Back to start"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Play / pause (Space in Animate mode)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Scenes"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Add scene"
+msgstr ""
+
+#: assets/build/studio.js:89
+#: assets/build/studio.js:98
+msgid "Unlock the layer to delete its animation."
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Delete the selected animation (Delete)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Delete motion"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Duplicate scene"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "A project needs at least one scene. Add another scene to delete this one."
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Delete scene"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Delete scene (unavailable: a project needs at least one scene)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Delete this scene?"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "“%s” and its layers will be deleted. You can undo this with ⌘Z."
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Zoom out timeline"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Zoom out (⌘ + scroll)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Zoom in timeline"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Zoom in (⌘ + scroll)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Collapse timeline"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Expand timeline"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Collapse timeline (maximise canvas)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Playhead"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "Scene end, %s seconds. Left and right arrows change the length."
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Drag to change the scene length (Alt: free). Double-click to fit the motions."
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Later letters/words finish here"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "typewriter"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "by letter"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "by word"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "double-click to add a keyframe"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Delete to remove"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgctxt "motion"
+msgid "custom"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "Keyframe at %d ms"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Drag to retime (Alt: free)"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Unmute"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Mute"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Remove track"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Add audio"
+msgstr ""
+
+#: assets/build/studio.js:89
+msgid "Add audio track"
+msgstr ""
+
+#: assets/build/studio.js:89
+#, js-format
+msgid "Start %1$d ms · volume %2$d%%"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Basic"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Conversion"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Commerce"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Heading"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "A clear, confident headline"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Write a short paragraph that tells visitors what they get and why it matters."
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Free shipping over 50"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "30-day returns"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Centred, max-width wrapper"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Vertical flow"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Row"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Side by side, wraps on small screens"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "2 columns"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "3 columns"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Email signup"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Email"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Subscribe"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Thanks! You're on the list."
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "How long does shipping take?"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Orders ship within 24 hours and arrive in 2–4 working days."
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Can I return my order?"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Yes, you have 30 days to return anything, free of charge."
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "The offer has ended"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Starter"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "/month"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Everything you need"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Email support"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Choose Starter"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Pro"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Most popular"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Everything in Starter"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Priority support"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Advanced analytics"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Choose Pro"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "The quality is outstanding. I've already ordered twice."
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Verified buyer"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Empty"
+msgstr ""
+
+#: assets/build/studio.js:91
+#, js-format
+msgid "Button · %s"
+msgstr ""
+
+#: assets/build/studio.js:91
+#, js-format
+msgid "Grid · %d col"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Add a section first, then drop blocks into it."
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Choose a video"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Choose an image"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Features"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Social proof"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Call to action"
+msgstr ""
+
+#: assets/build/studio.js:91
+#, js-format
+msgid "%s: click or drag onto the page"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "VASTCR project"
+msgstr ""
+
+#: assets/build/studio.js:91
+#, js-format
+msgid "Embedded project #%d · plays on the website"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Page canvas"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Add a section to start."
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Drag to move"
+msgstr ""
+
+#: assets/build/studio.js:91
+#: assets/build/studio.js:97
+#, js-format
+msgid "Section · %s"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Select parent (Esc)"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Move up (⌥↑)"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Move down (⌥↓)"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Delete (⌫)"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Add a section here"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Edit motion section"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Sections"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Navigator"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Page panels"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Previewed in your brand. Click to add after the selection, or drag between sections."
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Media library"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Add images"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Add images from the library"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Toggle"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Page structure"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgctxt "section type"
+msgid "motion"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Drag a product in as a card; hold <key/> while dropping for an add-to-cart button. Prices stay live."
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Add as product card"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Add-to-cart button"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "No products found."
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Embed a slider, lookbook or any VASTCR project. It renders exactly like its shortcode and updates when you republish it."
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "live"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "draft, publish it to show on the site"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "No other projects yet."
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Page quality"
+msgstr ""
+
+#: assets/build/studio.js:91
+#, js-format
+msgid "%d suggestion"
+msgid_plural "%d suggestions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/build/studio.js:91
+msgid "Looks great"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Motion section"
+msgstr ""
+
+#: assets/build/studio.js:91
+#, js-format
+msgid "“%s” is a cinematic canvas section: free positioning, keyframes and scroll-linked motion."
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Edit in the motion editor"
+msgstr ""
+
+#: assets/build/studio.js:91
+#, js-format
+msgid "Overridden on %s. Click to reset"
+msgstr ""
+
+#: assets/build/studio.js:91
+#, js-format
+msgid "%s token"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Custom"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Primary"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "On primary"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Secondary"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Surface"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Muted text"
+msgstr ""
+
+#: assets/build/studio.js:91
+#: assets/build/studio.js:97
+msgid "Inherit"
+msgstr ""
+
+#: assets/build/studio.js:91
+msgid "Custom colour…"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Section"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Editing <b>all screens</b>"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Editing <screen/> & smaller"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Remove every override on this screen size"
+msgstr ""
+
+#: assets/build/studio.js:93
+#, js-format
+msgid "Reset %d"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Entrance motion"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Landmark"
+msgstr ""
+
+#: assets/build/studio.js:93
+#: assets/build/studio.js:97
+msgid "Anchor (#id)"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "URL"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Open in a new tab"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Delay (ms)"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Element"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Live data"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Static text"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Page product"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Product name"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Price"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Regular price"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Short description"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "SKU"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Site"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Site name"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Tagline"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Page title"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Page excerpt"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Fallback text"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Text (double-click on the page to edit inline)"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "/shop, #section or https://…"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Live link"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Static"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Product page"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Alt text"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Describe the image"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Decorative (hidden from screen readers)"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Use the page product's image"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Focus"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Replace video"
+msgstr ""
+
+#: assets/build/studio.js:93
+#, js-format
+msgid "%1$s · %2$s (live)"
+msgstr ""
+
+#: assets/build/studio.js:93
+#, js-format
+msgid "%s (saved copy)"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Quantity field"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Masonry"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Swipe strip"
+msgstr ""
+
+#: assets/build/studio.js:93
+#: assets/build/studio.js:97
+msgid "Columns"
+msgstr ""
+
+#: assets/build/studio.js:93
+#, js-format
+msgid "Add images (%d)"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Height"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Embedded project"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Shows the project's published version. Edit it in its own editor and republish to update this page."
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Field label"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Field"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Remove field"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Required"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Add field"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Thank-you message"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Submissions appear under Page settings → Submissions, and can be sent to a webhook."
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Question"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Answer"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Remove"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "New question"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Answer."
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Add question"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Several open at once"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "FAQ rich results (structured data)"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Ends (your time zone)"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "When it ends, show"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Plan name"
+msgstr ""
+
+#: assets/build/studio.js:93
+#: assets/build/studio.js:95
+msgid "Plan"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Period"
+msgstr ""
+
+#: assets/build/studio.js:93
+msgid "Features, one per line"
+msgstr ""
+
+#: assets/build/studio.js:95
+msgid "Button link"
+msgstr ""
+
+#: assets/build/studio.js:95
+msgid "Highlight"
+msgstr ""
+
+#: assets/build/studio.js:95
+msgid "Remove plan"
+msgstr ""
+
+#: assets/build/studio.js:95
+msgid "Add plan"
+msgstr ""
+
+#: assets/build/studio.js:95
+msgid "Role"
+msgstr ""
+
+#: assets/build/studio.js:95
+msgid "Rating (0 hides)"
+msgstr ""
+
+#: assets/build/studio.js:95
+msgid "Choose a photo"
+msgstr ""
+
+#: assets/build/studio.js:95
+msgid "Replace photo"
+msgstr ""
+
+#: assets/build/studio.js:95
+msgid "Add photo"
+msgstr ""
+
+#: assets/build/studio.js:95
+msgid "Icon"
+msgstr ""
+
+#: assets/build/studio.js:95
+msgid "Items, one per line"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "One item per line."
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Style the line under Style → Border."
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Box"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Name (Navigator)"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Arrange children"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "↓ Vertical"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "→ Horizontal"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Default"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Distribute"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Wrap onto new lines"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Width"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Auto"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Hug"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Fixed"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Max width"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Max width (px)"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Min height"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Full screen"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Min height (px)"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Aspect ratio"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Natural"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Grid span"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Columns spanned inside a grid"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Spacing"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "padding top"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "padding right"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "padding bottom"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "padding left"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "margin top"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "margin bottom"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Visibility"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Hidden on every screen"
+msgstr ""
+
+#: assets/build/studio.js:97
+#, js-format
+msgid "Hidden on %s & smaller"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Background colour"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "From"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "To"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Darken (for legible text)"
+msgstr ""
+
+#: assets/build/studio.js:97
+#, js-format
+msgid "Heading (%s)"
+msgstr ""
+
+#: assets/build/studio.js:97
+#, js-format
+msgid "Body (%s)"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Text align"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Aa"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "AA"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "aa"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Title"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Corners"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Radius"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Border"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Border width"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Global design"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Change a token once and every section that uses it updates. Select something on the page to edit it."
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Reset tokens from the site brand"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Design tokens updated from your brand."
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "No brand saved yet, so neutral defaults are used."
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "From brand"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Fonts"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Body text"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Type scale"
+msgstr ""
+
+#: assets/build/studio.js:97
+#, js-format
+msgid "Text %s (px)"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Corner radius (md); sm and lg follow"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "URL, SEO, layout and homepage are in <b>Page settings</b> (top bar)."
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Insert block"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Insert section"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Go to"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Preview size"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Insert, jump to, or do anything…"
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "esc"
+msgstr ""
+
+#: assets/build/studio.js:97
+#, js-format
+msgid "Nothing matches “%s”."
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Page settings saved."
+msgstr ""
+
+#: assets/build/studio.js:97
+msgid "Date"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Save"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "SEO & sharing"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "General"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Submissions"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Address"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Full canvas"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Only your page, no theme header or footer. Best for landing pages."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Inside the theme"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Keeps your theme's header, footer and menus around the page."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Page product (live data for bound blocks)"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Use as the site's homepage"
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "Title for search engines (%d/60)"
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "Description (%d/160)"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Social image URL"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Add a description so search engines show your message, not a random excerpt."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Hide from search engines (noindex, removed from the sitemap)"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Yoast, Rank Math, AIOSEO and SEOPress manage titles and descriptions when active; VASTCR still adds product and FAQ structured data."
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "Export CSV (%d)"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "No form submissions yet."
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "Restored version %d. Undo brings you back."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Every save is a version (the last 30 are kept). Restoring is undoable."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Restore"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Clicks a button or link"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Submits a form"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Adds to cart"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Completes a purchase"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Scrolls the page"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Last test “<name/>” ended. Winner: <winner/>."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "A/B test created with a copy of this page as variant B."
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "A/B test · %s"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Delete this A/B test?"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "The test and its variants will be deleted."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Delete test"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Test deleted."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Paused. Everyone sees the original."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Test is live. Visitors are split between variants."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Resume"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Publish & start"
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "Running since %s"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Paused"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Draft: edit the variants, then start"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Primary goal:"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Variant"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Traffic"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Visitors"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Conversions"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Rate"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Chance to beat original"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "n/a"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Edit this variant"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Edit"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "this page"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "End the test and keep this version"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "End the test?"
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "“%s” becomes the page for everyone and the test ends."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Use this version"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Winner applied and published."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Variant added."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Add variant"
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "%s is the clear winner (≥ 95%% probability). You can end the test with the trophy button."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "No clear winner yet. Keep the test running."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Collecting data. Results become reliable after at least 100 visitors per variant and 10 conversions."
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "Goals: %s."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Visitors keep their variant (first-party cookie, no personal data); search engines and bots always see the original. Page caching is bypassed while the test runs."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Headline test"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Test two to four versions of this page. VASTCR splits visitors, keeps each one on the same version and tells you which converts better."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Test name"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Goals (the first is the primary goal)"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Any on the page"
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "Scrolls %d%% of the page"
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "%d%% of the page"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Remove goal"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Add goal"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Create test"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Page settings · URL, SEO, layout"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Copy a shareable preview link"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Preview link copied (valid 7 days)."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Review page quality"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Copied"
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "%d layer copied"
+msgid_plural "%d layers copied"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/build/studio.js:98
+msgid "Connected to VASTCR Cloud"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Connection cancelled"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Disconnect from VASTCR Cloud?"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "AI assistants will no longer be able to work on this site. Your projects stay here."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Disconnect"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Disconnected"
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "Connect %s to VASTCR Cloud to create with Claude, ChatGPT and other AI assistants."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "VASTCR Cloud"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Connected"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Not connected"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "VASTCR account"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Not set"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Acts as WordPress user"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "AI assistants can only do what this WordPress user is allowed to do. Everything they create is saved as a draft."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Ask Claude or ChatGPT to create lookbooks, campaigns and ads from your products."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Projects and media stay on this site. VASTCR Cloud never stores them."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Disconnect at any time."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Connecting…"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Connect to VASTCR Cloud"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "You’ll sign in to VASTCR to approve. Connecting sends this site’s URL and basic technical details to VASTCR Cloud."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Pages"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Page address prefix"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "/my-page"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Changing it moves every page's address (old links stop working)."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Form webhook (optional)"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Every page form submission is also sent here as JSON (Zapier, Make, your CRM)."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Saved"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Data"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Delete all VASTCR projects when the plugin is uninstalled"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Off by default, so projects survive reinstalling. Media in your Media Library is never deleted."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "No templates of this type here yet."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Original designs that fill with your brand, products and images. Hover to play, open to preview on every device."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Filter templates by type"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "VASTCR library"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Your templates"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "No templates yet"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Open a project and choose Export → Save as template to reuse its layout, type and motion."
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "Delete template %s"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Delete this template?"
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "“%s” will be deleted. Projects made from it are not affected."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Delete template"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Official library"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "The official library has no templates published yet."
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "Ask your AI assistant to “create a project from the %s template”."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Connect this site to VASTCR Cloud in Settings to browse the free official template library."
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "%s by VASTCR"
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "%1$s: %2$d file, no PHP. Upload it in Appearance → Themes → Add New."
+msgid_plural "%1$s: %2$d files, no PHP. Upload it in Appearance → Themes → Add New."
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/build/studio.js:98
+msgid "Use your VASTCR design everywhere on the site, as a real WordPress block theme."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Theme name"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Design tokens from"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Site brand"
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "Page: %s"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Site title + menu"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Site title + ©"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "The theme contains only style.css, theme.json, HTML templates and the fonts you use. Never PHP. Header and footer sections stay editable in VASTCR and update everywhere when you republish them."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Download block theme"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Applies colours, fonts, sizes and header/footer to the active theme"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "The active theme is not a block theme"
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "Applied to %s. You can fine-tune it in Appearance → Editor."
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "Apply to %s"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Apply to active theme"
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Restored the theme's previous styles and parts."
+msgstr ""
+
+#: assets/build/studio.js:98
+msgid "Undo apply"
+msgstr ""
+
+#: assets/build/studio.js:98
+#, js-format
+msgid "“%s” is a classic theme, so it can't take styles from the database. Download the block theme and activate it, or keep using VASTCR pages in “Full canvas” layout."
+msgstr ""
+
+#: blocks/project/index.js:30
+msgid "Select a project…"
+msgstr ""
+
+#: blocks/project/index.js:32
+msgid "not published"
+msgstr ""
+
+#: blocks/project/index.js:41
+msgid "Quick Edit text and images"
+msgstr ""
+
+#: blocks/project/index.js:45
+#: blocks/project/quick-edit.js:224
+msgid "Quick Edit"
+msgstr ""
+
+#: blocks/project/index.js:46
+msgid "Edit in VASTCR Studio"
+msgstr ""
+
+#: blocks/project/index.js:52
+msgid "Choose a project to embed. Only published projects are shown to visitors."
+msgstr ""
+
+#: blocks/project/quick-edit.js:37
+msgid "On every slide"
+msgstr ""
+
+#. translators: %d: part number
+#: blocks/project/quick-edit.js:59
+#, js-format
+msgid "Part %d"
+msgstr ""
+
+#. translators: %d: line number
+#: blocks/project/quick-edit.js:59
+#, js-format
+msgid "Line %d"
+msgstr ""
+
+#: blocks/project/quick-edit.js:77
+msgid "Button text"
+msgstr ""
+
+#: blocks/project/quick-edit.js:78
+msgid "https://…, /page, #section, mailto: or tel:"
+msgstr ""
+
+#: blocks/project/quick-edit.js:120
+msgid "Messages, one per line"
+msgstr ""
+
+#: blocks/project/quick-edit.js:151
+msgid "The project could not be loaded."
+msgstr ""
+
+#: blocks/project/quick-edit.js:183
+msgid "Someone changed this project in the meantime. Close and open Quick Edit again to get the latest version."
+msgstr ""
+
+#: blocks/project/quick-edit.js:183
+msgid "Saving failed."
+msgstr ""
+
+#: blocks/project/quick-edit.js:203
+msgid "Slide"
+msgstr ""
+
+#: blocks/project/quick-edit.js:213
+msgid "Nothing to change on this slide. Layout and motion are edited in Studio."
+msgstr ""
+
+#: blocks/project/quick-edit.js:219
+msgid "Save draft"
+msgstr ""
+
+#: blocks/project/quick-edit.js:220
+msgid "Save and publish"
+msgstr ""
+
+#: blocks/project/block.json
+msgctxt "block title"
+msgid "VASTCR Project"
+msgstr ""
+
+#: blocks/project/block.json
+msgctxt "block description"
+msgid "Embed a published VASTCR lookbook, landing section, slider or creative."
+msgstr ""
+
+#: blocks/project/block.json
+msgctxt "block keyword"
+msgid "lookbook"
+msgstr ""
+
+#: blocks/project/block.json
+msgctxt "block keyword"
+msgid "slider"
+msgstr ""
+
+#: blocks/project/block.json
+msgctxt "block keyword"
+msgid "animation"
+msgstr ""
+
+#: blocks/project/block.json
+msgctxt "block keyword"
+msgid "vastcr"
+msgstr ""

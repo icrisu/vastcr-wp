@@ -1,3 +1,4 @@
+import { __ } from "../i18n";
 import type { VArtboard, VDocument, VFrame, VLayer, VScene } from "../schema/document";
 
 /** The base artboard is the first one; others are responsive or format variants. */
@@ -56,11 +57,11 @@ export function responsiveBreakpoints(doc: Pick<VDocument, "artboards">): VArtbo
 }
 
 export const ARTBOARD_PRESETS: Record<string, { width: number; height: number; maxContainerWidth?: number; name: string }> = {
-  desktop: { width: 1440, height: 810, name: "Desktop" },
-  tablet: { width: 834, height: 1112, maxContainerWidth: 1023, name: "Tablet" },
-  mobile: { width: 390, height: 780, maxContainerWidth: 599, name: "Mobile" },
-  square: { width: 1080, height: 1080, name: "Square 1:1" },
-  portrait: { width: 1080, height: 1350, name: "Portrait 4:5" },
-  story: { width: 1080, height: 1920, name: "Story 9:16" },
-  landscape: { width: 1920, height: 1080, name: "Landscape 16:9" },
+  desktop: { width: 1440, height: 810, name: __("Desktop", "vastcr") },
+  tablet: { width: 834, height: 1112, maxContainerWidth: 1023, name: __("Tablet", "vastcr") },
+  mobile: { width: 390, height: 780, maxContainerWidth: 599, name: __("Mobile", "vastcr") },
+  square: { width: 1080, height: 1080, name: __("Square 1:1", "vastcr") },
+  portrait: { width: 1080, height: 1350, name: __("Portrait 4:5", "vastcr") },
+  story: { width: 1080, height: 1920, name: __("Story 9:16", "vastcr") },
+  landscape: { width: 1920, height: 1080, name: __("Landscape 16:9", "vastcr") },
 };

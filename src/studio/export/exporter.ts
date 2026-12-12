@@ -1,3 +1,4 @@
+import { __, _n, sprintf } from "@wordpress/i18n";
 import type { VArtboard, VDocument, VScene } from "@vastcr/engine/core";
 import { baseArtboard, sceneHeight, sceneTimeline } from "@vastcr/engine/core";
 import { CanvasRenderer } from "./canvasRenderer";
@@ -43,7 +44,7 @@ async function openScene(doc: VDocument, scene: VScene, ab: VArtboard, rasterSca
   let mounted: MountedStage | null = null;
   try {
     mounted = await mountStage(doc, scene, ab);
-    if (mounted.missing.length) warnings.push(`${mounted.missing.length} image(s) in “${scene.name}” could not be loaded`);
+    if (mounted.missing.length) warnings.push(sprintf(_n("%1$d image in “%2$s” could not be loaded", "%1$d images in “%2$s” could not be loaded", mounted.missing.length, "vastcr"), mounted.missing.length, scene.name));
     const comp = new StageCompositor(doc, scene, mounted.stage, ab.width / baseArtboard(doc).width);
     await comp.prepare(rasterScale);
     warnings.push(...comp.warnings);
@@ -57,7 +58,7 @@ async function openScene(doc: VDocument, scene: VScene, ab: VArtboard, rasterSca
     };
   } catch (e) {
     mounted?.unmount();
-    warnings.push(`“${scene.name}” used the simplified renderer (${(e as Error).message})`);
+    warnings.push(sprintf(__("“%1$s” used the simplified renderer (%2$s)", "vastcr"), scene.name, (e as Error).message));
     const H = sceneHeight(scene, ab);
     const c = document.createElement("canvas");
     c.width = Math.max(2, Math.round(ab.width * rasterScale));
@@ -88,7 +89,7 @@ export async function exportVideo(doc: VDocument, opts: ExportOptions): Promise<
   const ab = opts.artboard;
   const { width, height } = formatSize(opts.format, ab, opts.quality);
   const support = await encoderSupport(width, height);
-  if (!support.video || !support.container) throw new VideoExportError("unsupported", "This browser can’t encode video at this size.");
+  if (!support.video || !support.container) throw new VideoExportError("unsupported", __("This browser can’t encode video at this size.", "vastcr"));
   const withAudio = !!opts.audio && support.audio;
   const warnings: string[] = [];
 

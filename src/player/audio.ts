@@ -8,11 +8,12 @@ const ICON_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H
  * a toggle starts the project's audio mix with the Web Audio API.
  */
 export function mountSound(root: HTMLElement, payload: Payload) {
+  const label = payload.l10n ?? { play: "Play sound", mute: "Mute sound" };
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "vx-sound";
   btn.setAttribute("aria-pressed", "false");
-  btn.setAttribute("aria-label", "Play sound");
+  btn.setAttribute("aria-label", label.play);
   btn.innerHTML = ICON_OFF;
   root.appendChild(btn);
   let ctx: AudioContext | null = null;
@@ -56,7 +57,7 @@ export function mountSound(root: HTMLElement, payload: Payload) {
     if (v) void ctx.resume();
     else void ctx.suspend();
     btn.setAttribute("aria-pressed", String(v));
-    btn.setAttribute("aria-label", v ? "Mute sound" : "Play sound");
+    btn.setAttribute("aria-label", v ? label.mute : label.play);
     btn.innerHTML = v ? ICON_ON : ICON_OFF;
   }
 }

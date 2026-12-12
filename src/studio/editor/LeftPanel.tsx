@@ -1,3 +1,4 @@
+import { __, sprintf } from "@wordpress/i18n";
 import { useEffect, useMemo, useState } from "react";
 import {
   Layers,
@@ -45,16 +46,16 @@ import { fontStack } from "../../shared/layout";
 import { fontCategory } from "../../shared/fonts";
 
 const TABS: { key: Panel; label: string; icon: typeof Layers }[] = [
-  { key: "layers", label: "Layers", icon: Layers },
-  { key: "add", label: "Add", icon: PlusSquare },
-  { key: "ai", label: "Review", icon: Sparkles },
+  { key: "layers", label: __("Layers", "vastcr"), icon: Layers },
+  { key: "add", label: __("Add", "vastcr"), icon: PlusSquare },
+  { key: "ai", label: __("Review", "vastcr"), icon: Sparkles },
 ];
 
 export function LeftPanel() {
   const panel = useEditor((s) => s.panel);
   const setPanel = useEditor((s) => s.setPanel);
   return (
-    <aside className="st-left" aria-label="Project panels">
+    <aside className="st-left" aria-label={__("Project panels", "vastcr")}>
       <div className="st-left__tabs" role="tablist">
         {TABS.map((t) => {
           const Icon = t.icon;
@@ -107,7 +108,7 @@ function LayersPanel() {
   if (!scene.layers.length && !globals.length) {
     return (
       <div className="st-panel-pad">
-        <p className="st-hint">This scene is empty. Use the Add tab to place text, media, shapes or products.</p>
+        <p className="st-hint">{__("This scene is empty. Use the Add tab to place text, media, shapes or products.", "vastcr")}</p>
       </div>
     );
   }
@@ -115,8 +116,8 @@ function LayersPanel() {
     <div className="st-panel-pad">
       {globals.length > 0 && (
         <>
-          <p className="st-label" title="Shown above every scene; their motion plays once">
-            <Globe size={11} /> On every scene
+          <p className="st-label" title={__("Shown above every scene; their motion plays once", "vastcr")}>
+            <Globe size={11} /> {__("On every scene", "vastcr")}
           </p>
           <LayerList layers={globals} scope="global" sceneId={scene.id} />
           <p className="st-label" style={{ marginTop: 12 }}>
@@ -126,7 +127,7 @@ function LayersPanel() {
       )}
       <LayerList layers={scene.layers} scope="scene" sceneId={scene.id} />
       <p className="st-hint" style={{ marginTop: 12 }}>
-        Drag to reorder · double-click to rename · Shift-click to multi-select
+        {__("Drag to reorder · double-click to rename · Shift-click to multi-select", "vastcr")}
       </p>
     </div>
   );
@@ -142,7 +143,7 @@ function LayerList({ layers, scope, sceneId }: { layers: VLayer[]; scope: "scene
   // Topmost layer first (render order is bottom → top).
   const ordered = [...layers].reverse();
   return (
-    <div role="listbox" aria-label={scope === "global" ? "Global layers" : "Layers"} aria-multiselectable>
+    <div role="listbox" aria-label={scope === "global" ? __("Global layers", "vastcr") : __("Layers", "vastcr")} aria-multiselectable>
       {ordered.map((l) => {
         const Icon = layerIcon(l);
         const selected = selection.includes(l.id);
@@ -182,7 +183,7 @@ function LayerList({ layers, scope, sceneId }: { layers: VLayer[]; scope: "scene
                 style={{ height: 24 }}
                 autoFocus
                 defaultValue={l.name}
-                aria-label="Layer name"
+                aria-label={__("Layer name", "vastcr")}
                 onBlur={(e) => {
                   const v = e.target.value.trim();
                   if (v && v !== l.name) dispatch([{ op: "updateLayer", layerId: l.id, patch: { name: v.slice(0, 300) } }], "Rename layer");
@@ -196,8 +197,8 @@ function LayerList({ layers, scope, sceneId }: { layers: VLayer[]; scope: "scene
             <span className="st-layer__actions">
               <button
                 className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm"
-                aria-label={scope === "global" ? "Move to this scene only" : "Show on every scene"}
-                title={scope === "global" ? "Move to this scene only" : "Show on every scene (logo, menu, call to action)"}
+                aria-label={scope === "global" ? __("Move to this scene only", "vastcr") : __("Show on every scene", "vastcr")}
+                title={scope === "global" ? __("Move to this scene only", "vastcr") : __("Show on every scene (logo, menu, call to action)", "vastcr")}
                 onClick={(e) => {
                   e.stopPropagation();
                   dispatch([{ op: "moveLayerToScene", layerId: l.id, sceneId: scope === "global" ? sceneId : GLOBAL_SCENE_ID }], scope === "global" ? "Move to scene" : "Show on every scene");
@@ -207,7 +208,7 @@ function LayerList({ layers, scope, sceneId }: { layers: VLayer[]; scope: "scene
               </button>
               <button
                 className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm"
-                aria-label={l.hidden ? "Show layer" : "Hide layer"}
+                aria-label={l.hidden ? __("Show layer", "vastcr") : __("Hide layer", "vastcr")}
                 onClick={(e) => {
                   e.stopPropagation();
                   dispatch([{ op: "updateLayer", layerId: l.id, patch: { hidden: !l.hidden } }], l.hidden ? "Show" : "Hide");
@@ -217,7 +218,7 @@ function LayerList({ layers, scope, sceneId }: { layers: VLayer[]; scope: "scene
               </button>
               <button
                 className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm"
-                aria-label={l.locked ? "Unlock layer" : "Lock layer"}
+                aria-label={l.locked ? __("Unlock layer", "vastcr") : __("Lock layer", "vastcr")}
                 onClick={(e) => {
                   e.stopPropagation();
                   dispatch([{ op: "updateLayer", layerId: l.id, patch: { locked: !l.locked } }], l.locked ? "Unlock" : "Lock");
@@ -263,7 +264,7 @@ function AddPanel() {
   const setOpen = useEditor((s) => s.setAddGroup);
   return (
     <Accordion open={open} onChange={setOpen}>
-      <Section id="typography" title="Typography" icon={Type}>
+      <Section id="typography" title={__("Typography", "vastcr")} icon={Type}>
         {TEXT_PRESETS.map((p) => (
           <button key={p.key} className="st-textpreset" onClick={() => insert(makeText(doc, artboard, h, p.key))}>
             <span
@@ -283,82 +284,82 @@ function AddPanel() {
           </button>
         ))}
       </Section>
-      <Section id="media" title="Media" icon={ImageIcon}>
+      <Section id="media" title={__("Media", "vastcr")} icon={ImageIcon}>
         <AssetsPanel />
       </Section>
       {boot().woocommerce && (
-        <Section id="products" title="Woo products" icon={ShoppingBag}>
+        <Section id="products" title={__("Woo products", "vastcr")} icon={ShoppingBag}>
           <ProductsPanel />
         </Section>
       )}
-      <Section id="elements" title="Elements" icon={Shapes}>
+      <Section id="elements" title={__("Elements", "vastcr")} icon={Shapes}>
         <div className="st-tiles">
           <button className="st-tile" onClick={() => insert(makeShape(doc, artboard, h, "rect"))}>
-            <Square /> Rectangle
+            <Square /> {__("Rectangle", "vastcr")}
           </button>
           <button className="st-tile" onClick={() => insert(makeShape(doc, artboard, h, "ellipse"))}>
-            <Circle /> Ellipse
+            <Circle /> {__("Ellipse", "vastcr")}
           </button>
           <button className="st-tile" onClick={() => insert(makeShape(doc, artboard, h, "line"))}>
-            <Minus /> Line
+            <Minus /> {__("Line", "vastcr")}
           </button>
           <button className="st-tile" onClick={() => insert(makeButton(doc, artboard, h))}>
-            <MousePointerClick /> Button
+            <MousePointerClick /> {__("Button", "vastcr")}
           </button>
           <button className="st-tile" onClick={() => insert(makeHotspot(doc, artboard, h))}>
-            <Crosshair /> Hotspot
+            <Crosshair /> {__("Hotspot", "vastcr")}
           </button>
           {canUpload && (
             <>
               <button
                 className="st-tile"
                 onClick={async () => {
-                  const [a] = await pickMedia({ type: "image", title: "Add an image" });
+                  const [a] = await pickMedia({ type: "image", title: __("Add an image", "vastcr") });
                   if (a) insert(makeImage(doc, artboard, h, a), [a]);
                 }}
               >
-                <ImageIcon /> Image
+                <ImageIcon /> {__("Image", "vastcr")}
               </button>
               <button
                 className="st-tile"
                 onClick={async () => {
-                  const [a] = await pickMedia({ type: "video", title: "Add a video" });
+                  const [a] = await pickMedia({ type: "video", title: __("Add a video", "vastcr") });
                   if (a) insert(makeVideo(doc, artboard, h, a), [a]);
                 }}
               >
-                <Film /> Video
+                <Film /> {__("Video", "vastcr")}
               </button>
               <button
                 className="st-tile"
                 onClick={async () => {
-                  const list = await pickMedia({ type: "image", multiple: true, title: "Choose gallery images" });
+                  const list = await pickMedia({ type: "image", multiple: true, title: __("Choose gallery images", "vastcr") });
                   if (list.length) insert(makeGallery(doc, artboard, h, list.slice(0, 60)), list.slice(0, 60));
                 }}
               >
-                <LayoutGrid /> Gallery
+                <LayoutGrid /> {__("Gallery", "vastcr")}
               </button>
             </>
           )}
         </div>
       </Section>
-      <Section id="effects" title="Effects" icon={Wand2}>
+      <Section id="effects" title={__("Effects", "vastcr")} icon={Wand2}>
         <div className="st-tiles">
-          <button className="st-tile" title="Snow, dust, bokeh, confetti, rain, embers or stars" onClick={() => insert(makeEffect(doc, artboard, h, "particles"))}>
+          <button className="st-tile" title={__("Snow, dust, bokeh, confetti, rain, embers or stars", "vastcr")} onClick={() => insert(makeEffect(doc, artboard, h, "particles"))}>
             <Sparkles /> {EFFECT_LABELS.particles}
           </button>
-          <button className="st-tile" title="A slowly moving colour field" onClick={() => insert(makeEffect(doc, artboard, h, "gradientFlow"))}>
+          <button className="st-tile" title={__("A slowly moving colour field", "vastcr")} onClick={() => insert(makeEffect(doc, artboard, h, "gradientFlow"))}>
             <Waves /> {EFFECT_LABELS.gradientFlow}
           </button>
-          <button className="st-tile" title="An endless line of text" onClick={() => insert(makeEffect(doc, artboard, h, "marquee"))}>
+          <button className="st-tile" title={__("An endless line of text", "vastcr")} onClick={() => insert(makeEffect(doc, artboard, h, "marquee"))}>
             <TextCursorInput /> {EFFECT_LABELS.marquee}
           </button>
           {canUpload && (
             <>
               <button
                 className="st-tile"
-                title="An endless strip of images"
+                title={__("An endless strip of images", "vastcr")}
                 onClick={async () => {
-                  const list = await pickMedia({ type: "image", multiple: true, title: "Choose filmstrip images" });
+                  const list = await pickMedia({ type: "image", multiple: true, title: __("Choose filmstrip images", "vastcr") });
                   if (list.length) insert(makeEffect(doc, artboard, h, "filmstrip", list.slice(0, 40)), list.slice(0, 40));
                 }}
               >
@@ -366,11 +367,11 @@ function AddPanel() {
               </button>
               <button
                 className="st-tile"
-                title="Drag to compare two images"
+                title={__("Drag to compare two images", "vastcr")}
                 onClick={async () => {
-                  const list = await pickMedia({ type: "image", multiple: true, title: "Choose the before and after images (2)" });
+                  const list = await pickMedia({ type: "image", multiple: true, title: __("Choose the before and after images (2)", "vastcr") });
                   if (list.length >= 2) insert(makeEffect(doc, artboard, h, "beforeAfter", list.slice(0, 2)), list.slice(0, 2));
-                  else if (list.length) useEditor.getState().notify("error", "Choose two images: before, then after.");
+                  else if (list.length) useEditor.getState().notify("error", __("Choose two images: before, then after.", "vastcr"));
                 }}
               >
                 <SplitSquareHorizontal /> {EFFECT_LABELS.beforeAfter}
@@ -394,19 +395,19 @@ function AssetsPanel() {
           className="st-btn st-btn--primary"
           style={{ width: "100%", marginBottom: 12 }}
           onClick={async () => {
-            const picked = await pickMedia({ multiple: true, title: "Add media to the project" });
+            const picked = await pickMedia({ multiple: true, title: __("Add media to the project", "vastcr") });
             for (const a of picked) insert(a.kind === "video" ? makeVideo(doc, artboard, h, a) : makeImage(doc, artboard, h, a), [a]);
           }}
         >
-          <ImageIcon /> Add from Media Library
+          <ImageIcon /> {__("Add from Media Library", "vastcr")}
         </button>
       )}
       {assets.length === 0 ? (
-        <p className="st-hint">Media used in this project appears here. Everything stays in your WordPress Media Library.</p>
+        <p className="st-hint">{__("Media used in this project appears here. Everything stays in your WordPress Media Library.", "vastcr")}</p>
       ) : (
         <div className="st-thumbs">
           {assets.map((a) => (
-            <button key={a.id} className="st-thumb" title="Add to scene" onClick={() => insert(a.kind === "video" ? makeVideo(doc, artboard, h, a) : makeImage(doc, artboard, h, a))}>
+            <button key={a.id} className="st-thumb" title={__("Add to scene", "vastcr")} onClick={() => insert(a.kind === "video" ? makeVideo(doc, artboard, h, a) : makeImage(doc, artboard, h, a))}>
               {a.kind === "video" ? <video src={a.src} muted /> : <img src={a.src} alt={a.alt ?? ""} loading="lazy" />}
             </button>
           ))}
@@ -439,12 +440,12 @@ function ProductsPanel() {
     <>
       <label className="st-inline" style={{ position: "relative", marginBottom: 10 }}>
         <Search size={13} style={{ position: "absolute", left: 9, color: "var(--st-faint)" }} />
-        <input className="st-input" style={{ paddingLeft: 28 }} placeholder="Search products" aria-label="Search products" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="st-input" style={{ paddingLeft: 28 }} placeholder={__("Search products", "vastcr")} aria-label={__("Search products", "vastcr")} value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
       {items === null ? (
         <div className="st-spinner" style={{ margin: "20px auto" }} />
       ) : items.length === 0 ? (
-        <p className="st-hint">No published products found.</p>
+        <p className="st-hint">{__("No published products found.", "vastcr")}</p>
       ) : (
         <div className="st-thumbs">
           {items.map((p) => (
@@ -453,7 +454,7 @@ function ProductsPanel() {
         </div>
       )}
       <p className="st-hint" style={{ marginTop: 12 }}>
-        Product cards and hotspots always show the live price and link on your site.
+        {__("Product cards and hotspots always show the live price and link on your site.", "vastcr")}
       </p>
     </>
   );
@@ -463,7 +464,7 @@ function ProductThumb({ p, onCard, onHotspot }: { p: Product; onCard: () => void
   const [menu, setMenu] = useState(false);
   return (
     <div style={{ position: "relative" }}>
-      <button className="st-thumb" style={{ width: "100%" }} onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label={`Insert ${p.title}`}>
+      <button className="st-thumb" style={{ width: "100%" }} onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label={sprintf(__("Insert %s", "vastcr"), p.title)}>
         {p.image ? <img src={p.image.src} alt="" loading="lazy" /> : null}
         <span className="st-thumb__label">
           <b>{p.title}</b>
@@ -473,10 +474,10 @@ function ProductThumb({ p, onCard, onHotspot }: { p: Product; onCard: () => void
       {menu && (
         <div style={{ position: "absolute", inset: 6, display: "flex", flexDirection: "column", justifyContent: "center", gap: 6, background: "rgba(11,11,16,.86)", borderRadius: 8, padding: 8 }}>
           <button className="st-btn" onClick={onCard}>
-            Product card
+            {__("Product card", "vastcr")}
           </button>
           <button className="st-btn" onClick={onHotspot}>
-            Hotspot
+            {__("Hotspot", "vastcr")}
           </button>
         </div>
       )}
@@ -496,15 +497,15 @@ function ReviewPanel() {
     <div className="st-panel-pad">
       <div className="st-ai-card">
         <div className="st-inline" style={{ justifyContent: "space-between" }}>
-          <span className="st-section__title">Design score</span>
+          <span className="st-section__title">{__("Design score", "vastcr")}</span>
           <span style={{ fontSize: 22, fontWeight: 750, color: report.score >= 85 ? "var(--st-success)" : report.score >= 65 ? "var(--st-warning)" : "var(--st-danger)" }}>{report.score}</span>
         </div>
         <p className="st-hint" style={{ marginTop: 4 }}>
-          Checks contrast, typography, layout, responsive behaviour, motion timing, accessibility and media.
+          {__("Checks contrast, typography, layout, responsive behaviour, motion timing, accessibility and media.", "vastcr")}
         </p>
       </div>
       {report.findings.length === 0 ? (
-        <p className="st-hint">No issues found. Looks polished.</p>
+        <p className="st-hint">{__("No issues found. Looks polished.", "vastcr")}</p>
       ) : (
         report.findings.map((f) => {
           const Icon = sevIcon[f.severity];
@@ -532,17 +533,17 @@ function ReviewPanel() {
         })
       )}
       <div className="st-ai-card" style={{ marginTop: 14 }}>
-        <span className="st-section__title">AI Creative Director</span>
+        <span className="st-section__title">{__("AI Creative Director", "vastcr")}</span>
         {cloud.connected ? (
           <>
             <p className="st-hint" style={{ margin: "6px 0 8px" }}>
-              In Claude or ChatGPT (with VASTCR connected), ask for example:
+              {__("In Claude or ChatGPT (with VASTCR connected), ask for example:", "vastcr")}
             </p>
-            <div className="st-copybox">“Improve the visual hierarchy of the VASTCR project “{doc.meta.title}” and make the motion more cinematic.”</div>
+            <div className="st-copybox">{sprintf(__("“Improve the visual hierarchy of the VASTCR project “%s” and make the motion more cinematic.”", "vastcr"), doc.meta.title)}</div>
           </>
         ) : (
           <p className="st-hint" style={{ marginTop: 6 }}>
-            Connect this site to VASTCR Cloud in Settings to let Claude or ChatGPT refine this project with you.
+            {__("Connect this site to VASTCR Cloud in Settings to let Claude or ChatGPT refine this project with you.", "vastcr")}
           </p>
         )}
       </div>

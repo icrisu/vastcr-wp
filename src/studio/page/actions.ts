@@ -1,3 +1,4 @@
+import { __ } from "@wordpress/i18n";
 import type { VAsset, VFlowNode, VScene } from "@vastcr/engine/core";
 import { findNode, newId } from "@vastcr/engine/core";
 import { sectionPreset } from "@vastcr/engine/build";
@@ -40,7 +41,7 @@ export async function dropPayload(p: DragPayload, target: DropTarget | null): Pr
   if (!doc) return;
   const where = target ?? insertionPoint(doc, s.selection[0] ?? null, s.sceneId);
   if (!where) {
-    s.notify("info", "Add a section first, then drop blocks into it.");
+    s.notify("info", __("Add a section first, then drop blocks into it.", "vastcr"));
     return;
   }
   let node: VFlowNode | null = null;
@@ -62,7 +63,7 @@ export async function dropPayload(p: DragPayload, target: DropTarget | null): Pr
       if (!def) return;
       label = `Add ${def.name.toLowerCase()}`;
       if (def.media) {
-        assets = await pickMedia({ type: def.media === "gallery" ? "image" : def.media, multiple: def.media === "gallery", title: `Choose ${def.media === "gallery" ? "images" : def.media}` });
+        assets = await pickMedia({ type: def.media === "gallery" ? "image" : def.media, multiple: def.media === "gallery", title: def.media === "gallery" ? __("Choose images", "vastcr") : def.media === "video" ? __("Choose a video", "vastcr") : __("Choose an image", "vastcr") });
         if (!assets.length) return;
       }
       node = def.make({ assets });
@@ -76,8 +77,8 @@ export async function dropPayload(p: DragPayload, target: DropTarget | null): Pr
       const ref = { productId: prod.id, ...(prod.sku ? { sku: prod.sku } : {}), snapshot: { title: prod.title.slice(0, 300), price: prod.price, ...(prod.regularPrice ? { regularPrice: prod.regularPrice } : {}), url: prod.url, ...(img ? { imageAssetId: img.id } : {}) } };
       node =
         p.as === "product-card"
-          ? { id: newId("n"), type: "product-card", product: ref, show: { image: true, title: true, price: true, button: true }, buttonLabel: "Shop now" }
-          : { id: newId("n"), type: "add-to-cart", product: ref, label: "Add to cart", quantity: false, showPrice: true };
+          ? { id: newId("n"), type: "product-card", product: ref, show: { image: true, title: true, price: true, button: true }, buttonLabel: __("Shop now", "vastcr") }
+          : { id: newId("n"), type: "add-to-cart", product: ref, label: __("Add to cart", "vastcr"), quantity: false, showPrice: true };
       label = p.as === "product-card" ? "Add product" : "Add to cart button";
       break;
     }

@@ -1,3 +1,4 @@
+import { __, sprintf } from "@wordpress/i18n";
 import { memo, useEffect, useMemo, useState } from "react";
 import { Search, Sparkles, X, Play, Monitor, Tablet, Smartphone, Square, RectangleVertical, RectangleHorizontal, Image as ImageIcon, ShoppingBag } from "lucide-react";
 import type { VDocument } from "@vastcr/engine/core";
@@ -11,51 +12,51 @@ import { StageView } from "../editor/StageView";
  */
 
 export const FORMAT_LABEL: Record<string, string> = {
-  hero: "Hero",
-  slider: "Slider",
-  carousel: "Carousel",
-  onepage: "One-page site",
-  page: "Landing page",
-  lookbook: "Lookbook",
-  social: "Social post",
-  ad: "Ad",
-  video: "Video",
+  hero: __("Hero", "vastcr"),
+  slider: __("Slider", "vastcr"),
+  carousel: __("Carousel", "vastcr"),
+  onepage: __("One-page site", "vastcr"),
+  page: __("Landing page", "vastcr"),
+  lookbook: __("Lookbook", "vastcr"),
+  social: __("Social post", "vastcr"),
+  ad: __("Ad", "vastcr"),
+  video: __("Video", "vastcr"),
 };
 const INDUSTRY_LABEL: Record<string, string> = {
-  food: "Food & drink",
-  hospitality: "Hotels & stays",
-  fashion: "Fashion",
-  beauty: "Beauty",
-  health: "Health & clinics",
-  fitness: "Fitness",
-  home: "Home & interiors",
-  architecture: "Architecture",
-  creative: "Creative & portfolio",
-  retail: "Shops",
-  travel: "Travel",
-  events: "Events",
-  outdoor: "Outdoor",
-  saas: "Software & services",
+  food: __("Food & drink", "vastcr"),
+  hospitality: __("Hotels & stays", "vastcr"),
+  fashion: __("Fashion", "vastcr"),
+  beauty: __("Beauty", "vastcr"),
+  health: __("Health & clinics", "vastcr"),
+  fitness: __("Fitness", "vastcr"),
+  home: __("Home & interiors", "vastcr"),
+  architecture: __("Architecture", "vastcr"),
+  creative: __("Creative & portfolio", "vastcr"),
+  retail: __("Shops", "vastcr"),
+  travel: __("Travel", "vastcr"),
+  events: __("Events", "vastcr"),
+  outdoor: __("Outdoor", "vastcr"),
+  saas: __("Software & services", "vastcr"),
 };
 const EFFECT_LABEL: Record<string, string> = {
-  "split-text": "Letter & word motion",
-  typewriter: "Typewriter",
-  marquee: "Ticker",
-  particles: "Particles",
-  filmstrip: "Filmstrip",
-  "before-after": "Before / after",
-  "mouse-depth": "Mouse depth",
-  parallax: "Parallax",
-  "ken-burns": "Ken Burns",
-  "mask-reveal": "Mask reveals",
-  "elastic-pop": "Elastic pops",
-  "advanced-transitions": "Slide transitions",
-  "tilt-hover": "Hover tilt",
-  bento: "Bento grid",
-  skew: "Skew",
-  shake: "Shake",
-  float: "Float",
-  "rotate-in": "Spin in",
+  "split-text": __("Letter & word motion", "vastcr"),
+  typewriter: __("Typewriter", "vastcr"),
+  marquee: __("Ticker", "vastcr"),
+  particles: __("Particles", "vastcr"),
+  filmstrip: __("Filmstrip", "vastcr"),
+  "before-after": __("Before / after", "vastcr"),
+  "mouse-depth": __("Mouse depth", "vastcr"),
+  parallax: __("Parallax", "vastcr"),
+  "ken-burns": __("Ken Burns", "vastcr"),
+  "mask-reveal": __("Mask reveals", "vastcr"),
+  "elastic-pop": __("Elastic pops", "vastcr"),
+  "advanced-transitions": __("Slide transitions", "vastcr"),
+  "tilt-hover": __("Hover tilt", "vastcr"),
+  bento: __("Bento grid", "vastcr"),
+  skew: __("Skew", "vastcr"),
+  shake: __("Shake", "vastcr"),
+  float: __("Float", "vastcr"),
+  "rotate-in": __("Spin in", "vastcr"),
 };
 
 /** Words that don't help matching a sentence. */
@@ -63,7 +64,7 @@ const STOP = new Set("a an the for and or of to with my our your i we it in on a
 
 /** Scores how well a recipe matches a search (words or a sentence). 0 = no match. */
 export function scoreRecipe(r: TemplateRecipe, q: string): number {
-  const words = q.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP.has(w));
+  const words = q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1 && !STOP.has(w));
   if (!words.length) return 1;
   const hay = {
     name: r.name.toLowerCase(),
@@ -135,21 +136,21 @@ export function TemplateGallery({
 
   return (
     <div className={`st-gallery${layout === "panel" ? " st-gallery--panel" : ""}`}>
-      <aside className="st-gallery__side" aria-label="Filters">
+      <aside className="st-gallery__side" aria-label={__("Filters", "vastcr")}>
         <label className="st-gallery__search">
           {sentence ? <Sparkles size={14} /> : <Search size={14} />}
-          <input placeholder="Search, or describe it: “calm hero for a seaside hotel”" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search templates" />
+          <input placeholder={__("Search, or describe it: “calm hero for a seaside hotel”", "vastcr")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={__("Search templates", "vastcr")} />
           {q && (
-            <button type="button" aria-label="Clear search" onClick={() => setQ("")}>
+            <button type="button" aria-label={__("Clear search", "vastcr")} onClick={() => setQ("")}>
               <X size={13} />
             </button>
           )}
         </label>
         {facets.map((key) => (
           <div key={key} className="st-gallery__facet">
-            <p className="st-label">{{ format: "Format", industry: "Made for", effect: "Effects" }[key]}</p>
+            <p className="st-label">{{ format: __("Format", "vastcr"), industry: __("Made for", "vastcr"), effect: __("Effects", "vastcr") }[key]}</p>
             <button type="button" aria-pressed={!f[key]} onClick={() => setF({ ...f, [key]: null })}>
-              All <small>{recipes.filter((r) => matches(r, key) && scoreRecipe(r, q) > 0).length}</small>
+              {__("All", "vastcr")} <small>{recipes.filter((r) => matches(r, key) && scoreRecipe(r, q) > 0).length}</small>
             </button>
             {values(key)
               .map((v) => ({ v, n: count(key, v) }))
@@ -164,7 +165,7 @@ export function TemplateGallery({
         ))}
       </aside>
       <div className="st-gallery__grid">
-        {sentence && shown.length > 0 && <p className="st-hint st-gallery__note">Best matches for your description first.</p>}
+        {sentence && shown.length > 0 && <p className="st-hint st-gallery__note">{__("Best matches for your description first.", "vastcr")}</p>}
         {leading}
         {sections(shown, groups).map(({ label, list }) => [
           label && list.length > 0 && (
@@ -174,17 +175,17 @@ export function TemplateGallery({
           ),
           ...list.map((r) => (
           <div key={r.id} className="st-tcard" aria-selected={selectedId === r.id} onPointerEnter={() => setHover(r.id)} onPointerLeave={() => setHover((h) => (h === r.id ? null : h))}>
-            <button type="button" className="st-tcard__thumb" onClick={() => (onSelect ? onSelect(r.id) : setPreview(r.id))} onDoubleClick={() => onUse(r.id)} aria-label={`${r.name}: ${onSelect ? "select" : "preview"}`}>
+            <button type="button" className="st-tcard__thumb" onClick={() => (onSelect ? onSelect(r.id) : setPreview(r.id))} onDoubleClick={() => onUse(r.id)} aria-label={sprintf(onSelect ? __("Select %s", "vastcr") : __("Preview %s", "vastcr"), r.name)}>
               <Thumb recipe={r} compose={compose} live={hover === r.id} renderPagePreview={renderPagePreview} />
               <span className="st-tcard__badges">
-                {r.popular && <b>Popular</b>}
+                {r.popular && <b>{__("Popular", "vastcr")}</b>}
                 {r.wantsProduct && (
-                  <i title="Uses your products, with live prices">
+                  <i title={__("Uses your products, with live prices", "vastcr")}>
                     <ShoppingBag size={11} />
                   </i>
                 )}
                 {!!r.wantsImages && (
-                  <i title={`Looks best with ${r.wantsImages}+ of your images`}>
+                  <i title={sprintf(__("Looks best with %d+ of your images", "vastcr"), r.wantsImages)}>
                     <ImageIcon size={11} />
                   </i>
                 )}
@@ -195,7 +196,7 @@ export function TemplateGallery({
                 <b>{r.name}</b>
                 <small>{FORMAT_LABEL[r.format] ?? r.format}</small>
               </div>
-              <button type="button" className="st-btn st-btn--ghost st-icon-btn" aria-label={`Preview ${r.name}`} title="Preview" onClick={() => setPreview(r.id)}>
+              <button type="button" className="st-btn st-btn--ghost st-icon-btn" aria-label={sprintf(__("Preview %s", "vastcr"), r.name)} title={__("Preview", "vastcr")} onClick={() => setPreview(r.id)}>
                 <Play size={14} />
               </button>
             </div>
@@ -204,8 +205,8 @@ export function TemplateGallery({
         ])}
         {!shown.length && (
           <div className="st-empty" style={{ gridColumn: "1 / -1", padding: 40 }}>
-            <h2>Nothing matches yet</h2>
-            <p>Try fewer words, or clear a filter.</p>
+            <h2>{__("Nothing matches yet", "vastcr")}</h2>
+            <p>{__("Try fewer words, or clear a filter.", "vastcr")}</p>
           </div>
         )}
       </div>
@@ -248,7 +249,7 @@ function useClock(on: boolean, resetKey: unknown = null): number {
 export const Thumb = memo(function Thumb({ recipe, compose, live, renderPagePreview }: { recipe: TemplateRecipe; compose: (r: TemplateRecipe) => VDocument | null; live: boolean; renderPagePreview?: (doc: VDocument) => React.ReactNode }) {
   const doc = useMemo(() => compose(recipe), [compose, recipe]);
   const t = useClock(live);
-  if (!doc) return <span className="st-tcard__empty">Blank</span>;
+  if (!doc) return <span className="st-tcard__empty">{__("Blank", "vastcr")}</span>;
   if (doc.type === "page") return <>{renderPagePreview?.(doc)}</>;
   const ab = doc.artboards[0];
   const scene = doc.scenes[0];
@@ -286,7 +287,7 @@ function sceneAt(doc: VDocument, t: number): { scene: VDocument["scenes"][number
  */
 export function LivePreview({ doc, renderPagePreview }: { doc: VDocument | null; renderPagePreview?: (doc: VDocument) => React.ReactNode }) {
   const t = useClock(!!doc && doc.type !== "page", doc);
-  if (!doc) return <span className="st-tcard__empty">Blank canvas</span>;
+  if (!doc) return <span className="st-tcard__empty">{__("Blank canvas", "vastcr")}</span>;
   if (doc.type === "page") return <>{renderPagePreview?.(doc)}</>;
   const ab = doc.artboards[0];
   const { scene, local } = sceneAt(doc, t);
@@ -321,14 +322,14 @@ function PreviewModal({ recipe, compose, onClose, onUse, renderPagePreview }: { 
   const { scene, local } = sceneAt(doc, t);
   const maxW = ab.height > ab.width ? `min(92vw, ${Math.round((ab.width / ab.height) * 72)}vh)` : `min(92vw, ${Math.round((ab.width / ab.height) * 72)}vh, 1200px)`;
   return (
-    <div className="st-tpreview" role="dialog" aria-modal="true" aria-label={`Preview: ${recipe.name}`} onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="st-tpreview" role="dialog" aria-modal="true" aria-label={sprintf(__("Preview: %s", "vastcr"), recipe.name)} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="st-tpreview__bar">
         <div>
           <b>{recipe.name}</b>
           <small>{recipe.description}</small>
         </div>
         {doc.type !== "page" && doc.artboards.length > 1 && (
-          <div className="st-seg" role="group" aria-label="Device">
+          <div className="st-seg" role="group" aria-label={__("Device", "vastcr")}>
             {doc.artboards.map((a) => {
               const Icon = DEVICE_ICON[a.preset] ?? Monitor;
               return (
@@ -340,16 +341,16 @@ function PreviewModal({ recipe, compose, onClose, onUse, renderPagePreview }: { 
           </div>
         )}
         <button className="st-btn st-btn--primary" onClick={onUse}>
-          Use this template
+          {__("Use this template", "vastcr")}
         </button>
-        <button className="st-btn st-btn--ghost st-icon-btn" aria-label="Close preview" onClick={onClose}>
+        <button className="st-btn st-btn--ghost st-icon-btn" aria-label={__("Close preview", "vastcr")} onClick={onClose}>
           <X />
         </button>
       </div>
       <div className="st-tpreview__stage" style={{ width: maxW }}>
         {doc.type === "page" ? renderPagePreview?.(doc) : <StageView doc={doc} scene={scene} artboard={ab} time={local} />}
       </div>
-      {doc.scenes.length > 1 && doc.type !== "page" && <p className="st-hint">Scene {doc.scenes.indexOf(scene) + 1} of {doc.scenes.length}</p>}
+      {doc.scenes.length > 1 && doc.type !== "page" && <p className="st-hint">{sprintf(__("Scene %1$d of %2$d", "vastcr"), doc.scenes.indexOf(scene) + 1, doc.scenes.length)}</p>}
     </div>
   );
 }

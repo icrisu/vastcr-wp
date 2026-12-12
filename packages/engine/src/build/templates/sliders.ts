@@ -1,3 +1,4 @@
+import { __ } from "../../i18n";
 import type { VDocument } from "../../schema/document";
 import { isEntry, type CatalogProduct } from "../lookbook";
 import type { TemplateDef, TemplateInput } from "./kit";
@@ -25,8 +26,8 @@ function items(input: TemplateInput, fallback: { title: string; price: string; t
 
 const studio: TemplateDef = {
   id: "slider-studio",
-  name: "Architecture practice",
-  description: "Three slides with three different compositions (split, full-bleed, manifesto) tied together by one quiet type system and clip-panel reveals.",
+  name: __("Architecture practice", "vastcr"),
+  description: __("Three slides with three different compositions (split, full-bleed, manifesto) tied together by one quiet type system and clip-panel reveals.", "vastcr"),
   format: "slider",
   type: "slider",
   goal: "story",
@@ -78,8 +79,8 @@ const studio: TemplateDef = {
 
 const roastery: TemplateDef = {
   id: "slider-roastery",
-  name: "Coffee roaster",
-  description: "One product per slide on its own colour field, live price and add to bag. The colour pair changes every slide; the product pops in.",
+  name: __("Coffee roaster", "vastcr"),
+  description: __("One product per slide on its own colour field, live price and add to bag. The colour pair changes every slide; the product pops in.", "vastcr"),
   format: "slider",
   type: "slider",
   goal: "sell",
@@ -136,8 +137,8 @@ const roastery: TemplateDef = {
 
 const voices: TemplateDef = {
   id: "slider-voices",
-  name: "Patient voices",
-  description: "Testimonial slider: one large quote per slide whose words rise in order, the person small beneath. Warm, credible, unhurried.",
+  name: __("Patient voices", "vastcr"),
+  description: __("Testimonial slider: one large quote per slide whose words rise in order, the person small beneath. Warm, credible, unhurried.", "vastcr"),
   format: "slider",
   type: "slider",
   goal: "leads",
@@ -175,8 +176,8 @@ const voices: TemplateDef = {
 
 const ceramics: TemplateDef = {
   id: "slider-ceramics",
-  name: "Ceramics studio",
-  description: "Gallery-wall slider: each piece hangs off-centre with its caption beside it, alternating sides; a clip reveal on every image and a live price.",
+  name: __("Ceramics studio", "vastcr"),
+  description: __("Gallery-wall slider: each piece hangs off-centre with its caption beside it, alternating sides; a clip reveal on every image and a live price.", "vastcr"),
   format: "slider",
   type: "slider",
   goal: "sell",
@@ -228,8 +229,8 @@ const ceramics: TemplateDef = {
 
 const drop: TemplateDef = {
   id: "carousel-drop",
-  name: "Streetwear drop",
-  description: "Poster-loud product carousel: a giant drop number, then three live product cards per slide on a saturated field that switches colour.",
+  name: __("Streetwear drop", "vastcr"),
+  description: __("Poster-loud product carousel: a giant drop number, then three live product cards per slide on a saturated field that switches colour.", "vastcr"),
   format: "carousel",
   type: "slider",
   goal: "launch",
@@ -287,8 +288,8 @@ const drop: TemplateDef = {
 
 const bento: TemplateDef = {
   id: "bento-travel",
-  name: "Bento trips",
-  description: "Bento grid hero: one large photo, two small ones and a colour tile with the offer; tiles reveal on a diagonal.",
+  name: __("Bento trips", "vastcr"),
+  description: __("Bento grid hero: one large photo, two small ones and a colour tile with the offer; tiles reveal on a diagonal.", "vastcr"),
   format: "hero",
   type: "landing",
   goal: "leads",

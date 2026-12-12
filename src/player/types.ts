@@ -13,6 +13,8 @@ export type Payload = {
   settings: VDocument["settings"];
   scenes: { id: string; duration: number; trigger: "enter" | "scroll"; transition: VTransition | null; layers: { id: string; a: VAnimation[]; parallax?: number; fx?: FxPayload; cursor?: CursorPayload }[] }[];
   audio: (VAudioTrack & { src: string })[];
+  /** Translated labels of the sound toggle (missing in pages cached before this field existed). */
+  l10n?: { play: string; mute: string };
   /** Entrance motion of flow (page) nodes. */
   flow?: { id: string; m: VFlowMotion }[];
 };

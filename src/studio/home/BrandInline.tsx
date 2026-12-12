@@ -1,3 +1,4 @@
+import { __, sprintf } from "@wordpress/i18n";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { VBrand } from "@vastcr/engine/core";
@@ -14,18 +15,19 @@ export function BrandInline({ brand, onChange, save, onSave }: { brand: VBrand; 
       <div className="st-wbrandline__row">
         {(["primary", "background", "text"] as const).map((k) => {
           const value = brand.colors[k] ?? COLOR_DEFAULT[k];
+          const name = k === "primary" ? __("Accent", "vastcr") : k === "background" ? __("Base", "vastcr") : __("Text", "vastcr");
           return (
-            <label key={k} className="st-wbrandline__swatch" title={k[0].toUpperCase() + k.slice(1)}>
+            <label key={k} className="st-wbrandline__swatch" title={name}>
               <span style={{ background: value }}>
-                <input type="color" value={value.slice(0, 7)} onChange={(e) => onChange({ ...brand, colors: { ...brand.colors, [k]: e.target.value } })} aria-label={`${k} colour`} />
+                <input type="color" value={value.slice(0, 7)} onChange={(e) => onChange({ ...brand, colors: { ...brand.colors, [k]: e.target.value } })} aria-label={sprintf(__("%s colour", "vastcr"), name)} />
               </span>
-              <small>{k === "primary" ? "Accent" : k === "background" ? "Base" : "Text"}</small>
+              <small>{name}</small>
             </label>
           );
         })}
         {(["heading", "body"] as const).map((k) => (
           <label key={k} className="st-wbrandline__font">
-            <small>{k === "heading" ? "Headings" : "Text"}</small>
+            <small>{k === "heading" ? __("Headings", "vastcr") : __("Text", "vastcr")}</small>
             <select className="st-select" value={brand.fonts[k]} onChange={(e) => onChange({ ...brand, fonts: { ...brand.fonts, [k]: e.target.value } })} style={{ fontFamily: brand.fonts[k] }}>
               {FONTS.map((f) => (
                 <option key={f.family}>{f.family}</option>
@@ -37,11 +39,11 @@ export function BrandInline({ brand, onChange, save, onSave }: { brand: VBrand; 
       {boot().user.canManage && (
         <>
           <button type="button" className="st-wbrandline__more" aria-expanded={more} onClick={() => setMore(!more)}>
-            More <ChevronDown size={12} />
+            {__("More", "vastcr")} <ChevronDown size={12} />
           </button>
           {more && (
             <label className="st-check">
-              <input type="checkbox" checked={save} onChange={(e) => onSave(e.target.checked)} /> Save as the site brand (used by every new project and AI)
+              <input type="checkbox" checked={save} onChange={(e) => onSave(e.target.checked)} /> {__("Save as the site brand (used by every new project and AI)", "vastcr")}
             </label>
           )}
         </>

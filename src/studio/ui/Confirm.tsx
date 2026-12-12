@@ -1,3 +1,4 @@
+import { __ } from "@wordpress/i18n";
 import { useCallback, useEffect } from "react";
 import { create } from "zustand";
 import { Dialog } from "./Dialog";
@@ -30,7 +31,7 @@ export function ConfirmHost() {
     return () => window.removeEventListener("hashchange", cancel);
   }, [cancel]);
   if (!pending) return null;
-  const { id, title, text, confirmLabel, cancelLabel = "Cancel", danger } = pending;
+  const { id, title, text, confirmLabel, cancelLabel = __("Cancel", "vastcr"), danger } = pending;
   return (
     <Dialog
       key={id}

@@ -1,3 +1,5 @@
+import { createInterpolateElement } from "@wordpress/element";
+import { __ } from "@wordpress/i18n";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Minus, Plus, Maximize2, X } from "lucide-react";
 import type { VArtboard, VFrame, VLayer, VScene } from "@vastcr/engine/core";
@@ -53,7 +55,7 @@ export function Canvas() {
   if (mode === "preview") return <Preview fit={fit} viewportRef={viewportRef} />;
 
   return (
-    <section className="st-canvas" aria-label="Canvas">
+    <section className="st-canvas" aria-label={__("Canvas", "vastcr")}>
       <div className="st-canvas__dots" />
       <div
         className="st-canvas__viewport"
@@ -63,15 +65,15 @@ export function Canvas() {
       >
         <Artboard doc={doc} scene={scene} artboard={artboard} zoom={zoom} time={mode === "animate" || mode === "audio" || playhead > 0 ? playhead : null} />
       </div>
-      <div className="st-zoom" role="group" aria-label="Zoom">
-        <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label="Zoom out" onClick={() => setZoom(Math.max(0.05, zoom / 1.25))}>
+      <div className="st-zoom" role="group" aria-label={__("Zoom", "vastcr")}>
+        <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label={__("Zoom out", "vastcr")} onClick={() => setZoom(Math.max(0.05, zoom / 1.25))}>
           <Minus size={14} />
         </button>
         <span>{Math.round(zoom * 100)}%</span>
-        <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label="Zoom in" onClick={() => setZoom(Math.min(4, zoom * 1.25))}>
+        <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label={__("Zoom in", "vastcr")} onClick={() => setZoom(Math.min(4, zoom * 1.25))}>
           <Plus size={14} />
         </button>
-        <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label="Fit to screen" title="Fit" onClick={() => setZoom("fit")}>
+        <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label={__("Fit to screen", "vastcr")} title={__("Fit", "vastcr")} onClick={() => setZoom("fit")}>
           <Maximize2 size={13} />
         </button>
       </div>
@@ -412,7 +414,7 @@ function Handles({ layer, frame, zoom, toArtboard, abOverride }: { layer: VLayer
       {HANDLES.map((h) => (
         <span key={h} className="st-handle" style={{ ...pos(h), cursor: CURSORS[h] }} onPointerDown={(e) => startResize(e, h)} />
       ))}
-      <span className="st-handle st-handle--rot" style={{ left: "50%", top: -24 }} onPointerDown={startRotate} title="Rotate (Shift snaps to 15°)" />
+      <span className="st-handle st-handle--rot" style={{ left: "50%", top: -24 }} onPointerDown={startRotate} title={__("Rotate (Shift snaps to 15°)", "vastcr")} />
       <span className="st-sel__size">{live ?? `${Math.round(frame.w)} × ${Math.round(frame.h)}`}</span>
     </div>
   );
@@ -446,13 +448,13 @@ function Preview({ fit, viewportRef }: { fit: number; viewportRef: React.RefObje
   const idx = starts.reduce((acc, s, i) => (t >= s ? i : acc), 0);
   const width = Math.min(artboard.width * fit, artboard.width);
   return (
-    <section className="st-canvas" aria-label="Preview">
+    <section className="st-canvas" aria-label={__("Preview", "vastcr")}>
       {scroll && doc.scenes.length > 1 && !hintClosed && (
         <div className="st-preview-hint" role="note">
           <span>
-            <strong>Scroll story:</strong> scroll down to see the next scene. For a slideshow, switch <em>Scroll story</em> to <em>Slider</em> in the top bar.
+            {createInterpolateElement(__("<b>Scroll story:</b> scroll down to see the next scene. For a slideshow, switch <em>Scroll story</em> to <em>Slider</em> in the top bar.", "vastcr"), { b: <strong />, em: <em /> })}
           </span>
-          <button type="button" className="st-preview-hint__close" aria-label="Dismiss hint" onClick={() => setHintClosed(true)}>
+          <button type="button" className="st-preview-hint__close" aria-label={__("Dismiss hint", "vastcr")} onClick={() => setHintClosed(true)}>
             <X size={14} />
           </button>
         </div>

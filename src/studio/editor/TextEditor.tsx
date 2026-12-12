@@ -1,3 +1,4 @@
+import { __ } from "@wordpress/i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Bold, Italic, Underline, Link2, Unlink, RemoveFormatting, Minus, Plus, MoveHorizontal } from "lucide-react";
@@ -167,21 +168,21 @@ function Toolbar({ layer, editor, saved, onLeave }: { layer: TextLayer; editor: 
   })();
   if (!pos) return null;
   return createPortal(
-    <div className="st-rtb" role="toolbar" aria-label="Text formatting" style={{ left: pos.left, top: pos.top }} onMouseDown={keep} onPointerDown={(e) => e.stopPropagation()}>
-      <button type="button" aria-label="Bold (⌘B)" title="Bold (⌘B)" onClick={() => exec("bold")}>
+    <div className="st-rtb" role="toolbar" aria-label={__("Text formatting", "vastcr")} style={{ left: pos.left, top: pos.top }} onMouseDown={keep} onPointerDown={(e) => e.stopPropagation()}>
+      <button type="button" aria-label={__("Bold (⌘B)", "vastcr")} title={__("Bold (⌘B)", "vastcr")} onClick={() => exec("bold")}>
         <Bold size={14} />
       </button>
-      <button type="button" aria-label="Italic (⌘I)" title="Italic (⌘I)" onClick={() => exec("italic")}>
+      <button type="button" aria-label={__("Italic (⌘I)", "vastcr")} title={__("Italic (⌘I)", "vastcr")} onClick={() => exec("italic")}>
         <Italic size={14} />
       </button>
-      <button type="button" aria-label="Underline (⌘U)" title="Underline (⌘U)" onClick={() => exec("underline")}>
+      <button type="button" aria-label={__("Underline (⌘U)", "vastcr")} title={__("Underline (⌘U)", "vastcr")} onClick={() => exec("underline")}>
         <Underline size={14} />
       </button>
-      <label className="st-rtb__color" title="Text colour of the selection">
+      <label className="st-rtb__color" title={__("Text colour of the selection", "vastcr")}>
         <span style={{ background: layer.style.color }} />
         <input
           type="color"
-          aria-label="Text colour"
+          aria-label={__("Text colour", "vastcr")}
           onMouseDown={(e) => e.stopPropagation()}
           onChange={(e) => exec("foreColor", e.target.value)}
           onBlur={(e) => {
@@ -193,8 +194,8 @@ function Toolbar({ layer, editor, saved, onLeave }: { layer: TextLayer; editor: 
       {linkAtSelection ? (
         <button
           type="button"
-          aria-label="Remove link"
-          title="Remove link"
+          aria-label={__("Remove link", "vastcr")}
+          title={__("Remove link", "vastcr")}
           onClick={() => {
             linkAtSelection.removeAttribute("data-href");
             linkAtSelection.style.textDecoration = "";
@@ -206,10 +207,10 @@ function Toolbar({ layer, editor, saved, onLeave }: { layer: TextLayer; editor: 
       ) : (
         <button
           type="button"
-          aria-label="Link"
-          title="Link the selection"
+          aria-label={__("Link", "vastcr")}
+          title={__("Link the selection", "vastcr")}
           onClick={() => {
-            const url = window.prompt("Link to (https://…, /page, #section, mailto: or tel:)", "https://");
+            const url = window.prompt(__("Link to (https://…, /page, #section, mailto: or tel:)", "vastcr"), "https://");
             if (!url || !/^(https?:\/\/|\/|#|mailto:|tel:)/.test(url)) return;
             exec("createLink", url);
           }}
@@ -217,21 +218,21 @@ function Toolbar({ layer, editor, saved, onLeave }: { layer: TextLayer; editor: 
           <Link2 size={14} />
         </button>
       )}
-      <button type="button" aria-label="Clear formatting" title="Clear formatting" onClick={() => exec("removeFormat")}>
+      <button type="button" aria-label={__("Clear formatting", "vastcr")} title={__("Clear formatting", "vastcr")} onClick={() => exec("removeFormat")}>
         <RemoveFormatting size={14} />
       </button>
       <span className="st-rtb__sep" />
-      <button type="button" aria-label="Smaller text" title="Smaller (whole layer)" onClick={() => style({ fontSize: Math.max(4, Math.round(layer.style.fontSize * 0.92)) }, "Font size")}>
+      <button type="button" aria-label={__("Smaller text", "vastcr")} title={__("Smaller (whole layer)", "vastcr")} onClick={() => style({ fontSize: Math.max(4, Math.round(layer.style.fontSize * 0.92)) }, "Font size")}>
         <Minus size={13} />
       </button>
-      <span className="st-rtb__val" title="Font size (px)">{Math.round(layer.style.fontSize)}</span>
-      <button type="button" aria-label="Larger text" title="Larger (whole layer)" onClick={() => style({ fontSize: Math.min(800, Math.round(layer.style.fontSize * 1.08) + 1) }, "Font size")}>
+      <span className="st-rtb__val" title={__("Font size (px)", "vastcr")}>{Math.round(layer.style.fontSize)}</span>
+      <button type="button" aria-label={__("Larger text", "vastcr")} title={__("Larger (whole layer)", "vastcr")} onClick={() => style({ fontSize: Math.min(800, Math.round(layer.style.fontSize * 1.08) + 1) }, "Font size")}>
         <Plus size={13} />
       </button>
       <button
         type="button"
-        aria-label="Letter spacing"
-        title="Letter spacing: tighter / wider (Shift-click: tighter)"
+        aria-label={__("Letter spacing", "vastcr")}
+        title={__("Letter spacing: tighter / wider (Shift-click: tighter)", "vastcr")}
         onClick={(e) => style({ letterSpacing: Math.round(Math.min(2, Math.max(-0.5, layer.style.letterSpacing + (e.shiftKey ? -0.01 : 0.01))) * 1000) / 1000 }, "Letter spacing")}
       >
         <MoveHorizontal size={13} />

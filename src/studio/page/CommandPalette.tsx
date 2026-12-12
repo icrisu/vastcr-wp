@@ -1,9 +1,10 @@
+import { __, sprintf } from "@wordpress/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { walkDocNodes } from "@vastcr/engine/core";
 import { SECTION_PRESETS } from "@vastcr/engine/build";
 import { useEditor } from "../store";
-import { BLOCKS, nodeLabel } from "./blocks";
+import { BLOCKS, GROUP_LABELS, nodeLabel } from "./blocks";
 import { addSection, dropPayload } from "./actions";
 
 export type Command = { id: string; group: string; label: string; hint?: string; run: () => void };
@@ -19,16 +20,16 @@ export function CommandPalette({ onClose, actions }: { onClose: () => void; acti
     const s = useEditor.getState();
     return [
       ...actions,
-      ...BLOCKS.map((b) => ({ id: `b:${b.key}`, group: "Insert block", label: b.name, hint: b.group, run: () => void dropPayload({ kind: "block", key: b.key }, null) })),
-      ...SECTION_PRESETS.map((p) => ({ id: `s:${p.id}`, group: "Insert section", label: p.name, run: () => void addSection(p.id) })),
-      ...doc.scenes.map((sc) => ({ id: `go:${sc.id}`, group: "Go to", label: `Section · ${sc.name}`, run: () => s.select([sc.id]) })),
-      ...[...walkDocNodes(doc)].map((h) => ({ id: `go:${h.node.id}`, group: "Go to", label: nodeLabel(h.node), hint: h.scene.name, run: () => s.select([h.node.id]) })),
-      ...doc.artboards.map((a) => ({ id: `ab:${a.id}`, group: "Preview size", label: a.name, hint: `${a.width}px`, run: () => s.setArtboard(a.id) })),
+      ...BLOCKS.map((b) => ({ id: `b:${b.key}`, group: __("Insert block", "vastcr"), label: b.name, hint: GROUP_LABELS[b.group], run: () => void dropPayload({ kind: "block", key: b.key }, null) })),
+      ...SECTION_PRESETS.map((p) => ({ id: `s:${p.id}`, group: __("Insert section", "vastcr"), label: p.name, run: () => void addSection(p.id) })),
+      ...doc.scenes.map((sc) => ({ id: `go:${sc.id}`, group: __("Go to", "vastcr"), label: sprintf(__("Section · %s", "vastcr"), sc.name), run: () => s.select([sc.id]) })),
+      ...[...walkDocNodes(doc)].map((h) => ({ id: `go:${h.node.id}`, group: __("Go to", "vastcr"), label: nodeLabel(h.node), hint: h.scene.name, run: () => s.select([h.node.id]) })),
+      ...doc.artboards.map((a) => ({ id: `ab:${a.id}`, group: __("Preview size", "vastcr"), label: a.name, hint: `${a.width}px`, run: () => s.setArtboard(a.id) })),
     ];
   }, [doc, actions]);
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
-    if (!t) return all.filter((c) => c.group !== "Go to" || c.id.startsWith("go:s")).slice(0, 60);
+    if (!t) return all.filter((c) => !c.id.startsWith("go:") || c.id.startsWith("go:s")).slice(0, 60);
     const words = t.split(/\s+/);
     return all.filter((c) => words.every((w) => `${c.group} ${c.label} ${c.hint ?? ""}`.toLowerCase().includes(w))).slice(0, 60);
   }, [q, all]);
@@ -41,13 +42,13 @@ export function CommandPalette({ onClose, actions }: { onClose: () => void; acti
   let lastGroup = "";
   return (
     <div className="st-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="st-cmdk" role="dialog" aria-label="Command palette">
+      <div className="st-cmdk" role="dialog" aria-label={__("Command palette", "vastcr")}>
         <label className="st-cmdk__input">
           <Search size={16} />
           <input
             ref={input}
             value={q}
-            placeholder="Insert, jump to, or do anything…"
+            placeholder={__("Insert, jump to, or do anything…", "vastcr")}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
               e.stopPropagation();
@@ -57,7 +58,7 @@ export function CommandPalette({ onClose, actions }: { onClose: () => void; acti
               if (e.key === "Enter") exec(list[i]);
             }}
           />
-          <span className="st-kbd">esc</span>
+          <span className="st-kbd">{__("esc", "vastcr")}</span>
         </label>
         <div className="st-cmdk__list" role="listbox">
           {list.map((c, k) => {
@@ -72,7 +73,7 @@ export function CommandPalette({ onClose, actions }: { onClose: () => void; acti
               </div>
             );
           })}
-          {!list.length && <p className="st-hint" style={{ padding: 16 }}>Nothing matches “{q}”.</p>}
+          {!list.length && <p className="st-hint" style={{ padding: 16 }}>{sprintf(__("Nothing matches “%s”.", "vastcr"), q)}</p>}
         </div>
       </div>
     </div>

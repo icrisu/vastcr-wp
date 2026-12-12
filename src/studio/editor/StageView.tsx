@@ -1,3 +1,4 @@
+import { __, sprintf } from "@wordpress/i18n";
 import { memo, type CSSProperties, type ReactNode } from "react";
 import type { VArtboard, VDocument, VLayer, VScene } from "@vastcr/engine/core";
 import { baseArtboard, clipInsets, isHiddenOn, PERSPECTIVE, resolveFontSize, resolveFrame, sampleLayer, sceneHeight, sceneTimeline, splitPlan, splitTokens, stateTransform, type LayerState, type SplitPlan } from "@vastcr/engine/core";
@@ -235,7 +236,7 @@ function LayerContent({
         <div className="vx-card" style={css({ ...t, background: layer.theme.background, color: layer.theme.color })}>
           {layer.show.image && <div className="vx-card__img">{img ? <img src={img} alt="" draggable={false} /> : <MissingAsset />}</div>}
           <div className="vx-card__body">
-            {layer.show.title && <span className="vx-card__title">{snap?.title ?? `Product #${layer.product.productId}`}</span>}
+            {layer.show.title && <span className="vx-card__title">{snap?.title ?? sprintf(__("Product #%d", "vastcr"), layer.product.productId)}</span>}
             {layer.show.price && snap?.price && (
               <span className="vx-card__price">
                 {snap.regularPrice && <del>{snap.regularPrice}</del>}
@@ -273,7 +274,7 @@ function LayerContent({
 function MissingAsset() {
   return (
     <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center", background: "repeating-linear-gradient(45deg,#1b1b24 0 10px,#15151d 10px 20px)", color: "#6b6b80", fontSize: 12 }}>
-      Missing media
+      {__("Missing media", "vastcr")}
     </div>
   );
 }

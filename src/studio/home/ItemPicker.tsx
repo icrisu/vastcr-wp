@@ -1,3 +1,4 @@
+import { __, sprintf } from "@wordpress/i18n";
 import { useEffect, useRef, useState } from "react";
 import { Check, ImageOff, Search, X } from "lucide-react";
 
@@ -112,9 +113,9 @@ export function ItemPicker<T extends { id: number }>({
         </div>
         <label className="st-wsource__search">
           <Search size={14} />
-          <input placeholder={`Search ${noun}`} value={q} onChange={(e) => setQ(e.target.value)} aria-label={`Search ${noun}`} />
+          <input placeholder={sprintf(__("Search %s", "vastcr"), noun)} value={q} onChange={(e) => setQ(e.target.value)} aria-label={sprintf(__("Search %s", "vastcr"), noun)} />
           {q && (
-            <button type="button" className="st-wsource__clear" aria-label="Clear search" onClick={() => setQ("")}>
+            <button type="button" className="st-wsource__clear" aria-label={__("Clear search", "vastcr")} onClick={() => setQ("")}>
               <X size={12} />
             </button>
           )}
@@ -122,9 +123,9 @@ export function ItemPicker<T extends { id: number }>({
       </header>
       {head}
       {filters && filters.length > 1 && (
-        <div className="st-wchips" role="group" aria-label="Filter">
+        <div className="st-wchips" role="group" aria-label={__("Filter", "vastcr")}>
           <button type="button" aria-pressed={!filter} onClick={() => setFilter("")}>
-            All
+            {__("All", "vastcr")}
           </button>
           {filters.map((f) => (
             <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setFilter(filter === f.value ? "" : f.value)}>
@@ -134,7 +135,7 @@ export function ItemPicker<T extends { id: number }>({
         </div>
       )}
       {picked.length > 0 && (
-        <ol className="st-wtray" aria-label={`Picked ${noun}`}>
+        <ol className="st-wtray" aria-label={sprintf(__("Picked %s", "vastcr"), noun)}>
           {picked.map((p, i) => {
             const t = tile(p);
             return (
@@ -142,13 +143,13 @@ export function ItemPicker<T extends { id: number }>({
                 {t.src ? <img src={t.src} alt="" /> : <span className="st-wtray__noimg"><ImageOff size={12} /></span>}
                 {multi && <b>{i + 1}</b>}
                 <span className="st-wtray__name">{t.title}</span>
-                <button type="button" aria-label={`Remove ${t.title}`} onClick={() => toggle(p)}>
+                <button type="button" aria-label={sprintf(__("Remove %s", "vastcr"), t.title)} onClick={() => toggle(p)}>
                   <X size={12} />
                 </button>
               </li>
             );
           })}
-          {full && <li className="st-wtray__full">That's the most a design takes ({max}).</li>}
+          {full && <li className="st-wtray__full">{sprintf(__("That's the most a design takes (%d).", "vastcr"), max)}</li>}
         </ol>
       )}
       <div className={`st-wproducts${compact ? " st-wproducts--compact" : ""}`} aria-busy={loading}>
@@ -164,7 +165,7 @@ export function ItemPicker<T extends { id: number }>({
                   ) : (
                     <span className="st-wproduct__noimg">
                       <ImageOff size={16} />
-                      <small>No image</small>
+                      <small>{__("No image", "vastcr")}</small>
                     </span>
                   )}
                   <b title={t.title}>{t.title}</b>
@@ -173,11 +174,11 @@ export function ItemPicker<T extends { id: number }>({
                 </button>
               );
             })}
-        {!loading && !items.length && <p className="st-hint">{failed ? `Could not load ${noun}. Try again in a moment.` : term ? `No ${noun} match "${term}".` : `No ${noun} found.`}</p>}
+        {!loading && !items.length && <p className="st-hint">{failed ? sprintf(__("Could not load %s. Try again in a moment.", "vastcr"), noun) : term ? sprintf(__("No %1$s match “%2$s”.", "vastcr"), noun, term) : sprintf(__("No %s found.", "vastcr"), noun)}</p>}
       </div>
       {hasMore && !first && (
         <button type="button" className="st-btn st-wmore" disabled={loading} onClick={() => setPage(page + 1)}>
-          {loading ? "Loading…" : "Load more"}
+          {loading ? __("Loading…", "vastcr") : __("Load more", "vastcr")}
         </button>
       )}
     </section>

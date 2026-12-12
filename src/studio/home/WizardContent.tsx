@@ -1,3 +1,4 @@
+import { __, _n, sprintf } from "@wordpress/i18n";
 import { useEffect, useState } from "react";
 import { Images, Sparkles, X } from "lucide-react";
 import type { VAsset } from "@vastcr/engine/core";
@@ -61,7 +62,7 @@ export function WizardContent({
   if (mode === "images") {
     return (
       <div className={`st-wcontent st-wcontent--single${compact ? " st-wcontent--compact" : ""}`}>
-        <ImagesSection images={images} onImages={onImages} lead="Pick the photos for your design, in the order you want them. Each slide or look uses the next one." />
+        <ImagesSection images={images} onImages={onImages} lead={__("Pick the photos for your design, in the order you want them. Each slide or look uses the next one.", "vastcr")} />
       </div>
     );
   }
@@ -69,11 +70,11 @@ export function WizardContent({
     <div className={`st-wcontent${compact ? " st-wcontent--compact" : ""}${main ? "" : " st-wcontent--nowoo"}`}>
       {main}
       <div className="st-wcontent__side">
-        <ImagesSection images={images} onImages={onImages} lead={main ? `Used first, before ${mode === "entries" && entryType !== WOO ? "entry" : "product"} photos. Leave empty to use those.` : "Leave empty to use the design's own art."} />
-        {!compact && <p className="st-wcontent__skip">Nothing to add yet? Just continue: every design comes with sample content you can replace later.</p>}
+        <ImagesSection images={images} onImages={onImages} lead={main ? (mode === "entries" && entryType !== WOO ? __("Used first, before entry photos. Leave empty to use those.", "vastcr") : __("Used first, before product photos. Leave empty to use those.", "vastcr")) : __("Leave empty to use the design's own art.", "vastcr")} />
+        {!compact && <p className="st-wcontent__skip">{__("Nothing to add yet? Just continue: every design comes with sample content you can replace later.", "vastcr")}</p>}
         {!compact && boot().cloud.connected && (
           <a className="st-wcontent__cloud" href={`${boot().cloud.cloudUrl ?? boot().cloudUrl}/dashboard`} target="_blank" rel="noreferrer">
-            <Sparkles size={14} /> Or describe it to your AI assistant in VASTCR Cloud
+            <Sparkles size={14} /> {__("Or describe it to your AI assistant in VASTCR Cloud", "vastcr")}
           </a>
         )}
       </div>
@@ -98,9 +99,9 @@ function ProductPicker({ multi, picked, onPick, compact, head }: { multi: boolea
       onPick={onPick}
       multi={multi}
       max={multi ? MAX_PRODUCTS : 1}
-      noun="products"
-      title={multi ? "Products" : "Product"}
-      hint={multi ? `Pick up to ${MAX_PRODUCTS}. Photos, names and live prices flow into the design.` : "The page is built around it and the price stays live."}
+      noun={__("products", "vastcr")}
+      title={multi ? __("Products", "vastcr") : __("Product", "vastcr")}
+      hint={multi ? sprintf(__("Pick up to %d. Photos, names and live prices flow into the design.", "vastcr"), MAX_PRODUCTS) : __("The page is built around it and the price stays live.", "vastcr")}
       filters={cats}
       compact={compact}
       head={head}
@@ -114,7 +115,7 @@ function ProductPicker({ multi, picked, onPick, compact, head }: { multi: boolea
  */
 function EntryPicker({ types, type, onType, picked, onPick, products, onProducts, compact }: { types: ContentType[]; type: string; onType: (t: string) => void; picked: Entry[]; onPick: (list: Entry[]) => void; products: Product[]; onProducts: (list: Product[]) => void; compact?: boolean }) {
   const woo = boot().woocommerce;
-  const label = types.find((t) => t.name === type)?.label ?? "Entries";
+  const label = types.find((t) => t.name === type)?.label ?? __("Entries", "vastcr");
   const core = types.filter((t) => t.name === "post" || t.name === "page");
   const custom = types.filter((t) => t.name !== "post" && t.name !== "page");
   const option = (t: ContentType) => (
@@ -124,16 +125,16 @@ function EntryPicker({ types, type, onType, picked, onPick, products, onProducts
   );
   const head = (
     <div className="st-wtype">
-      <select className="st-select" value={type} onChange={(e) => onType(e.target.value)} aria-label="Content type">
+      <select className="st-select" value={type} onChange={(e) => onType(e.target.value)} aria-label={__("Content type", "vastcr")}>
         {woo && (
-          <optgroup label="Shop">
-            <option value={WOO}>WooCommerce products</option>
+          <optgroup label={__("Shop", "vastcr")}>
+            <option value={WOO}>{__("WooCommerce products", "vastcr")}</option>
           </optgroup>
         )}
-        {core.length > 0 && <optgroup label="Content">{core.map(option)}</optgroup>}
-        {custom.length > 0 && <optgroup label="Custom post types">{custom.map(option)}</optgroup>}
+        {core.length > 0 && <optgroup label={__("Content", "vastcr")}>{core.map(option)}</optgroup>}
+        {custom.length > 0 && <optgroup label={__("Custom post types", "vastcr")}>{custom.map(option)}</optgroup>}
       </select>
-      {(type === WOO ? products : picked).length > 0 && <small className="st-hint">Changing the type clears your picks.</small>}
+      {(type === WOO ? products : picked).length > 0 && <small className="st-hint">{__("Changing the type clears your picks.", "vastcr")}</small>}
     </div>
   );
   if (type === WOO) return <ProductPicker multi picked={products} onPick={onProducts} compact={compact} head={head} />;
@@ -141,14 +142,14 @@ function EntryPicker({ types, type, onType, picked, onPick, products, onProducts
     <ItemPicker<Entry>
       key={type}
       fetchPage={(search, page) => api.contentEntries({ type, search, page, limit: compact ? 12 : 24 })}
-      tile={(e) => ({ title: e.title, sub: e.image ? `${1 + e.gallery.length} image${e.gallery.length ? "s" : ""}` : undefined, src: e.image?.src })}
+      tile={(e) => ({ title: e.title, sub: e.image ? sprintf(_n("%d image", "%d images", 1 + e.gallery.length, "vastcr"), 1 + e.gallery.length) : undefined, src: e.image?.src })}
       picked={picked}
       onPick={onPick}
       multi
       max={MAX_PRODUCTS}
       noun={label.toLowerCase()}
       title={label}
-      hint={`Pick up to ${MAX_PRODUCTS}. Titles, images and links flow into the design: the featured image first, then image and gallery fields.`}
+      hint={sprintf(__("Pick up to %d. Titles, images and links flow into the design: the featured image first, then image and gallery fields.", "vastcr"), MAX_PRODUCTS)}
       resetKey={type}
       compact={compact}
       head={head}
@@ -161,7 +162,7 @@ function ImagesSection({ images, onImages, lead }: { images: VAsset[]; onImages:
     <section className="st-wsource">
       <header className="st-wsource__head">
         <div>
-          <h2>Your images</h2>
+          <h2>{__("Your images", "vastcr")}</h2>
           <p>{lead}</p>
         </div>
       </header>
@@ -170,7 +171,7 @@ function ImagesSection({ images, onImages, lead }: { images: VAsset[]; onImages:
           {images.map((a) => (
             <li key={a.id}>
               <img src={a.src} alt="" />
-              <button type="button" aria-label="Remove image" onClick={() => onImages(images.filter((x) => x.id !== a.id))}>
+              <button type="button" aria-label={__("Remove image", "vastcr")} onClick={() => onImages(images.filter((x) => x.id !== a.id))}>
                 <X size={12} />
               </button>
             </li>
@@ -183,14 +184,14 @@ function ImagesSection({ images, onImages, lead }: { images: VAsset[]; onImages:
           className="st-btn"
           disabled={images.length >= MAX_IMAGES}
           onClick={async () => {
-            const list = await pickMedia({ type: "image", multiple: true, title: "Your images for the design" });
+            const list = await pickMedia({ type: "image", multiple: true, title: __("Your images for the design", "vastcr") });
             if (list.length) onImages([...images, ...list.filter((a) => !images.some((x) => x.id === a.id))].slice(0, MAX_IMAGES));
           }}
         >
-          <Images size={15} /> {images.length >= MAX_IMAGES ? `${MAX_IMAGES} images, the most a design takes` : images.length ? "Add more" : "Choose images"}
+          <Images size={15} /> {images.length >= MAX_IMAGES ? sprintf(__("%d images, the most a design takes", "vastcr"), MAX_IMAGES) : images.length ? __("Add more", "vastcr") : __("Choose images", "vastcr")}
         </button>
       ) : (
-        <p className="st-hint">Ask an admin for upload rights to use your own images.</p>
+        <p className="st-hint">{__("Ask an admin for upload rights to use your own images.", "vastcr")}</p>
       )}
     </section>
   );

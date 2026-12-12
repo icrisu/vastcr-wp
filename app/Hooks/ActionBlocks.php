@@ -42,6 +42,8 @@ class ActionBlocks implements IHook {
 			VASTCR_VERSION,
 			true
 		);
+		wp_set_script_translations( 'vastcr-quick-edit', 'vastcr', VASTCR_PATH . 'languages' );
+		wp_set_script_translations( 'vastcr-project-editor-script', 'vastcr', VASTCR_PATH . 'languages' );
 		register_block_type(
 			VASTCR_PATH . 'blocks/project',
 			array(

@@ -1,3 +1,4 @@
+import { __ } from "@wordpress/i18n";
 import { createRoot } from "react-dom/client";
 import type { VArtboard, VDocument, VScene } from "@vastcr/engine/core";
 import { StageView } from "../editor/StageView";
@@ -33,7 +34,7 @@ export async function mountStage(doc: VDocument, scene: VScene, artboard: VArtbo
       await nextFrame();
       stage = host.querySelector<HTMLElement>(".vx-stage");
     }
-    if (!stage) throw new Error("Scene could not be rendered");
+    if (!stage) throw new Error(__("Scene could not be rendered", "vastcr"));
     host.querySelectorAll("video").forEach((v) => v.pause());
     await nextFrame();
     await document.fonts.ready;

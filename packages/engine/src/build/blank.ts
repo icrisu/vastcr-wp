@@ -1,3 +1,4 @@
+import { __ } from "../i18n";
 import type { VBrand, VDocument, VProjectType, VPresentation } from "../schema/document";
 import { DOC_SCHEMA } from "../schema/constants";
 import { ARTBOARD_PRESETS } from "../core/responsive";
@@ -55,8 +56,8 @@ export function createBlankDocument(type: VProjectType, title: string, id = newI
     artboards,
     scenes: [
       type === "page"
-        ? { id: newId("s"), name: "Section 1", duration: d.sceneDuration, background: { type: "none" }, trigger: "enter", layers: [], layout: "flow", flow: { tag: "section", children: [] } }
-        : { id: newId("s"), name: "Scene 1", duration: d.sceneDuration, background: { type: "solid", color: "#ffffff" }, trigger: "enter", layers: [] },
+        ? { id: newId("s"), name: __("Section 1", "vastcr"), duration: d.sceneDuration, background: { type: "none" }, trigger: "enter", layers: [], layout: "flow", flow: { tag: "section", children: [] } }
+        : { id: newId("s"), name: __("Scene 1", "vastcr"), duration: d.sceneDuration, background: { type: "solid", color: "#ffffff" }, trigger: "enter", layers: [] },
     ],
     assets: {},
     audio: { tracks: [] },

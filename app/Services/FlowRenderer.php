@@ -865,7 +865,7 @@ class FlowRenderer {
 					$out .= '<span class="vx-f-atc__price">' . ( ! empty( $p['regularPrice'] ) ? '<del>' . esc_html( $p['regularPrice'] ) . '</del> ' : '' ) . esc_html( $p['price'] ) . '</span>';
 				}
 				if ( ! empty( $node['quantity'] ) ) {
-					$out .= '<input class="vx-f-atc__qty" type="number" name="quantity" value="1" min="1" step="1" inputmode="numeric" aria-label="Quantity">';
+					$out .= '<input class="vx-f-atc__qty" type="number" name="quantity" value="1" min="1" step="1" inputmode="numeric" aria-label="' . esc_attr__( 'Quantity', 'vastcr' ) . '">';
 				}
 				$out .= '<button type="submit" name="add-to-cart" value="' . self::num( $node['product']['productId'] ) . '" class="vx-f-button" data-variant="solid" data-vx-goal="add_to_cart">' . esc_html( $node['label'] ) . '</button>';
 				return $out . '</form>';

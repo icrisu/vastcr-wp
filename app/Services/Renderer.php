@@ -946,6 +946,11 @@ class Renderer {
 			'scenes'   => $out_scenes,
 			'flow'     => FlowRenderer::motion_payload( $scenes ),
 			'audio'    => $audio,
+			// The player is a script module without wp.i18n: its labels come from here.
+			'l10n'     => array(
+				'play' => __( 'Play sound', 'vastcr' ),
+				'mute' => __( 'Mute sound', 'vastcr' ),
+			),
 		);
 	}
 }

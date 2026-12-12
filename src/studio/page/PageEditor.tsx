@@ -1,3 +1,4 @@
+import { __ } from "@wordpress/i18n";
 import { useEffect, useMemo, useState } from "react";
 import type { VFlowNode } from "@vastcr/engine/core";
 import { findNode } from "@vastcr/engine/core";
@@ -30,23 +31,23 @@ export function PageEditor() {
   const actions = useMemo<Command[]>(() => {
     const s = () => useEditor.getState();
     return [
-      { id: "a:settings", group: "Page", label: "Page settings · URL, SEO, layout", run: () => setDialog("settings") },
-      { id: "a:ab", group: "Page", label: "A/B test", run: () => setDialog("experiment") },
-      { id: "a:history", group: "Page", label: "Version history", run: () => setDialog("snapshots") },
-      { id: "a:publish", group: "Page", label: "Publish", run: () => void s().publish() },
+      { id: "a:settings", group: __("Page", "vastcr"), label: __("Page settings · URL, SEO, layout", "vastcr"), run: () => setDialog("settings") },
+      { id: "a:ab", group: __("Page", "vastcr"), label: __("A/B test", "vastcr"), run: () => setDialog("experiment") },
+      { id: "a:history", group: __("Page", "vastcr"), label: __("Version history", "vastcr"), run: () => setDialog("snapshots") },
+      { id: "a:publish", group: __("Page", "vastcr"), label: __("Publish", "vastcr"), run: () => void s().publish() },
       {
         id: "a:preview",
-        group: "Page",
-        label: "Copy a shareable preview link",
+        group: __("Page", "vastcr"),
+        label: __("Copy a shareable preview link", "vastcr"),
         run: async () => {
           const r = await api.previewLink(project!.id);
           await navigator.clipboard?.writeText(r.url).catch(() => undefined);
-          s().notify("success", "Preview link copied (valid 7 days).");
+          s().notify("success", __("Preview link copied (valid 7 days).", "vastcr"));
         },
       },
-      { id: "a:review", group: "Page", label: "Review page quality", run: () => s().setPanel("ai") },
-      { id: "a:undo", group: "Edit", label: "Undo", hint: "⌘Z", run: () => s().undo() },
-      { id: "a:redo", group: "Edit", label: "Redo", hint: "⇧⌘Z", run: () => s().redo() },
+      { id: "a:review", group: __("Page", "vastcr"), label: __("Review page quality", "vastcr"), run: () => s().setPanel("ai") },
+      { id: "a:undo", group: __("Edit", "vastcr"), label: __("Undo", "vastcr"), hint: "⌘Z", run: () => s().undo() },
+      { id: "a:redo", group: __("Edit", "vastcr"), label: __("Redo", "vastcr"), hint: "⇧⌘Z", run: () => s().redo() },
     ];
   }, [project]);
 
@@ -123,7 +124,7 @@ function usePageKeyboard(setDialog: (d: PageDialog) => void) {
       if (mod && k === "c" && hit) {
         if (hasHighlightedText()) return; // The browser copies the text.
         clipboard = JSON.parse(JSON.stringify(hit.node));
-        s.notify("info", "Copied");
+        s.notify("info", __("Copied", "vastcr"));
         return;
       }
       if (mod && k === "v" && clipboard) {

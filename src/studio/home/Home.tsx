@@ -1,3 +1,5 @@
+import { formatDate } from "../dates";
+import { __, sprintf } from "@wordpress/i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Copy, ExternalLink, FolderOpen, MoreHorizontal, Plus, Search, Sparkles, Trash2, PanelsTopLeft } from "lucide-react";
 import type { VDocument } from "@vastcr/engine/core";
@@ -45,21 +47,21 @@ export function Home({ route }: { route: string }) {
         <div className="st-home__inner">
           <div className="st-home__hero">
             <div>
-              <h1>Projects</h1>
-              <p>Lookbooks, landing pages, sliders and social creatives for {boot().siteName}.</p>
+              <h1>{__("Projects", "vastcr")}</h1>
+              <p>{sprintf(__("Lookbooks, landing pages, sliders and social creatives for %s.", "vastcr"), boot().siteName)}</p>
             </div>
             <button className="st-btn st-btn--primary st-btn--lg" onClick={() => setCreating(true)}>
-              <Plus /> New project
+              <Plus /> {__("New project", "vastcr")}
             </button>
           </div>
 
           <div className="st-toolbar">
             <label className="st-inline" style={{ position: "relative", width: 280 }}>
               <Search size={14} style={{ position: "absolute", left: 10, color: "var(--st-faint)" }} />
-              <input className="st-input" style={{ paddingLeft: 30, height: 34 }} placeholder="Search projects" aria-label="Search projects" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <input className="st-input" style={{ paddingLeft: 30, height: 34 }} placeholder={__("Search projects", "vastcr")} aria-label={__("Search projects", "vastcr")} value={search} onChange={(e) => setSearch(e.target.value)} />
             </label>
-            <select className="st-select" style={{ width: 180, height: 34 }} aria-label="Filter by type" value={type} onChange={(e) => setType(e.target.value)}>
-              <option value="">All types</option>
+            <select className="st-select" style={{ width: 180, height: 34 }} aria-label={__("Filter by type", "vastcr")} value={type} onChange={(e) => setType(e.target.value)}>
+              <option value="">{__("All types", "vastcr")}</option>
               {PROJECT_TYPES.map((t) => (
                 <option key={t.type} value={t.type}>
                   {t.name}
@@ -82,14 +84,14 @@ export function Home({ route }: { route: string }) {
           ) : items.length === 0 && !search && !type ? (
             <div className="st-empty">
               <Sparkles size={28} color="#c9bfff" />
-              <h2>Create your first project</h2>
-              <p>Design a lookbook, landing page or campaign on a real canvas, or connect VASTCR Cloud and ask your AI assistant to create one for you.</p>
+              <h2>{__("Create your first project", "vastcr")}</h2>
+              <p>{__("Design a lookbook, landing page or campaign on a real canvas, or connect VASTCR Cloud and ask your AI assistant to create one for you.", "vastcr")}</p>
               <button className="st-btn st-btn--primary st-btn--lg" onClick={() => setCreating(true)}>
-                <Plus /> New project
+                <Plus /> {__("New project", "vastcr")}
               </button>
             </div>
           ) : items.length === 0 ? (
-            <p style={{ color: "var(--st-muted)" }}>No projects match your filters.</p>
+            <p style={{ color: "var(--st-muted)" }}>{__("No projects match your filters.", "vastcr")}</p>
           ) : (
             <div className="st-grid">
               {items.map((p) => (
@@ -116,9 +118,9 @@ function ProjectCard({ project, onChanged }: { project: ProjectSummary; onChange
   const notify = useEditor((s) => s.notify);
   const meta = typeMeta(project.type);
   const Icon = meta.icon;
-  const modified = useMemo(() => new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(project.modified)), [project.modified]);
+  const modified = useMemo(() => formatDate(project.modified), [project.modified]);
   return (
-    <div className="st-card" role="button" tabIndex={0} onClick={() => navigate(`/project/${project.id}`)} onKeyDown={(e) => e.key === "Enter" && navigate(`/project/${project.id}`)} aria-label={`Open ${project.title}`}>
+    <div className="st-card" role="button" tabIndex={0} onClick={() => navigate(`/project/${project.id}`)} onKeyDown={(e) => e.key === "Enter" && navigate(`/project/${project.id}`)} aria-label={sprintf(__("Open %s", "vastcr"), project.title)}>
       <div className="st-card__thumb">
         <Thumb doc={project.preview ?? null} />
       </div>
@@ -133,28 +135,28 @@ function ProjectCard({ project, onChanged }: { project: ProjectSummary; onChange
             {project.status === "published" ? (
               <span className={`st-badge ${project.hasUnpublished ? "st-badge--warn" : "st-badge--success"}`}>
                 <span className="st-dot" />
-                {project.hasUnpublished ? "Changes" : "Live"}
+                {project.hasUnpublished ? __("Changes", "vastcr") : __("Live", "vastcr")}
               </span>
             ) : (
-              <span className="st-badge">Draft</span>
+              <span className="st-badge">{__("Draft", "vastcr")}</span>
             )}
           </span>
         </div>
       </div>
       <div className="st-card__menu" onClick={(e) => e.stopPropagation()}>
-        <button className="st-btn st-icon-btn" aria-label="Project actions" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+        <button className="st-btn st-icon-btn" aria-label={__("Project actions", "vastcr")} aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
           <MoreHorizontal />
         </button>
         {menu && (
           <div style={{ position: "absolute", right: 0, top: 36, width: 200, padding: 6, background: "var(--st-panel-2)", border: "1px solid var(--st-border-strong)", borderRadius: 10, boxShadow: "0 20px 40px -10px rgba(0,0,0,.7)", zIndex: 5 }}>
             <button className="st-btn st-btn--ghost" style={{ width: "100%", justifyContent: "flex-start" }} onClick={() => navigate(`/project/${project.id}`)}>
-              <FolderOpen /> Open
+              <FolderOpen /> {__("Open", "vastcr")}
             </button>
             {project.isPage ? (
               project.status === "published" &&
               project.url && (
                 <a className="st-btn st-btn--ghost" style={{ width: "100%", justifyContent: "flex-start" }} href={project.url} target="_blank" rel="noreferrer">
-                  <ExternalLink /> View page
+                  <ExternalLink /> {__("View page", "vastcr")}
                 </a>
               )
             ) : (
@@ -163,46 +165,46 @@ function ProjectCard({ project, onChanged }: { project: ProjectSummary; onChange
                 style={{ width: "100%", justifyContent: "flex-start" }}
                 onClick={async () => {
                   await navigator.clipboard.writeText(project.shortcode);
-                  notify("success", "Shortcode copied");
+                  notify("success", __("Shortcode copied", "vastcr"));
                   setMenu(false);
                 }}
               >
-                <Copy /> Copy shortcode
+                <Copy /> {__("Copy shortcode", "vastcr")}
               </button>
             )}
             {!project.isPage && ["landing", "campaign"].includes(project.type) && (
               <button
                 className="st-btn st-btn--ghost"
                 style={{ width: "100%", justifyContent: "flex-start" }}
-                title="Creates a page with its own URL from this project (the original stays)"
+                title={__("Creates a page with its own URL from this project (the original stays)", "vastcr")}
                 onClick={async () => {
                   try {
                     const page = await api.convertToPage(project.id);
-                    notify("success", "Page created. Its motion sections stay editable.");
+                    notify("success", __("Page created. Its motion sections stay editable.", "vastcr"));
                     navigate(`/project/${page.id}`);
                   } catch (e) {
                     notify("error", (e as Error).message);
                   }
                 }}
               >
-                <PanelsTopLeft /> Convert to page
+                <PanelsTopLeft /> {__("Convert to page", "vastcr")}
               </button>
             )}
             <button
               className="st-btn st-btn--ghost st-btn--danger"
               style={{ width: "100%", justifyContent: "flex-start" }}
               onClick={async () => {
-                if (!(await confirmDialog({ title: "Move to trash?", text: `“${project.title}” will be moved to the trash.`, confirmLabel: "Move to trash", danger: true }))) return;
+                if (!(await confirmDialog({ title: __("Move to trash?", "vastcr"), text: sprintf(__("“%s” will be moved to the trash.", "vastcr"), project.title), confirmLabel: __("Move to trash", "vastcr"), danger: true }))) return;
                 try {
                   await api.trashProject(project.id);
-                  notify("success", "Project moved to trash");
+                  notify("success", __("Project moved to trash", "vastcr"));
                   onChanged();
                 } catch (e) {
                   notify("error", (e as Error).message);
                 }
               }}
             >
-              <Trash2 /> Move to trash
+              <Trash2 /> {__("Move to trash", "vastcr")}
             </button>
           </div>
         )}
@@ -241,7 +243,7 @@ function FlowThumb({ doc }: { doc: VDocument }) {
 export function BackToWp() {
   return (
     <a className="st-btn st-btn--primary st-backwp" href={boot().adminUrl}>
-      <ArrowLeft /> WordPress admin
+      <ArrowLeft /> {__("WordPress admin", "vastcr")}
     </a>
   );
 }

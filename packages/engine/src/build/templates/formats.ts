@@ -1,3 +1,4 @@
+import { __ } from "../../i18n";
 import type { VDocument, VLayer } from "../../schema/document";
 import type { Frame, TemplateDef } from "./kit";
 import { Kit } from "./kit";
@@ -21,8 +22,8 @@ function baseFirst(doc: VDocument, first: string) {
 
 const flash: TemplateDef = {
   id: "social-flash",
-  name: "Flash sale post",
-  description: "The discount is the picture: a huge number cropped by the edge, the product overlapping it, confetti. Square, 4:5 and story in one go.",
+  name: __("Flash sale post", "vastcr"),
+  description: __("The discount is the picture: a huge number cropped by the edge, the product overlapping it, confetti. Square, 4:5 and story in one go.", "vastcr"),
   format: "social",
   type: "social",
   goal: "sell",
@@ -56,8 +57,8 @@ const flash: TemplateDef = {
 
 const arrival: TemplateDef = {
   id: "social-arrival",
-  name: "New arrival",
-  description: "Dark, cinematic post for a new piece: full-bleed photo pushing in, the name arriving letter by letter, the live price in brass.",
+  name: __("New arrival", "vastcr"),
+  description: __("Dark, cinematic post for a new piece: full-bleed photo pushing in, the name arriving letter by letter, the live price in brass.", "vastcr"),
   format: "social",
   type: "social",
   goal: "launch",
@@ -95,8 +96,8 @@ const arrival: TemplateDef = {
 
 const quote: TemplateDef = {
   id: "social-quote",
-  name: "Quote card",
-  description: "A sentence worth sharing, typed out letter by letter on a soft field, with an oversized quotation mark. For bookshops, podcasts and coaches.",
+  name: __("Quote card", "vastcr"),
+  description: __("A sentence worth sharing, typed out letter by letter on a soft field, with an oversized quotation mark. For bookshops, podcasts and coaches.", "vastcr"),
   format: "social",
   type: "social",
   goal: "story",
@@ -124,8 +125,8 @@ const quote: TemplateDef = {
 
 const special: TemplateDef = {
   id: "ad-special",
-  name: "Dish of the day",
-  description: "Restaurant ad: the plate spins into a circle on a tomato field with a little steam, the dish named in a warm serif, price on a basil badge.",
+  name: __("Dish of the day", "vastcr"),
+  description: __("Restaurant ad: the plate spins into a circle on a tomato field with a little steam, the dish named in a warm serif, price on a basil badge.", "vastcr"),
   format: "ad",
   type: "product_ad",
   goal: "sell",
@@ -162,8 +163,8 @@ const special: TemplateDef = {
 
 const gym: TemplateDef = {
   id: "video-gym",
-  name: "Class launch video",
-  description: "Four fast scenes with wipe cuts: two words that hit, the schedule, the offer. Chalk and ink with one volt bar per scene.",
+  name: __("Class launch video", "vastcr"),
+  description: __("Four fast scenes with wipe cuts: two words that hit, the schedule, the offer. Chalk and ink with one volt bar per scene.", "vastcr"),
   format: "video",
   type: "video",
   goal: "launch",
@@ -206,8 +207,8 @@ const gym: TemplateDef = {
 
 const bakery: TemplateDef = {
   id: "video-bakery",
-  name: "Bakery slideshow",
-  description: "Vertical slideshow of your photos with gentle push-ins, blur cuts and one warm caption per shot. Add music in Export.",
+  name: __("Bakery slideshow", "vastcr"),
+  description: __("Vertical slideshow of your photos with gentle push-ins, blur cuts and one warm caption per shot. Add music in Export.", "vastcr"),
   format: "video",
   type: "video",
   goal: "story",

@@ -1,3 +1,4 @@
+import { __ } from "../i18n";
 import type { VAsset, VBrand, VDocument } from "../schema/document";
 import { createBlankPage, sectionPreset, type SectionPresetInput } from "./page";
 import { buildLookbook, isEntry, type CatalogProduct } from "./lookbook";
@@ -42,8 +43,8 @@ export const RECIPES: TemplateRecipe[] = [
   {
     id: "page-product-launch",
     kind: "page",
-    name: "Product launch",
-    description: "Hero, live product spotlight, benefits, reviews, FAQ and a closing call to action.",
+    name: __("Product launch", "vastcr"),
+    description: __("Hero, live product spotlight, benefits, reviews, FAQ and a closing call to action.", "vastcr"),
     goal: "launch",
     format: "page",
     industries: ["retail", "saas"],
@@ -62,8 +63,8 @@ export const RECIPES: TemplateRecipe[] = [
   {
     id: "page-flash-sale",
     kind: "page",
-    name: "Flash sale",
-    description: "Urgent, focused: a bold offer, the product with its live price, proof and one action.",
+    name: __("Flash sale", "vastcr"),
+    description: __("Urgent, focused: a bold offer, the product with its live price, proof and one action.", "vastcr"),
     goal: "sell",
     format: "page",
     industries: ["retail", "fashion"],
@@ -80,8 +81,8 @@ export const RECIPES: TemplateRecipe[] = [
   {
     id: "page-lead-capture",
     kind: "page",
-    name: "Lead capture",
-    description: "A clear promise, three reasons and an email signup. Ideal for waitlists and offers.",
+    name: __("Lead capture", "vastcr"),
+    description: __("A clear promise, three reasons and an email signup. Ideal for waitlists and offers.", "vastcr"),
     goal: "leads",
     format: "page",
     industries: ["saas", "creative"],
@@ -91,18 +92,18 @@ export const RECIPES: TemplateRecipe[] = [
   {
     id: "page-services",
     kind: "page",
-    name: "Services & pricing",
-    description: "Explain the offer, compare plans, answer objections and convert.",
+    name: __("Services & pricing", "vastcr"),
+    description: __("Explain the offer, compare plans, answer objections and convert.", "vastcr"),
     goal: "sell",
     format: "page",
     industries: ["saas", "creative", "health"],
     keywords: ["services", "pricing", "plans", "consultant", "agency"],
     sections: [{ preset: "hero-centered" }, { preset: "features-3" }, { preset: "pricing-2" }, { preset: "testimonials-3" }, { preset: "faq" }, { preset: "cta-banner" }, { preset: "footer-simple" }],
   },
-  { id: "page-blank", kind: "page", name: "Blank page", description: "One empty section in your brand. Build it your way.", goal: "blank", format: "page", keywords: ["blank", "empty", "scratch"], sections: [] },
-  { id: "lookbook-editorial", kind: "lookbook", name: "Editorial lookbook", description: "Light, airy scroll story with shoppable products.", goal: "story", format: "lookbook", industries: ["fashion", "home"], keywords: ["lookbook", "collection", "editorial", "scroll story", "shoppable"], wantsProduct: true, mood: "light" },
-  { id: "lookbook-noir", kind: "lookbook", name: "Noir lookbook", description: "Dark, high-contrast and cinematic.", goal: "story", format: "lookbook", industries: ["fashion", "beauty"], keywords: ["lookbook", "dark", "luxury", "cinematic", "collection"], wantsProduct: true, mood: "dark" },
-  { id: "slider-products", kind: "slider", name: "Product slider", description: "Animated slides, one product each, with live prices.", goal: "sell", format: "slider", industries: ["retail"], keywords: ["product slider", "shop", "woocommerce", "carousel"], wantsProduct: true, mood: "light" },
+  { id: "page-blank", kind: "page", name: __("Blank page", "vastcr"), description: __("One empty section in your brand. Build it your way.", "vastcr"), goal: "blank", format: "page", keywords: ["blank", "empty", "scratch"], sections: [] },
+  { id: "lookbook-editorial", kind: "lookbook", name: __("Editorial lookbook", "vastcr"), description: __("Light, airy scroll story with shoppable products.", "vastcr"), goal: "story", format: "lookbook", industries: ["fashion", "home"], keywords: ["lookbook", "collection", "editorial", "scroll story", "shoppable"], wantsProduct: true, mood: "light" },
+  { id: "lookbook-noir", kind: "lookbook", name: __("Noir lookbook", "vastcr"), description: __("Dark, high-contrast and cinematic.", "vastcr"), goal: "story", format: "lookbook", industries: ["fashion", "beauty"], keywords: ["lookbook", "dark", "luxury", "cinematic", "collection"], wantsProduct: true, mood: "dark" },
+  { id: "slider-products", kind: "slider", name: __("Product slider", "vastcr"), description: __("Animated slides, one product each, with live prices.", "vastcr"), goal: "sell", format: "slider", industries: ["retail"], keywords: ["product slider", "shop", "woocommerce", "carousel"], wantsProduct: true, mood: "light" },
 ];
 
 /* One-page websites per industry: flow sections with the industry's own copy and palette. */

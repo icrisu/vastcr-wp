@@ -10,6 +10,8 @@ export type Bootstrap = {
   cloud: { connected: boolean; account?: string | null; connectedAt?: string | null; cloudUrl?: string };
   cloudUrl: string;
   assetsUrl: string;
+  /** Language of the WordPress user, as a browser locale ("ro-RO"). */
+  locale: string;
 };
 
 let cached: Bootstrap | null = null;

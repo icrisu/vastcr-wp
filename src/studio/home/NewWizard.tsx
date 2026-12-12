@@ -1,3 +1,4 @@
+import { __, _n, sprintf } from "@wordpress/i18n";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, PanelsTopLeft, BookOpen, GalleryHorizontalEnd, Clapperboard, X, ShoppingBag, Images, Files, FilePlus2 } from "lucide-react";
 import type { VAsset, VBrand, VDocument, VProjectType } from "@vastcr/engine/core";
@@ -14,17 +15,25 @@ type What = "page" | "lookbook" | "slider" | "other";
 type Step = "what" | "content" | "design";
 
 const WHATS: { key: What; name: string; desc: string; icon: typeof PanelsTopLeft }[] = [
-  { key: "page", name: "Landing page", desc: "A real page with its own URL: sections, products, forms, A/B tests.", icon: PanelsTopLeft },
-  { key: "lookbook", name: "Lookbook", desc: "An editorial, shoppable scroll story.", icon: BookOpen },
-  { key: "slider", name: "Slider or hero", desc: "Animated heroes, sliders and carousels to embed anywhere.", icon: GalleryHorizontalEnd },
-  { key: "other", name: "Video & social", desc: "Posts, stories, ads and short videos.", icon: Clapperboard },
+  { key: "page", name: __("Landing page", "vastcr"), desc: __("A real page with its own URL: sections, products, forms, A/B tests.", "vastcr"), icon: PanelsTopLeft },
+  { key: "lookbook", name: __("Lookbook", "vastcr"), desc: __("An editorial, shoppable scroll story.", "vastcr"), icon: BookOpen },
+  { key: "slider", name: __("Slider or hero", "vastcr"), desc: __("Animated heroes, sliders and carousels to embed anywhere.", "vastcr"), icon: GalleryHorizontalEnd },
+  { key: "other", name: __("Video & social", "vastcr"), desc: __("Posts, stories, ads and short videos.", "vastcr"), icon: Clapperboard },
 ];
 
 /** Which gallery formats belong to each "What" choice. */
 const FORMATS_FOR: Record<What, string[]> = { page: ["page", "onepage"], lookbook: ["lookbook"], slider: ["hero", "slider", "carousel"], other: ["social", "ad", "video"] };
 
-const STEP_LABEL: Record<Step, string> = { what: "What", content: "Content", design: "Design" };
-const SOURCE_STEP: Record<Source, string> = { woo: "Products", entries: "Entries", images: "Images", scratch: "Content" };
+const STEP_LABEL: Record<Step, string> = { what: __("What", "vastcr"), content: __("Content", "vastcr"), design: __("Design", "vastcr") };
+const SOURCE_STEP: Record<Source, string> = { woo: __("Products", "vastcr"), entries: __("Entries", "vastcr"), images: __("Images", "vastcr"), scratch: __("Content", "vastcr") };
+
+/** Whole sentences per choice: a name dropped into a sentence does not translate well. */
+const WHAT_TEXT: Record<What, { untitled: string; empty: string; create: string }> = {
+  page: { untitled: __("Untitled landing page", "vastcr"), empty: __("An empty landing page in your brand. Build it your way.", "vastcr"), create: __("Create blank landing page", "vastcr") },
+  lookbook: { untitled: __("Untitled lookbook", "vastcr"), empty: __("An empty lookbook in your brand. Build it your way.", "vastcr"), create: __("Create blank lookbook", "vastcr") },
+  slider: { untitled: __("Untitled slider", "vastcr"), empty: __("An empty slider in your brand. Build it your way.", "vastcr"), create: __("Create blank slider", "vastcr") },
+  other: { untitled: __("Untitled video or social post", "vastcr"), empty: __("An empty video or social post in your brand. Build it your way.", "vastcr"), create: __("Create blank video or social post", "vastcr") },
+};
 
 /** Types that start from a source (Woo products, entries, your images or scratch). */
 const SOURCED: What[] = ["slider", "lookbook"];
@@ -137,7 +146,7 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
 
   // The blank page is the "Blank canvas" card, not a gallery template.
   const recipes = useMemo(() => RECIPES.filter((r) => FORMATS_FOR[what].includes(r.format) && r.id !== "page-blank"), [what]);
-  const name = title.trim() || (picked[0] && what === "page" ? picked[0].title : `Untitled ${WHATS.find((w) => w.key === what)!.name.toLowerCase()}`);
+  const name = title.trim() || (picked[0] && what === "page" ? picked[0].title : WHAT_TEXT[what].untitled);
   const placeholderBase = `${boot().assetsUrl}templates/`;
   /** The entries step browsing WooCommerce products (from the content-type dropdown). */
   const entryProducts = mode === "entries" && entryType === WOO;
@@ -193,7 +202,7 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
       if (id === BLANK && what !== "page") doc = createBlankDocument(what === "other" ? otherType : what, name);
       else {
         const c = compose(id, brand, name);
-        if (!c) throw new Error("Choose a design");
+        if (!c) throw new Error(__("Choose a design", "vastcr"));
         doc = c.doc;
         productId = c.pageProductId;
       }
@@ -213,11 +222,16 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
   const at = steps.indexOf(step);
   const back = () => setStep(step === "design" ? "content" : "what");
   const next = () => (scratch ? void create(BLANK) : step === "what" ? setStep("content") : toDesign());
-  const count = (n: number, one: string, many: string) => n > 0 && `${n} ${n > 1 ? many : one}`;
-  const contentLabel = (() => {
-    const parts = [mode === "entries" && !entryProducts ? count(pickedEntries.length, "entry", "entries") : mode === "images" ? false : count(picked.length, "product", "products"), count(images.length, "image", "images")].filter(Boolean);
-    return parts.length ? `Continue with ${parts.join(" and ")}` : "Continue with samples";
+  /** What was picked, in words ("3 products and 1 image"); empty when nothing was. */
+  const pickedText = (() => {
+    const parts: string[] = [];
+    if (mode === "entries" && !entryProducts) {
+      if (pickedEntries.length) parts.push(sprintf(_n("%d entry", "%d entries", pickedEntries.length, "vastcr"), pickedEntries.length));
+    } else if (mode !== "images" && picked.length) parts.push(sprintf(_n("%d product", "%d products", picked.length, "vastcr"), picked.length));
+    if (images.length) parts.push(sprintf(_n("%d image", "%d images", images.length, "vastcr"), images.length));
+    return parts.length > 1 ? sprintf(__("%1$s and %2$s", "vastcr"), parts[0], parts[1]) : (parts[0] ?? "");
   })();
+  const contentLabel = pickedText ? sprintf(__("Continue with %s", "vastcr"), pickedText) : __("Continue with samples", "vastcr");
 
   const content = (compact?: boolean) => (
     <WizardContent
@@ -235,21 +249,20 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
       compact={compact}
     />
   );
-  const whatName = what === "slider" ? "slider" : WHATS.find((w) => w.key === what)!.name.toLowerCase();
   const SOURCES: { key: Source; name: string; desc: string; off?: React.ReactNode; icon: typeof PanelsTopLeft }[] = [
     {
       key: "woo",
-      name: "WooCommerce products",
-      desc: "Search your shop and pick products. Photos, names and live prices flow in.",
+      name: __("WooCommerce products", "vastcr"),
+      desc: __("Search your shop and pick products. Photos, names and live prices flow in.", "vastcr"),
       icon: ShoppingBag,
       off: !woo && (
         <>
-          WooCommerce is not installed or activated.
+          {__("WooCommerce is not installed or activated.", "vastcr")}
           {boot().user.canManage && (
             <>
               {" "}
               <a href={`${boot().adminUrl}plugin-install.php?s=woocommerce&tab=search&type=term`} onClick={(e) => e.stopPropagation()}>
-                Get WooCommerce
+                {__("Get WooCommerce", "vastcr")}
               </a>
             </>
           )}
@@ -258,17 +271,17 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
     },
     {
       key: "entries",
-      name: "Posts & custom post types",
-      desc: woo ? "Posts, pages, custom post types or shop products, with their featured image and image fields." : "Portfolios, trips, events, recipes… with their featured image and image fields.",
+      name: __("Posts & custom post types", "vastcr"),
+      desc: woo ? __("Posts, pages, custom post types or shop products, with their featured image and image fields.", "vastcr") : __("Portfolios, trips, events, recipes… with their featured image and image fields.", "vastcr"),
       icon: Files,
-      off: !woo && entryTypes !== null && !entryTypes.length && "No post types with published entries yet.",
+      off: !woo && entryTypes !== null && !entryTypes.length && __("No post types with published entries yet.", "vastcr"),
     },
-    { key: "images", name: "Your images", desc: "Upload photos or pick them from the media library.", icon: Images },
-    { key: "scratch", name: "Start from scratch", desc: `An empty ${whatName} in your brand. Build it your way.`, icon: FilePlus2 },
+    { key: "images", name: __("Your images", "vastcr"), desc: __("Upload photos or pick them from the media library.", "vastcr"), icon: Images },
+    { key: "scratch", name: __("Start from scratch", "vastcr"), desc: WHAT_TEXT[what].empty, icon: FilePlus2 },
   ];
 
   return (
-    <div className="st-wizard" role="dialog" aria-modal="true" aria-label="Create">
+    <div className="st-wizard" role="dialog" aria-modal="true" aria-label={__("Create", "vastcr")}>
       <header className="st-wizard__top">
         <a className="st-logo">
           VAST<b>CR</b>
@@ -292,7 +305,7 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
             </li>
           ))}
         </ol>
-        <button className="st-btn st-btn--ghost st-icon-btn" onClick={onClose} aria-label="Close">
+        <button className="st-btn st-btn--ghost st-icon-btn" onClick={onClose} aria-label={__("Close", "vastcr")}>
           <X />
         </button>
       </header>
@@ -300,7 +313,7 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
       <main className={`st-wizard__body${step === "design" ? " st-wizard__body--wide" : ""}`}>
         {step === "what" && (
           <>
-            <h1>What are you making?</h1>
+            <h1>{__("What are you making?", "vastcr")}</h1>
             <div className="st-wcards">
               {WHATS.map((w) => {
                 const Icon = w.icon;
@@ -331,7 +344,7 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
             )}
             {sourced && (
               <div className="st-wsub">
-                <h2 className="st-wsub__title">Start from</h2>
+                <h2 className="st-wsub__title">{__("Start from", "vastcr")}</h2>
                 <div className="st-types st-types--sources">
                   {SOURCES.map((s) => {
                     const Icon = s.icon;
@@ -363,8 +376,8 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
 
         {step === "content" && (
           <>
-            <h1>{mode === "woo" ? "Which products?" : mode === "entries" ? "Which entries?" : mode === "images" ? "Which images?" : "What goes in it?"}</h1>
-            <p className="st-wlead">Optional. Every design on the next step is shown with what you add here.</p>
+            <h1>{mode === "woo" ? __("Which products?", "vastcr") : mode === "entries" ? __("Which entries?", "vastcr") : mode === "images" ? __("Which images?", "vastcr") : __("What goes in it?", "vastcr")}</h1>
+            <p className="st-wlead">{__("Optional. Every design on the next step is shown with what you add here.", "vastcr")}</p>
             {content()}
           </>
         )}
@@ -392,10 +405,10 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
                   <button type="button" className="st-btn" aria-expanded={contentOpen} onClick={() => setContentOpen(!contentOpen)}>
                     {woo && <ShoppingBag size={14} />}
                     <Images size={14} />
-                    {contentLabel !== "Continue with samples" ? contentLabel.replace("Continue with", "Using") : woo ? "Add products / images" : "Add your content"}
+                    {pickedText ? sprintf(__("Using %s", "vastcr"), pickedText) : woo ? __("Add products / images", "vastcr") : __("Add your content", "vastcr")}
                   </button>
                   {contentOpen && sourced && (
-                    <div className="st-wchips st-wchips--tabs" role="tablist" aria-label="Content">
+                    <div className="st-wchips st-wchips--tabs" role="tablist" aria-label={__("Content", "vastcr")}>
                       {(["woo", "entries", "images"] as Source[]).filter(usable).map((s) => (
                         <button key={s} type="button" role="tab" aria-selected={source === s} aria-pressed={source === s} onClick={() => setSource(s)}>
                           {SOURCE_STEP[s]}
@@ -414,18 +427,18 @@ export function NewWizard({ onClose }: { onClose: () => void }) {
       <footer className="st-wizard__foot">
         {step !== "what" ? (
           <button className="st-btn st-btn--lg" onClick={back}>
-            <ArrowLeft /> Back
+            <ArrowLeft /> {__("Back", "vastcr")}
           </button>
         ) : (
           <span />
         )}
         {step === "design" ? (
           <button className="st-btn st-btn--primary st-btn--lg" disabled={busy || !recipeId} onClick={() => void create()}>
-            {busy ? "Creating…" : "Create & open"} <ArrowRight />
+            {busy ? __("Creating…", "vastcr") : __("Create & open", "vastcr")} <ArrowRight />
           </button>
         ) : (
           <button className="st-btn st-btn--primary st-btn--lg" disabled={busy} onClick={next}>
-            {scratch ? (busy ? "Creating…" : `Create blank ${whatName}`) : step === "content" ? contentLabel : "Continue"} <ArrowRight />
+            {scratch ? (busy ? __("Creating…", "vastcr") : WHAT_TEXT[what].create) : step === "content" ? contentLabel : __("Continue", "vastcr")} <ArrowRight />
           </button>
         )}
       </footer>

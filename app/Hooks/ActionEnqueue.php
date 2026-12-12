@@ -37,7 +37,8 @@ class ActionEnqueue implements IHook {
 		wp_enqueue_media();
 		wp_enqueue_style( 'vastcr-studio', VASTCR_URL . '/assets/build/studio.css', array(), $ver );
 		// Studio runs on WordPress's own React (never bundled).
-		wp_enqueue_script( 'vastcr-studio', VASTCR_URL . '/assets/build/studio.js', array( 'react', 'react-dom', 'react-jsx-runtime' ), $ver, true );
+		wp_enqueue_script( 'vastcr-studio', VASTCR_URL . '/assets/build/studio.js', array( 'react', 'react-dom', 'react-jsx-runtime', 'wp-element', 'wp-i18n' ), $ver, true );
+		wp_set_script_translations( 'vastcr-studio', 'vastcr', VASTCR_PATH . 'languages' );
 	}
 
 	/**

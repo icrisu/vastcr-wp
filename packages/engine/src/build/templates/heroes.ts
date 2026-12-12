@@ -1,3 +1,4 @@
+import { __ } from "../../i18n";
 import type { TemplateDef } from "./kit";
 import { Kit } from "./kit";
 
@@ -5,8 +6,8 @@ import { Kit } from "./kit";
 
 const kinetic: TemplateDef = {
   id: "hero-kinetic",
-  name: "Night market",
-  description: "Type-only poster hero: three giant words drop in letter by letter on a cobalt field, with a ticker of what’s on along the bottom.",
+  name: __("Night market", "vastcr"),
+  description: __("Type-only poster hero: three giant words drop in letter by letter on a cobalt field, with a ticker of what’s on along the bottom.", "vastcr"),
   format: "hero",
   type: "landing",
   goal: "launch",
@@ -42,8 +43,8 @@ const kinetic: TemplateDef = {
 
 const coastal: TemplateDef = {
   id: "hero-coastal",
-  name: "Harbour hotel",
-  description: "Full-bleed photo with a slow push-in; a quiet serif title breaks the image edge. Calm, cinematic, for places people stay.",
+  name: __("Harbour hotel", "vastcr"),
+  description: __("Full-bleed photo with a slow push-in; a quiet serif title breaks the image edge. Calm, cinematic, for places people stay.", "vastcr"),
   format: "hero",
   type: "landing",
   goal: "sell",
@@ -77,8 +78,8 @@ const coastal: TemplateDef = {
 
 const summit: TemplateDef = {
   id: "hero-summit",
-  name: "Ridgeline",
-  description: "Layered depth hero for gear: landscape, a huge light word and the product move at different depths with the mouse and on scroll.",
+  name: __("Ridgeline", "vastcr"),
+  description: __("Layered depth hero for gear: landscape, a huge light word and the product move at different depths with the mouse and on scroll.", "vastcr"),
   format: "hero",
   type: "landing",
   goal: "sell",
@@ -116,8 +117,8 @@ const summit: TemplateDef = {
 
 const renovate: TemplateDef = {
   id: "hero-renovate",
-  name: "Before & after",
-  description: "A drag-to-compare image is the hero: two thirds of the screen, with a short promise and one action beside it.",
+  name: __("Before & after", "vastcr"),
+  description: __("A drag-to-compare image is the hero: two thirds of the screen, with a short promise and one action beside it.", "vastcr"),
   format: "hero",
   type: "landing",
   goal: "leads",
@@ -152,8 +153,8 @@ const renovate: TemplateDef = {
 
 const filmstrip: TemplateDef = {
   id: "hero-filmstrip",
-  name: "Portfolio strip",
-  description: "A still, quiet name over an endless strip of your photographs. For photographers, studios and anyone whose work speaks first.",
+  name: __("Portfolio strip", "vastcr"),
+  description: __("A still, quiet name over an endless strip of your photographs. For photographers, studios and anyone whose work speaks first.", "vastcr"),
   format: "hero",
   type: "landing",
   goal: "story",

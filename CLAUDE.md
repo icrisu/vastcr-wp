@@ -9,6 +9,11 @@
   - Allowed: an unspaced en dash in number ranges ("2–4 days", "600–1200 ms").
   - Before finishing a change, check: `grep -rnI "—" --exclude-dir={node_modules,dist,build,vendor,.git} . | grep -v CLAUDE.md` should print nothing.
 
+## Translation rules
+
+- Every label, notice, tooltip and error the user can see is translatable, in PHP and in JS (text domain `vastcr`). In the Studio use `__`, `_n`, `_x`, `sprintf` from `@wordpress/i18n` with plain string literals. See "Translations" in README.md.
+- Never put a translation into raw HTML without escaping it.
+
 ## Workflow rules
 
 - **Always build when a feature or fix is complete**: run `npm run build` before reporting the work as done (after `npm run typecheck` and `npm run test`).

@@ -1,3 +1,4 @@
+import { __ } from "@wordpress/i18n";
 import type { VAsset } from "@vastcr/engine/core";
 
 type WpAttachment = { id: number; url: string; width?: number; height?: number; mime?: string; type?: string; alt?: string; title?: string; fileLength?: string; sizes?: Record<string, { url: string; width: number; height: number }> };
@@ -16,10 +17,10 @@ export function pickMedia(opts: { type?: "image" | "video" | "audio"; multiple?:
       return;
     }
     const frame = window.wp.media({
-      title: opts.title ?? "Choose media",
+      title: opts.title ?? __("Choose media", "vastcr"),
       multiple: opts.multiple ?? false,
       library: opts.type ? { type: opts.type } : undefined,
-      button: { text: "Use in VASTCR" },
+      button: { text: __("Use in VASTCR", "vastcr") },
     });
     frame.on("select", () => {
       const items = frame.state().get("selection").toJSON();

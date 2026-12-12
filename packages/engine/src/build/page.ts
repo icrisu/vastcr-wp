@@ -1,3 +1,4 @@
+import { __ } from "../i18n";
 import type { VBrand, VDocument, VFlowBlock, VFlowBox, VFlowNode, VNodeStyle, VScene, VTokens } from "../schema/document";
 import { cleanBrand, createBlankDocument } from "./blank";
 import { newId } from "../core/tree";
@@ -141,7 +142,7 @@ export type SectionPreset = {
 export const SECTION_PRESETS: SectionPreset[] = [
   {
     id: "hero-split",
-    name: "Hero · split",
+    name: __("Hero · split", "vastcr"),
     category: "hero",
     build: (i = {}) =>
       section("Hero", [
@@ -167,7 +168,7 @@ export const SECTION_PRESETS: SectionPreset[] = [
   },
   {
     id: "features-3",
-    name: "Features · three columns",
+    name: __("Features · three columns", "vastcr"),
     category: "features",
     build: (i = {}) =>
       section("Features", [
@@ -192,7 +193,7 @@ export const SECTION_PRESETS: SectionPreset[] = [
   },
   {
     id: "cta-banner",
-    name: "Call to action · banner",
+    name: __("Call to action · banner", "vastcr"),
     category: "cta",
     build: (i = {}) =>
       section("Call to action", [
@@ -210,7 +211,7 @@ export const SECTION_PRESETS: SectionPreset[] = [
   },
   {
     id: "hero-centered",
-    name: "Hero · centred",
+    name: __("Hero · centred", "vastcr"),
     category: "hero",
     build: (i = {}) =>
       section("Hero", [
@@ -231,7 +232,7 @@ export const SECTION_PRESETS: SectionPreset[] = [
   },
   {
     id: "product-spotlight",
-    name: "Product spotlight",
+    name: __("Product spotlight", "vastcr"),
     category: "product",
     build: (i = {}) =>
       section("Product", [
@@ -268,7 +269,7 @@ export const SECTION_PRESETS: SectionPreset[] = [
   },
   {
     id: "testimonials-3",
-    name: "Testimonials · three",
+    name: __("Testimonials · three", "vastcr"),
     category: "social-proof",
     build: (i = {}) =>
       section("Testimonials", [
@@ -293,7 +294,7 @@ export const SECTION_PRESETS: SectionPreset[] = [
   },
   {
     id: "pricing-2",
-    name: "Pricing · two plans",
+    name: __("Pricing · two plans", "vastcr"),
     category: "pricing",
     build: (i = {}) =>
       section("Pricing", [
@@ -321,7 +322,7 @@ export const SECTION_PRESETS: SectionPreset[] = [
   },
   {
     id: "faq",
-    name: "FAQ",
+    name: __("FAQ", "vastcr"),
     category: "faq",
     build: (i = {}) =>
       section("FAQ", [
@@ -351,7 +352,7 @@ export const SECTION_PRESETS: SectionPreset[] = [
   },
   {
     id: "newsletter",
-    name: "Newsletter signup",
+    name: __("Newsletter signup", "vastcr"),
     category: "cta",
     build: (i = {}) =>
       section("Newsletter", [
@@ -372,7 +373,7 @@ export const SECTION_PRESETS: SectionPreset[] = [
   },
   {
     id: "footer-simple",
-    name: "Footer · simple",
+    name: __("Footer · simple", "vastcr"),
     category: "footer",
     build: () =>
       section(

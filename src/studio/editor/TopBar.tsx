@@ -1,3 +1,4 @@
+import { __ } from "@wordpress/i18n";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check, Command as CommandIcon, ExternalLink, FlaskConical, History, Link2, Settings2, LayoutTemplate, CloudOff, Eye, Loader2, Monitor, Redo2, Smartphone, Square, Tablet, Undo2, Upload, AlertTriangle, RectangleVertical, RectangleHorizontal, Pause, Play, Download, X, PenTool, Film, Music, MonitorSmartphone } from "lucide-react";
 import { useEditor, currentArtboard } from "../store";
@@ -47,12 +48,12 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
       </>
     ),
   });
-  const modes = [modeTab("design", PenTool, "Design"), modeTab("animate", Film, "Animate"), modeTab("audio", Music, "Audio"), modeTab("responsive", MonitorSmartphone, "Responsive")];
+  const modes = [modeTab("design", PenTool, __("Design", "vastcr")), modeTab("animate", Film, __("Animate", "vastcr")), modeTab("audio", Music, __("Audio", "vastcr")), modeTab("responsive", MonitorSmartphone, __("Responsive", "vastcr"))];
 
   return (
     <header className="st-top">
       <div className="st-top__group">
-        <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => navigate("/")} aria-label="Back to projects" title="Back to projects">
+        <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => navigate("/")} aria-label={__("Back to projects", "vastcr")} title={__("Back to projects", "vastcr")}>
           <ArrowLeft />
         </button>
         <a className="st-logo st-top__logo" href="#/">
@@ -60,7 +61,7 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
         </a>
         <div className="st-top__title">
           <input
-            aria-label="Project name"
+            aria-label={__("Project name", "vastcr")}
             title={title}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -75,20 +76,20 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
 
       <div className="st-top__center">
         {isPage && motionSceneId && (
-          <button className="st-btn" onClick={() => setMotionScene(null)} title="Back to the page editor" aria-label="Back to page">
-            <LayoutTemplate /> <span className="st-top__backtext">Back to page</span>
+          <button className="st-btn" onClick={() => setMotionScene(null)} title={__("Back to the page editor", "vastcr")} aria-label={__("Back to page", "vastcr")}>
+            <LayoutTemplate /> <span className="st-top__backtext">{__("Back to page", "vastcr")}</span>
           </button>
         )}
         {pageMode ? null : mode === "preview" ? (
           <span className="st-top__pill">
-            <Seg label="Preview" value="preview" options={[{ value: "preview", label: "Preview" }]} onChange={() => {}} />
+            <Seg label={__("Preview", "vastcr")} value="preview" options={[{ value: "preview", label: __("Preview", "vastcr") }]} onChange={() => {}} />
           </span>
         ) : (
-          <Seg label="Workspace mode" value={mode} options={modes} onChange={setMode} />
+          <Seg label={__("Workspace mode", "vastcr")} value={mode} options={modes} onChange={setMode} />
         )}
         {!pageMode && <div className={mode === "preview" ? "st-vsep st-top__pill" : "st-vsep"} />}
         <Seg
-          label="Artboard"
+          label={__("Artboard", "vastcr")}
           value={artboard.id}
           onChange={setArtboard}
           options={doc.artboards.map((a) => {
@@ -100,62 +101,62 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
           <>
             <div className="st-vsep st-top__plays" />
             <span className="st-top__label" aria-hidden="true">
-              Plays as
+              {__("Plays as", "vastcr")}
             </span>
             <select
               className="st-select st-top__presentation st-top__plays"
-              aria-label="Presentation on the website"
-              title="How this project plays on the website"
+              aria-label={__("Presentation on the website", "vastcr")}
+              title={__("How this project plays on the website", "vastcr")}
               value={doc.settings.presentation}
               onChange={(e) => dispatch([{ op: "updateSettings", patch: { presentation: e.target.value as typeof doc.settings.presentation } }], "Presentation")}
             >
-              <option value="scroll">Scroll story</option>
-              <option value="slider">Slider</option>
-              <option value="single">Single scene</option>
-              <option value="video">Video</option>
+              <option value="scroll">{__("Scroll story", "vastcr")}</option>
+              <option value="slider">{__("Slider", "vastcr")}</option>
+              <option value="single">{__("Single scene", "vastcr")}</option>
+              <option value="video">{__("Video", "vastcr")}</option>
             </select>
           </>
         )}
       </div>
 
       <div className="st-top__right">
-        <button className="st-btn st-btn--ghost st-icon-btn st-top__history" onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo (⌘Z)">
+        <button className="st-btn st-btn--ghost st-icon-btn st-top__history" onClick={undo} disabled={!canUndo} aria-label={__("Undo", "vastcr")} title={__("Undo (⌘Z)", "vastcr")}>
           <Undo2 />
         </button>
-        <button className="st-btn st-btn--ghost st-icon-btn st-top__history" onClick={redo} disabled={!canRedo} aria-label="Redo" title="Redo (⇧⌘Z)">
+        <button className="st-btn st-btn--ghost st-icon-btn st-top__history" onClick={redo} disabled={!canRedo} aria-label={__("Redo", "vastcr")} title={__("Redo (⇧⌘Z)", "vastcr")}>
           <Redo2 />
         </button>
         <div className="st-vsep st-top__history" />
         {pageMode && onPageDialog && (
           <>
-            <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => onPageDialog("palette")} title="Command palette (⌘K)" aria-label="Command palette">
+            <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => onPageDialog("palette")} title={__("Command palette (⌘K)", "vastcr")} aria-label={__("Command palette", "vastcr")}>
               <CommandIcon />
             </button>
-            <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => onPageDialog("snapshots")} title="Version history" aria-label="Version history">
+            <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => onPageDialog("snapshots")} title={__("Version history", "vastcr")} aria-label={__("Version history", "vastcr")}>
               <History />
             </button>
-            <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => onPageDialog("experiment")} title="A/B test" aria-label="A/B test">
+            <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => onPageDialog("experiment")} title={__("A/B test", "vastcr")} aria-label={__("A/B test", "vastcr")}>
               <FlaskConical />
             </button>
-            <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => onPageDialog("settings")} title="Page settings: URL, SEO, layout" aria-label="Page settings">
+            <button className="st-btn st-btn--ghost st-icon-btn" onClick={() => onPageDialog("settings")} title={__("Page settings: URL, SEO, layout", "vastcr")} aria-label={__("Page settings", "vastcr")}>
               <Settings2 />
             </button>
             <button
               className="st-btn"
-              aria-label="Preview"
-              title="Open a preview of the saved draft (shareable link copied)"
+              aria-label={__("Preview", "vastcr")}
+              title={__("Open a preview of the saved draft (shareable link copied)", "vastcr")}
               onClick={async () => {
                 await useEditor.getState().save();
                 const r = await api.previewLink(project.id);
                 await navigator.clipboard?.writeText(r.url).catch(() => undefined);
                 window.open(r.url, "_blank", "noopener");
-                notify("info", "Preview opened. The link is copied and works for 7 days.");
+                notify("info", __("Preview opened. The link is copied and works for 7 days.", "vastcr"));
               }}
             >
-              <Link2 /> <span className="st-top__text">Preview</span>
+              <Link2 /> <span className="st-top__text">{__("Preview", "vastcr")}</span>
             </button>
             {project.status === "published" && project.url && (
-              <a className="st-btn st-btn--ghost st-icon-btn" href={project.url} target="_blank" rel="noreferrer" title="View live page" aria-label="View live page">
+              <a className="st-btn st-btn--ghost st-icon-btn" href={project.url} target="_blank" rel="noreferrer" title={__("View live page", "vastcr")} aria-label={__("View live page", "vastcr")}>
                 <ExternalLink />
               </a>
             )}
@@ -163,13 +164,13 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
         )}
         {pageMode ? null : mode === "preview" ? (
           <>
-            <button className="st-btn" onClick={() => setPlaying(!playing)} title={playing ? "Pause (Space)" : "Play (Space)"} aria-label={playing ? "Pause" : "Play"}>
-              {playing ? <Pause /> : <Play />} <span className="st-top__text">{playing ? "Pause" : "Play"}</span>
+            <button className="st-btn" onClick={() => setPlaying(!playing)} title={playing ? __("Pause (Space)", "vastcr") : __("Play (Space)", "vastcr")} aria-label={playing ? __("Pause", "vastcr") : __("Play", "vastcr")}>
+              {playing ? <Pause /> : <Play />} <span className="st-top__text">{playing ? __("Pause", "vastcr") : __("Play", "vastcr")}</span>
             </button>
-            <button className="st-btn st-btn--primary" onClick={exitPreview} title="Back to editing (Esc)">
-              <X /> Exit preview
+            <button className="st-btn st-btn--primary" onClick={exitPreview} title={__("Back to editing (Esc)", "vastcr")}>
+              <X /> {__("Exit preview", "vastcr")}
               <span className="st-kbd" aria-hidden="true">
-                Esc
+                {__("Esc", "vastcr")}
               </span>
             </button>
           </>
@@ -180,29 +181,29 @@ export function TopBar({ onPageDialog }: { onPageDialog?: (d: "settings" | "expe
               setMode("preview");
               setPlaying(true);
             }}
-            title="Preview"
-            aria-label="Preview"
+            title={__("Preview", "vastcr")}
+            aria-label={__("Preview", "vastcr")}
           >
-            <Eye /> <span className="st-top__text">Preview</span>
+            <Eye /> <span className="st-top__text">{__("Preview", "vastcr")}</span>
           </button>
         )}
         {!pageMode && (
-          <button className="st-btn" onClick={() => setExporting(true)} title="Export" aria-label="Export">
-            <Download /> <span className="st-top__text">Export</span>
+          <button className="st-btn" onClick={() => setExporting(true)} title={__("Export", "vastcr")} aria-label={__("Export", "vastcr")}>
+            <Download /> <span className="st-top__text">{__("Export", "vastcr")}</span>
           </button>
         )}
         {/* One primary button at a time: while previewing it is Exit preview. */}
         <button
           className={pageMode || mode !== "preview" ? "st-btn st-btn--primary" : "st-btn"}
           disabled={!project.canPublish || publishing}
-          title={project.canPublish ? "Publish to the website" : "Your WordPress role cannot publish"}
+          title={project.canPublish ? __("Publish to the website", "vastcr") : __("Your WordPress role cannot publish", "vastcr")}
           onClick={async () => {
             setPublishing(true);
             await publish();
             setPublishing(false);
           }}
         >
-          <Upload /> {project.status === "published" && !project.hasUnpublished ? "Published" : "Publish"}
+          <Upload /> {project.status === "published" && !project.hasUnpublished ? __("Published", "vastcr") : __("Publish", "vastcr")}
         </button>
       </div>
       {exporting && <ExportDialog onClose={() => setExporting(false)} />}
@@ -218,15 +219,15 @@ function SaveIndicator() {
   if (state === "saving")
     return (
       <span className="st-save" data-state={state}>
-        <Loader2 size={11} className="st-spin" /> Saving…
+        <Loader2 size={11} className="st-spin" /> {__("Saving…", "vastcr")}
       </span>
     );
   if (state === "conflict")
     return (
-      <span className="st-save" data-state={state} title={err || "Changed elsewhere, reload to continue"}>
-        <AlertTriangle size={11} /> <span className="st-save__detail">Changed elsewhere,</span>{" "}
+      <span className="st-save" data-state={state} title={err || __("Changed elsewhere, reload to continue", "vastcr")}>
+        <AlertTriangle size={11} /> <span className="st-save__detail">{__("Changed elsewhere", "vastcr")}</span>{" "}
         <button className="st-btn st-btn--ghost" style={{ height: 18, padding: "0 4px", color: "inherit" }} onClick={() => window.location.reload()}>
-          reload
+          {__("Reload", "vastcr")}
         </button>
       </span>
     );
@@ -235,14 +236,14 @@ function SaveIndicator() {
       <span className="st-save" data-state={state} title={err ?? ""}>
         <CloudOff size={11} />{" "}
         <button className="st-btn st-btn--ghost" style={{ height: 18, padding: "0 4px", color: "inherit" }} onClick={() => save()}>
-          Retry save
+          {__("Retry save", "vastcr")}
         </button>
       </span>
     );
-  if (state === "dirty") return <span className="st-save">Unsaved changes</span>;
+  if (state === "dirty") return <span className="st-save">{__("Unsaved changes", "vastcr")}</span>;
   return (
     <span className="st-save">
-      <Check size={11} /> Saved · {project?.status === "published" ? (project.hasUnpublished ? "unpublished changes" : "live") : "draft"}
+      <Check size={11} /> {project?.status !== "published" ? __("Saved · draft", "vastcr") : project.hasUnpublished ? __("Saved · unpublished changes", "vastcr") : __("Saved · live", "vastcr")}
     </span>
   );
 }

@@ -1,7 +1,8 @@
+import { __, sprintf, _x } from "@wordpress/i18n";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Copy, Pause, Play, Plus, SkipBack, Trash2, Music, Volume2, VolumeX, ZoomIn, ZoomOut, Eye, EyeOff, Lock, Unlock, GripVertical } from "lucide-react";
 import type { VAnimation, VAudioTrack, VLayer, VScene } from "@vastcr/engine/core";
-import { animationTracks, newId, sampleLayer, splitEnd, countUnits, layerTexts } from "@vastcr/engine/core";
+import { PRESET_LABELS, animationTracks, newId, sampleLayer, splitEnd, countUnits, layerTexts } from "@vastcr/engine/core";
 import { addKeyframeAt, moveKeyframeTime } from "./keyframes";
 import { MAX_SCENE, MIN_SCENE, motionEnd, setSceneLength, warnCutMotions } from "./sceneLength";
 import { useEditor, currentScene, selectedAnimationLayer } from "../store";
@@ -109,55 +110,55 @@ export function Timeline() {
   const fitToMotions = () => {
     const end = motionEnd(scene);
     if (end) setSceneLength(end);
-    else useEditor.getState().notify("info", "This scene has no motions to fit to.");
+    else useEditor.getState().notify("info", __("This scene has no motions to fit to.", "vastcr"));
   };
 
   const addScene = () => {
-    const ns: VScene = { id: newId("s"), name: `Scene ${doc.scenes.length + 1}`, duration: scene.duration, background: scene.background, trigger: scene.trigger, layers: [] };
+    const ns: VScene = { id: newId("s"), name: sprintf(__("Scene %d", "vastcr"), doc.scenes.length + 1), duration: scene.duration, background: scene.background, trigger: scene.trigger, layers: [] };
     if (dispatch([{ op: "addScene", scene: ns, index: doc.scenes.indexOf(scene) + 1 }], "Add scene")) setScene(ns.id);
   };
 
   return (
-    <footer className="st-time" data-collapsed={!open} aria-label="Timeline">
+    <footer className="st-time" data-collapsed={!open} aria-label={__("Timeline", "vastcr")}>
       <div className="st-time__bar">
-        <button className="st-btn st-btn--ghost st-icon-btn" aria-label="Back to start" onClick={() => setPlayhead(0)}>
+        <button className="st-btn st-btn--ghost st-icon-btn" aria-label={__("Back to start", "vastcr")} onClick={() => setPlayhead(0)}>
           <SkipBack />
         </button>
-        <button className="st-btn st-icon-btn" aria-label={playing ? "Pause" : "Play"} onClick={() => setPlaying(!playing)} title="Play / pause (Space in Animate mode)">
+        <button className="st-btn st-icon-btn" aria-label={playing ? __("Pause", "vastcr") : __("Play", "vastcr")} onClick={() => setPlaying(!playing)} title={__("Play / pause (Space in Animate mode)", "vastcr")}>
           {playing ? <Pause /> : <Play />}
         </button>
         <span className="st-time__clock">
           {fmt(playhead)} <span>/</span>
-          <NumField key={scene.id} label="⟷" title="Scene length (seconds)" value={scene.duration / 1000} min={MIN_SCENE / 1000} max={MAX_SCENE / 1000} step={0.25} precision={3} onChange={(v, done) => setSceneLength(v * 1000, done ? undefined : `scene-length-${scene.id}`)} />
+          <NumField key={scene.id} label="⟷" title={__("Scene length (seconds)", "vastcr")} value={scene.duration / 1000} min={MIN_SCENE / 1000} max={MAX_SCENE / 1000} step={0.25} precision={3} onChange={(v, done) => setSceneLength(v * 1000, done ? undefined : `scene-length-${scene.id}`)} />
           <span>s</span>
         </span>
-        <div className="st-scenes" role="tablist" aria-label="Scenes">
+        <div className="st-scenes" role="tablist" aria-label={__("Scenes", "vastcr")}>
           {doc.scenes.map((s, i) => (
             <button key={s.id} role="tab" className="st-scene-chip" aria-pressed={s.id === scene.id} onClick={() => setScene(s.id)}>
               {i + 1}. {s.name} <small>{+(s.duration / 1000).toFixed(2)}s</small>
             </button>
           ))}
-          <button className="st-scene-chip" onClick={addScene} aria-label="Add scene">
+          <button className="st-scene-chip" onClick={addScene} aria-label={__("Add scene", "vastcr")}>
             <Plus size={13} />
           </button>
         </div>
         {open && mode !== "audio" && animLayer && animationId && (
-          <span className="st-tipwrap" style={{ flex: "none" }} title={animLayer.locked ? "Unlock the layer to delete its animation." : "Delete the selected animation (Delete)"}>
+          <span className="st-tipwrap" style={{ flex: "none" }} title={animLayer.locked ? __("Unlock the layer to delete its animation.", "vastcr") : __("Delete the selected animation (Delete)", "vastcr")}>
             <button className="st-btn st-btn--danger-solid" style={{ height: 24, padding: "0 8px", gap: 5, fontSize: 12 }} disabled={!!animLayer.locked} onClick={() => dispatch([{ op: "removeAnimation", layerId: animLayer.id, animationId }], "Remove animation")}>
-              <Trash2 style={{ width: 13, height: 13 }} /> Delete motion
+              <Trash2 style={{ width: 13, height: 13 }} /> {__("Delete motion", "vastcr")}
             </button>
           </span>
         )}
-        <button className="st-btn st-btn--ghost st-icon-btn" aria-label="Duplicate scene" title="Duplicate scene" onClick={() => {
+        <button className="st-btn st-btn--ghost st-icon-btn" aria-label={__("Duplicate scene", "vastcr")} title={__("Duplicate scene", "vastcr")} onClick={() => {
           const id = newId("s");
           if (dispatch([{ op: "duplicateScene", sceneId: scene.id, newId: id }], "Duplicate scene")) setScene(id);
         }}>
           <Copy />
         </button>
         {/* Disabled buttons get no pointer events, so the tooltip lives on the wrapper. */}
-        <span className="st-tipwrap" title={doc.scenes.length < 2 ? "A project needs at least one scene. Add another scene to delete this one." : "Delete scene"}>
-        <button className="st-btn st-btn--ghost st-icon-btn st-btn--danger" aria-label={doc.scenes.length < 2 ? "Delete scene (unavailable: a project needs at least one scene)" : "Delete scene"} disabled={doc.scenes.length < 2} onClick={async () => {
-          if (!(await confirmDialog({ title: "Delete this scene?", text: `“${scene.name}” and its layers will be deleted. You can undo this with ⌘Z.`, confirmLabel: "Delete scene", danger: true }))) return;
+        <span className="st-tipwrap" title={doc.scenes.length < 2 ? __("A project needs at least one scene. Add another scene to delete this one.", "vastcr") : __("Delete scene", "vastcr")}>
+        <button className="st-btn st-btn--ghost st-icon-btn st-btn--danger" aria-label={doc.scenes.length < 2 ? __("Delete scene (unavailable: a project needs at least one scene)", "vastcr") : __("Delete scene", "vastcr")} disabled={doc.scenes.length < 2} onClick={async () => {
+          if (!(await confirmDialog({ title: __("Delete this scene?", "vastcr"), text: sprintf(__("“%s” and its layers will be deleted. You can undo this with ⌘Z.", "vastcr"), scene.name), confirmLabel: __("Delete scene", "vastcr"), danger: true }))) return;
           const idx = doc.scenes.indexOf(scene);
           if (dispatch([{ op: "deleteScene", sceneId: scene.id }], "Delete scene")) setScene(doc.scenes[Math.max(0, idx - 1)].id === scene.id ? doc.scenes[idx + 1].id : doc.scenes[Math.max(0, idx - 1)].id);
         }}>
@@ -165,13 +166,13 @@ export function Timeline() {
         </button>
         </span>
         <div className="st-vsep" />
-        <button className="st-btn st-btn--ghost st-icon-btn" aria-label="Zoom out timeline" title="Zoom out (⌘ + scroll)" disabled={zoom <= 1} onClick={() => zoomBy(1 / 1.5)}>
+        <button className="st-btn st-btn--ghost st-icon-btn" aria-label={__("Zoom out timeline", "vastcr")} title={__("Zoom out (⌘ + scroll)", "vastcr")} disabled={zoom <= 1} onClick={() => zoomBy(1 / 1.5)}>
           <ZoomOut />
         </button>
-        <button className="st-btn st-btn--ghost st-icon-btn" aria-label="Zoom in timeline" title="Zoom in (⌘ + scroll)" disabled={zoom >= 16} onClick={() => zoomBy(1.5)}>
+        <button className="st-btn st-btn--ghost st-icon-btn" aria-label={__("Zoom in timeline", "vastcr")} title={__("Zoom in (⌘ + scroll)", "vastcr")} disabled={zoom >= 16} onClick={() => zoomBy(1.5)}>
           <ZoomIn />
         </button>
-        <button className="st-btn st-btn--ghost st-icon-btn" aria-label={open ? "Collapse timeline" : "Expand timeline"} title={open ? "Collapse timeline (maximise canvas)" : "Expand timeline"} onClick={toggle}>
+        <button className="st-btn st-btn--ghost st-icon-btn" aria-label={open ? __("Collapse timeline", "vastcr") : __("Expand timeline", "vastcr")} title={open ? __("Collapse timeline (maximise canvas)", "vastcr") : __("Expand timeline", "vastcr")} onClick={toggle}>
           {open ? <ChevronDown /> : <ChevronUp />}
         </button>
       </div>
@@ -269,10 +270,10 @@ function TrackName({ layer, dragging, marker, ...dnd }: { layer: VLayer; draggin
       <GripVertical className="st-track-name__grip" aria-hidden="true" />
       <Icon />
       <span style={{ overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>{layer.name}</span>
-      <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm st-track-name__tool" aria-label={layer.hidden ? "Show layer" : "Hide layer"} aria-pressed={!!layer.hidden} onClick={(e) => (e.stopPropagation(), dispatch([{ op: "updateLayer", layerId: layer.id, patch: { hidden: !layer.hidden } }], layer.hidden ? "Show layer" : "Hide layer"))}>
+      <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm st-track-name__tool" aria-label={layer.hidden ? __("Show layer", "vastcr") : __("Hide layer", "vastcr")} aria-pressed={!!layer.hidden} onClick={(e) => (e.stopPropagation(), dispatch([{ op: "updateLayer", layerId: layer.id, patch: { hidden: !layer.hidden } }], layer.hidden ? "Show layer" : "Hide layer"))}>
         {layer.hidden ? <EyeOff size={12} /> : <Eye size={12} />}
       </button>
-      <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm st-track-name__tool" aria-label={layer.locked ? "Unlock layer" : "Lock layer"} aria-pressed={!!layer.locked} onClick={(e) => (e.stopPropagation(), dispatch([{ op: "updateLayer", layerId: layer.id, patch: { locked: !layer.locked } }], layer.locked ? "Unlock layer" : "Lock layer"))}>
+      <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm st-track-name__tool" aria-label={layer.locked ? __("Unlock layer", "vastcr") : __("Lock layer", "vastcr")} aria-pressed={!!layer.locked} onClick={(e) => (e.stopPropagation(), dispatch([{ op: "updateLayer", layerId: layer.id, patch: { locked: !layer.locked } }], layer.locked ? "Unlock layer" : "Lock layer"))}>
         {layer.locked ? <Lock size={12} /> : <Unlock size={12} />}
       </button>
     </div>
@@ -300,7 +301,7 @@ function Ruler({ duration, pxPerMs, onScrub, onDragEnd, onFit }: RulerProps) {
   };
   return (
     <div className="st-ruler">
-      <div className="st-ruler__scrub" onPointerDown={scrub} role="slider" aria-label="Playhead" aria-valuemin={0} aria-valuemax={duration}>
+      <div className="st-ruler__scrub" onPointerDown={scrub} role="slider" aria-label={__("Playhead", "vastcr")} aria-valuemin={0} aria-valuemax={duration}>
         {ticks.map((t) => (
           <span key={t}>
             <i style={{ left: t * pxPerMs, height: t % 1000 === 0 ? 12 : 6, top: t % 1000 === 0 ? 14 : 20 }} />
@@ -312,8 +313,8 @@ function Ruler({ duration, pxPerMs, onScrub, onDragEnd, onFit }: RulerProps) {
         type="button"
         className="st-scene-grip"
         style={{ left: duration * pxPerMs }}
-        aria-label={`Scene end, ${duration / 1000} seconds. Left and right arrows change the length.`}
-        title="Drag to change the scene length (Alt: free). Double-click to fit the motions."
+        aria-label={sprintf(__("Scene end, %s seconds. Left and right arrows change the length.", "vastcr"), String(duration / 1000))}
+        title={__("Drag to change the scene length (Alt: free). Double-click to fit the motions.", "vastcr")}
         onPointerDown={onDragEnd}
         onDoubleClick={onFit}
         onKeyDown={(e) => {
@@ -417,7 +418,7 @@ function LayerTrack({ layer, pxPerMs, scene }: { layer: VLayer; pxPerMs: number;
         const tail = a.split && !a.split.typewriter && a.kind !== "loop" ? splitEnd(a, units(a)) - end : 0;
         return (
           <Fragment key={a.id}>
-          {tail > 0 && <span className="st-anim__tail" style={{ left: end * pxPerMs, width: tail * pxPerMs }} aria-hidden title="Later letters/words finish here" />}
+          {tail > 0 && <span className="st-anim__tail" style={{ left: end * pxPerMs, width: tail * pxPerMs }} aria-hidden title={__("Later letters/words finish here", "vastcr")} />}
           <div
             className="st-anim"
             aria-selected={selected && animationId === a.id}
@@ -433,14 +434,22 @@ function LayerTrack({ layer, pxPerMs, scene }: { layer: VLayer; pxPerMs: number;
               const anim = addKeyframeAt(a, (e.clientX - r.left) / r.width, (tt) => sampleLayer({ animations: [{ ...a, start: 0, duration: 1 }] }, tt));
               if (anim) dispatch([{ op: "setAnimation", layerId: layer.id, animation: anim }], "Add keyframe");
             }}
-            title={`${a.preset ?? "custom"}${a.split ? (a.split.typewriter ? " · typewriter" : ` · by ${a.split.by === "chars" ? "letter" : "word"}`) : ""} · ${a.start}–${a.start + a.duration} ms${custom ? " · double-click to add a keyframe" : ""}${layer.locked ? "" : " · Delete to remove"}`}
+            title={[
+              a.preset ? PRESET_LABELS[a.preset] : __("Custom keyframes", "vastcr"),
+              a.split && (a.split.typewriter ? __("typewriter", "vastcr") : a.split.by === "chars" ? __("by letter", "vastcr") : __("by word", "vastcr")),
+              `${a.start}–${a.start + a.duration} ms`,
+              custom && __("double-click to add a keyframe", "vastcr"),
+              !layer.locked && __("Delete to remove", "vastcr"),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           >
             <span className="st-anim__grip st-anim__grip--l" onPointerDown={(e) => drag(e, a, "l")} />
-            {a.preset ?? "custom"}
+            {a.preset ? PRESET_LABELS[a.preset] : _x("custom", "motion", "vastcr")}
             {a.kind !== "loop" &&
               [...kfTimes].map((t) =>
                 custom ? (
-                  <span key={t} className="st-kf st-kf--edit" role="button" aria-label={`Keyframe at ${Math.round(a.start + t * a.duration)} ms`} title="Drag to retime (Alt: free)" style={{ left: `${t * 100}%` }} onPointerDown={(e) => dragKf(e, a, t, e.currentTarget.parentElement as HTMLElement)} />
+                  <span key={t} className="st-kf st-kf--edit" role="button" aria-label={sprintf(__("Keyframe at %d ms", "vastcr"), Math.round(a.start + t * a.duration))} title={__("Drag to retime (Alt: free)", "vastcr")} style={{ left: `${t * 100}%` }} onPointerDown={(e) => dragKf(e, a, t, e.currentTarget.parentElement as HTMLElement)} />
                 ) : (
                   <span key={t} className="st-kf" style={{ left: `${t * 100}%` }} />
                 ),
@@ -464,10 +473,10 @@ function AudioNames() {
         <div key={t.id} className="st-track-name" style={{ gap: 4 }}>
           <Music />
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>{t.name}</span>
-          <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label={t.muted ? "Unmute" : "Mute"} onClick={() => dispatch([{ op: "setAudioTrack", track: { ...t, muted: !t.muted } }], "Mute")}>
+          <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label={t.muted ? __("Unmute", "vastcr") : __("Mute", "vastcr")} onClick={() => dispatch([{ op: "setAudioTrack", track: { ...t, muted: !t.muted } }], "Mute")}>
             {t.muted ? <VolumeX size={12} /> : <Volume2 size={12} />}
           </button>
-          <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label="Remove track" onClick={() => dispatch([{ op: "removeAudioTrack", trackId: t.id }], "Remove audio")}>
+          <button className="st-btn st-btn--ghost st-icon-btn st-icon-btn--sm" aria-label={__("Remove track", "vastcr")} onClick={() => dispatch([{ op: "removeAudioTrack", trackId: t.id }], "Remove audio")}>
             <Trash2 size={12} />
           </button>
         </div>
@@ -478,14 +487,14 @@ function AudioNames() {
             className="st-btn st-btn--ghost"
             style={{ height: 24, padding: "0 6px" }}
             onClick={async () => {
-              const [a] = await pickMedia({ type: "audio", title: "Add audio" });
+              const [a] = await pickMedia({ type: "audio", title: __("Add audio", "vastcr") });
               if (!a) return;
               const s = useEditor.getState();
-              const track: VAudioTrack = { id: newId("au"), name: a.alt || "Audio", kind: "music", assetId: a.id, start: 0, offset: 0, volume: 0.8, fadeIn: 800, fadeOut: 1500, loop: false };
+              const track: VAudioTrack = { id: newId("au"), name: a.alt || __("Audio", "vastcr"), kind: "music", assetId: a.id, start: 0, offset: 0, volume: 0.8, fadeIn: 800, fadeOut: 1500, loop: false };
               s.dispatch([...(s.doc!.assets[a.id] ? [] : [{ op: "addAsset" as const, asset: { ...a, kind: "audio" as const } }]), { op: "setAudioTrack", track }], "Add audio");
             }}
           >
-            <Plus size={12} /> Add audio track
+            <Plus size={12} /> {__("Add audio track", "vastcr")}
           </button>
         </div>
       )}
@@ -515,7 +524,7 @@ function AudioTracks({ pxPerMs, sceneStart }: { pxPerMs: number; sceneStart: num
         };
         return (
           <div key={t.id} className="st-track">
-            <div className="st-audio-clip" style={{ left, width: Math.max(20, len) }} onPointerDown={drag} title={`Start ${t.start} ms · volume ${Math.round(t.volume * 100)}%`}>
+            <div className="st-audio-clip" style={{ left, width: Math.max(20, len) }} onPointerDown={drag} title={sprintf(__("Start %1$d ms · volume %2$d%%", "vastcr"), t.start, Math.round(t.volume * 100))}>
               {src && <Waveform src={src} />}
               <span style={{ position: "relative" }}>{t.name}</span>
             </div>

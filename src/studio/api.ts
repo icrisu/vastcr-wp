@@ -1,3 +1,4 @@
+import { __, sprintf } from "@wordpress/i18n";
 import type { VBrand, VDocument } from "@vastcr/engine/core";
 import { boot } from "./bootstrap";
 
@@ -22,7 +23,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   });
   const json = (await res.json().catch(() => null)) as { data?: unknown; code?: string; message?: string } | null;
   if (!res.ok) {
-    throw new ApiError(res.status, json?.code ?? "error", json?.message ?? `Request failed (${res.status})`, (json?.data as Record<string, unknown>) ?? undefined);
+    throw new ApiError(res.status, json?.code ?? "error", json?.message ?? sprintf(__("Request failed (%d)", "vastcr"), res.status), (json?.data as Record<string, unknown>) ?? undefined);
   }
   return (json?.data ?? json) as T;
 }

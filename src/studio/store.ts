@@ -1,3 +1,4 @@
+import { __, sprintf } from "@wordpress/i18n";
 import { create } from "zustand";
 import type { VDocument, VLayer } from "@vastcr/engine/core";
 import { findLayer, findNode } from "@vastcr/engine/core";
@@ -17,6 +18,7 @@ export type InspectorSection = "type" | "layout" | "appearance" | "motion" | "sc
 /** Accordion sections of the project editor's Add panel. */
 export type AddGroup = "typography" | "media" | "products" | "elements" | "effects";
 
+/** `label` is internal (never shown), so it stays untranslated. */
 type HistoryEntry = { label: string; forward: VOperation[]; inverse: VOperation[]; key?: string; at: number };
 
 type EditorState = {
@@ -211,7 +213,7 @@ export const useEditor = create<EditorState>((set, get) => ({
         if (err instanceof ApiError && err.status === 409) {
           set({ saveState: "conflict", saveError: err.message });
         } else {
-          set({ saveState: "error", saveError: err instanceof Error ? err.message : "Save failed" });
+          set({ saveState: "error", saveError: err instanceof Error ? err.message : __("Save failed", "vastcr") });
           scheduleSave(get, 5000);
         }
       }
@@ -230,9 +232,9 @@ export const useEditor = create<EditorState>((set, get) => ({
     try {
       const res = await api.publishProject(project.id);
       set({ project: { ...project, status: "published", publishedRevision: res.publishedRevision, hasUnpublished: false } });
-      get().notify("success", project.isPage ? "Published. Your page is live." : "Published. Embed it with the VASTCR block or " + res.shortcode);
+      get().notify("success", project.isPage ? __("Published. Your page is live.", "vastcr") : sprintf(__("Published. Embed it with the VASTCR block or %s", "vastcr"), res.shortcode));
     } catch (err) {
-      get().notify("error", err instanceof Error ? err.message : "Publish failed");
+      get().notify("error", err instanceof Error ? err.message : __("Publish failed", "vastcr"));
     }
   },
 

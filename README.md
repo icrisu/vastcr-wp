@@ -24,7 +24,8 @@ Then activate **VASTCR** in WordPress (Plugins screen or `wp plugin activate vas
 | Command | What it does |
 |---|---|
 | `npm run dev` | Rebuilds Studio on every change (development mode). |
-| `npm run build` | Production bundles (Studio and the website player) plus the player size-budget check. |
+| `npm run build` | Production bundles (Studio and the website player) plus the player size-budget check and the translation check. |
+| `npm run pot` | Collects every translatable string (PHP, blocks, built Studio) into `languages/vastcr.pot`. Run it after a build (needs WP-CLI). |
 | `npm run test` | Engine tests (Vitest). |
 | `npm run typecheck` | TypeScript check, no output files. |
 | `npm run schema` | Regenerates `app/Schema/document.schema.json` from the engine's schema. Run it after changing `packages/engine/src/schema/document.ts`: PHP validates every saved document against this file. |
@@ -32,6 +33,14 @@ Then activate **VASTCR** in WordPress (Plugins screen or `wp plugin activate vas
 | `npm run zip` | Builds the WordPress.org release into `dist/vastcr-<version>.zip`. |
 | `npm run reset` | **Deletes all plugin data** for a fresh start (see below). |
 | `php composer.phar lint` | PHP coding standards (`lint:fix` fixes what it can). |
+
+## Translations
+
+- Studio and block labels use WordPress's `wp.i18n`: `__( "Label", "vastcr" )`, `_n`, `_x` and `sprintf`, imported from `@wordpress/i18n` in `src/studio` and from `../i18n` in `packages/engine` (a pass-through outside the Studio).
+- WordPress reads the strings from the built `assets/build/studio.js`, so pass plain string literals only: no variables, no wrapper functions. Minifying drops `translators:` comments, so use `_x` when a string needs context.
+- Write whole sentences with placeholders, never glued pieces. For bold text or icons inside a sentence use `createInterpolateElement`.
+- The website player has no `wp.i18n`: PHP adds its labels to the payload (`app/Services/Renderer.php`).
+- `bin/check-i18n.mjs` fails the build on an untranslated Studio label.
 
 ## Resetting plugin data (development only)
 

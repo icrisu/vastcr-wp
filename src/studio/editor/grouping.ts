@@ -1,3 +1,4 @@
+import { __ } from "@wordpress/i18n";
 import { baseArtboard, findLayer, newId, resolveFrame, type VDocument, type VFrame, type VLayer } from "@vastcr/engine/core";
 import type { VOperation } from "@vastcr/engine/ops";
 
@@ -17,10 +18,10 @@ const r = (n: number) => Math.round(n * 100) / 100;
 
 export function groupOps(doc: VDocument, ids: string[]): { ops: VOperation[]; groupId: string } | { error: string } {
   const hits = ids.map((id) => findLayer(doc, id)).filter((h): h is NonNullable<typeof h> => !!h);
-  if (hits.length < 2) return { error: "Select two or more layers to group." };
+  if (hits.length < 2) return { error: __("Select two or more layers to group.", "vastcr") };
   const siblings = hits[0].siblings;
-  if (hits.some((h) => h.siblings !== siblings)) return { error: "Layers in different groups or scenes can’t be grouped together." };
-  if (hits.some((h) => h.layer.locked)) return { error: "Unlock the layers first." };
+  if (hits.some((h) => h.siblings !== siblings)) return { error: __("Layers in different groups or scenes can’t be grouped together.", "vastcr") };
+  if (hits.some((h) => h.layer.locked)) return { error: __("Unlock the layers first.", "vastcr") };
   hits.sort((a, b) => a.index - b.index); // keep their stacking order
   const base = baseArtboard(doc);
   const g = bbox(hits.map((h) => resolveFrame(h.layer, base, base)));
@@ -48,7 +49,7 @@ export function groupOps(doc: VDocument, ids: string[]): { ops: VOperation[]; gr
   const groupId = newId("g");
   const group = {
     id: groupId,
-    name: "Group",
+    name: __("Group", "vastcr"),
     type: "group",
     frame: { x: r(g.x), y: r(g.y), w: r(g.w), h: r(g.h), rotation: 0, opacity: 1 },
     ...(Object.keys(overrides).length ? { overrides } : {}),
@@ -66,9 +67,9 @@ export function groupOps(doc: VDocument, ids: string[]): { ops: VOperation[]; gr
 
 export function ungroupOps(doc: VDocument, groupId: string): { ops: VOperation[]; childIds: string[]; lostMotion: boolean } | { error: string } {
   const hit = findLayer(doc, groupId);
-  if (!hit || hit.layer.type !== "group") return { error: "Select a group to ungroup." };
+  if (!hit || hit.layer.type !== "group") return { error: __("Select a group to ungroup.", "vastcr") };
   const g = hit.layer;
-  if (g.locked) return { error: "Unlock the group first." };
+  if (g.locked) return { error: __("Unlock the group first.", "vastcr") };
   const base = baseArtboard(doc);
   const children = g.children.map((c) => {
     const out = structuredClone(c) as VLayer;
