@@ -1,6 +1,5 @@
 import { useShallow } from "zustand/react/shallow";
-import { useCallback, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { useMemo } from "react";
 import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, AlignLeft, AlignCenter, AlignRight, Trash2, Copy, Plus, X, RotateCcw, ArrowUpToLine, ArrowDownToLine, Image as ImageIcon, Group, Ungroup } from "lucide-react";
 import type { VAnimation, VDocument, VEasing, VFill, VFrame, VLayer, VPreset, VScene } from "@vastcr/engine/core";
 import { baseArtboard, resolveFrame, resolveFontSize, PRESETS_BY_KIND, PRESET_LABELS, newId, ARTBOARD_PRESETS, sceneHeight } from "@vastcr/engine/core";
@@ -19,7 +18,7 @@ import { groupSelection, ungroupSelection } from "./groupActions";
 import { EffectInspector } from "./EffectInspector";
 import { EFFECT_LABELS } from "./factory";
 import { planMotion } from "./addMotion";
-import { Dialog } from "../ui/Dialog";
+import { confirmDialog } from "../ui/Confirm";
 import { InteractionControls, KeyframeTable, PresetPicker, ShadowControls, TextFxControls, toKeyframes } from "./MotionControls";
 
 const EASINGS: VEasing[] = ["easeOutCubic", "easeOutQuart", "easeOutExpo", "easeInOutCubic", "easeInOutExpo", "easeOutBack", "spring", "easeOut", "easeIn", "easeInOut", "linear"];
@@ -127,7 +126,7 @@ function LayerInspector({ layer, motionFirst }: { layer: VLayer; motionFirst: bo
     u.frame(layer.id, p);
   };
 
-  const motion = <MotionSection key={layer.id} layer={layer} scene={scene} />;
+  const motion = <MotionSection layer={layer} scene={scene} />;
   return (
     <>
       <div className="st-section" style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -525,12 +524,9 @@ export function FillEditor({ fill, onChange, allowNone }: { fill: VFill; onChang
 function MotionSection({ layer, scene }: { layer: VLayer; scene: VScene }) {
   const dispatch = useEditor((s) => s.dispatch);
   const playhead = useEditor((s) => s.playhead);
-  const [repeat, setRepeat] = useState<{ kind: "in" | "out"; last: VAnimation } | null>(null);
-  const closeRepeat = useCallback(() => setRepeat(null), []);
-  const add = (kind: "in" | "out" | "loop", confirmed = false) => {
+  const add = async (kind: "in" | "out" | "loop") => {
     const { animation, sceneDuration, repeats } = planMotion(layer, scene, kind);
-    if (repeats && kind !== "loop" && !confirmed) return setRepeat({ kind, last: repeats });
-    setRepeat(null);
+    if (repeats && kind !== "loop" && !(await confirmRepeat(kind, repeats, layer.name))) return;
     const ops: VOperation[] = [{ op: "setAnimation", layerId: layer.id, animation }];
     if (sceneDuration) ops.push({ op: "updateScene", sceneId: scene.id, patch: { duration: sceneDuration } });
     if (!dispatch(ops, "Add animation")) return;
@@ -552,7 +548,6 @@ function MotionSection({ layer, scene }: { layer: VLayer; scene: VScene }) {
         </div>
       }
     >
-      {repeat && <RepeatMotionDialog {...repeat} layerName={layer.name} onClose={closeRepeat} onAdd={() => add(repeat.kind, true)} />}
       {(layer.animations ?? []).length === 0 && <p className="st-hint">No animation. Add an entrance to bring this layer in with intent.</p>}
       <div className="st-row" style={{ marginBottom: 8 }}>
         <NumField
@@ -604,33 +599,17 @@ function MotionSection({ layer, scene }: { layer: VLayer; scene: VScene }) {
 }
 
 /** Asks before adding a second In (or Out) in a row: one of the two would not be seen. */
-function RepeatMotionDialog({ kind, last, layerName, onClose, onAdd }: { kind: "in" | "out"; last: VAnimation; layerName: string; onClose: () => void; onAdd: () => void }) {
+function confirmRepeat(kind: "in" | "out", last: VAnimation, layerName: string): Promise<boolean> {
   const label = last.tracks?.length ? "Custom keyframes" : last.preset ? PRESET_LABELS[last.preset] : "";
   const name = label ? ` (${label})` : "";
-  return createPortal(
-    <Dialog
-      title={kind === "in" ? "Add another In motion?" : "Add another Out motion?"}
-      onClose={onClose}
-      width={440}
-      footer={
-        <>
-          <button className="st-btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="st-btn st-btn--primary" onClick={onAdd}>
-            Add anyway
-          </button>
-        </>
-      }
-    >
-      <p style={{ margin: 0, lineHeight: 1.6 }}>
-        {kind === "in"
-          ? `The last motion on “${layerName}” is already an In${name}. A second In keeps the layer hidden until it starts, so the first one will not be seen unless you add an Out between them.`
-          : `The last motion on “${layerName}” is already an Out${name}, so the layer is hidden by then. A second Out will not be visible unless you add an In between them.`}
-      </p>
-    </Dialog>,
-    document.querySelector(".st-editor") ?? document.body,
-  );
+  return confirmDialog({
+    title: kind === "in" ? "Add another In motion?" : "Add another Out motion?",
+    text:
+      kind === "in"
+        ? `The last motion on “${layerName}” is already an In${name}. A second In keeps the layer hidden until it starts, so the first one will not be seen unless you add an Out between them.`
+        : `The last motion on “${layerName}” is already an Out${name}, so the layer is hidden by then. A second Out will not be visible unless you add an In between them.`,
+    confirmLabel: "Add anyway",
+  });
 }
 
 /* ───────── multi selection ───────── */

@@ -1,8 +1,9 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Copy, FileJson, LayoutTemplate } from "lucide-react";
 import { api } from "../api";
 import { Dialog } from "../ui/Dialog";
 import { useEditor } from "../store";
+import { confirmDialog } from "../ui/Confirm";
 import { VideoExport } from "./VideoExport";
 
 export function ExportDialog({ onClose }: { onClose: () => void }) {
@@ -12,10 +13,18 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<"embed" | "video">(doc.settings.presentation === "video" ? "video" : "embed");
   const [busy, setBusy] = useState(false);
   // Closing mid-render would throw the video away: ask first.
-  const close = useCallback(() => {
-    if (busy && !window.confirm("Stop creating the video?")) return;
+  const rendering = useRef(busy);
+  useEffect(() => {
+    rendering.current = busy;
+  }, [busy]);
+  const close = useCallback(async () => {
+    if (rendering.current) {
+      const stop = await confirmDialog({ title: "Stop creating the video?", text: "The video is not finished. If you stop now, you will have to start again.", confirmLabel: "Stop", cancelLabel: "Keep going", danger: true });
+      // The render goes on behind the question: if it finished meanwhile, keep the video on screen.
+      if (!stop || !rendering.current) return;
+    }
     onClose();
-  }, [busy, onClose]);
+  }, [onClose]);
   const shortcode = `[vastcr id="${project.id}"]`;
   return (
     <Dialog title="Export & embed" onClose={close} width={tab === "video" ? 720 : 620}>

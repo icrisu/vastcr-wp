@@ -5,6 +5,7 @@ import { api, type ProjectSummary } from "../api";
 import { boot } from "../bootstrap";
 import { navigate } from "../App";
 import { useEditor } from "../store";
+import { confirmDialog } from "../ui/Confirm";
 import { PROJECT_TYPES, typeMeta } from "../projectTypes";
 import { StageView } from "../editor/StageView";
 import { NewWizard } from "./NewWizard";
@@ -191,7 +192,7 @@ function ProjectCard({ project, onChanged }: { project: ProjectSummary; onChange
               className="st-btn st-btn--ghost st-btn--danger"
               style={{ width: "100%", justifyContent: "flex-start" }}
               onClick={async () => {
-                if (!window.confirm(`Move “${project.title}” to the trash?`)) return;
+                if (!(await confirmDialog({ title: "Move to trash?", text: `“${project.title}” will be moved to the trash.`, confirmLabel: "Move to trash", danger: true }))) return;
                 try {
                   await api.trashProject(project.id);
                   notify("success", "Project moved to trash");

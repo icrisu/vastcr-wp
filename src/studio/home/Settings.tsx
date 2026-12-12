@@ -4,6 +4,7 @@ import { HomeNav } from "./HomeNav";
 import { api, ApiError } from "../api";
 import { boot } from "../bootstrap";
 import { useEditor } from "../store";
+import { confirmDialog } from "../ui/Confirm";
 
 type Status = { connected: boolean; account?: string | null; connectedAt?: string | null; actsAs?: string | null; cloudUrl?: string };
 
@@ -57,7 +58,7 @@ export function Settings({ route }: { route: string }) {
     }
   };
   const disconnect = async () => {
-    if (!window.confirm("Disconnect this site from VASTCR Cloud? AI assistants will no longer be able to work on it. Your projects stay here.")) return;
+    if (!(await confirmDialog({ title: "Disconnect from VASTCR Cloud?", text: "AI assistants will no longer be able to work on this site. Your projects stay here.", confirmLabel: "Disconnect", danger: true }))) return;
     setBusy(true);
     try {
       await api.disconnect();

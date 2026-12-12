@@ -1,5 +1,6 @@
 import { Home } from "./home/Home";
 import { Editor } from "./editor/Editor";
+import { ConfirmHost } from "./ui/Confirm";
 import { Toast } from "./ui/Toast";
 import { Tooltips } from "./ui/Tooltips";
 import { Settings } from "./home/Settings";
@@ -19,6 +20,7 @@ export function App({ route }: { route: string }) {
   return (
     <>
       {project ? <Editor key={project[1]} projectId={Number(project[1])} /> : route.startsWith("/settings") ? <Settings route={route} /> : route.startsWith("/templates") ? <Templates /> : route.startsWith("/theme") ? <ThemeBuilder /> : <Home route={route} />}
+      <ConfirmHost />
       <Toast />
       <Tooltips />
     </>

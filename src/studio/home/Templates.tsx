@@ -5,6 +5,7 @@ import { api } from "../api";
 import { boot } from "../bootstrap";
 import { navigate } from "../App";
 import { useEditor } from "../store";
+import { confirmDialog } from "../ui/Confirm";
 import { typeMeta } from "../projectTypes";
 import { RECIPES, composeFromRecipe, type TemplateRecipe } from "@vastcr/engine/build";
 import type { VDocument } from "@vastcr/engine/core";
@@ -132,7 +133,7 @@ export function Templates() {
                         className="st-btn st-icon-btn st-btn--danger"
                         aria-label={`Delete template ${t.name}`}
                         onClick={async () => {
-                          if (!window.confirm(`Delete the template “${t.name}”? Projects made from it are not affected.`)) return;
+                          if (!(await confirmDialog({ title: "Delete this template?", text: `“${t.name}” will be deleted. Projects made from it are not affected.`, confirmLabel: "Delete template", danger: true }))) return;
                           await api.request("DELETE", `templates/${t.id}`);
                           load();
                         }}

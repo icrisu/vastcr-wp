@@ -7,6 +7,7 @@ import { Dialog } from "../ui/Dialog";
 import { Field } from "../ui/fields";
 import { api, type Experiment, type ExperimentGoal, type ExperimentStats, type PageSettings } from "../api";
 import { useEditor, replaceDocOps } from "../store";
+import { confirmDialog } from "../ui/Confirm";
 import { boot } from "../bootstrap";
 import { navigate } from "../App";
 import { nodeLabel } from "./blocks";
@@ -285,7 +286,7 @@ export function ExperimentDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           {e.status === "draft" && (
-            <button className="st-btn st-btn--danger" disabled={busy} onClick={() => confirm("Delete this test and its variants?") && run(() => api.deleteExperiment(project.id), "Test deleted.")}>
+            <button className="st-btn st-btn--danger" disabled={busy} onClick={async () => (await confirmDialog({ title: "Delete this A/B test?", text: "The test and its variants will be deleted.", confirmLabel: "Delete test", danger: true })) && run(() => api.deleteExperiment(project.id), "Test deleted.")}>
               <Trash2 /> Delete
             </button>
           )}
@@ -356,7 +357,7 @@ export function ExperimentDialog({ onClose }: { onClose: () => void }) {
                   <small>this page</small>
                 )}
                 {e.status !== "draft" && (
-                  <button className="st-btn st-btn--ghost" title="End the test and keep this version" disabled={busy} onClick={() => confirm(`Make “${v.name}” the page for everyone and end the test?`) && run(() => api.declareWinner(project.id, v.id), "Winner applied and published.")}>
+                  <button className="st-btn st-btn--ghost" title="End the test and keep this version" disabled={busy} onClick={async () => (await confirmDialog({ title: "End the test?", text: `“${v.name}” becomes the page for everyone and the test ends.`, confirmLabel: "Use this version" })) && run(() => api.declareWinner(project.id, v.id), "Winner applied and published.")}>
                     <Trophy />
                   </button>
                 )}

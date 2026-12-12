@@ -4,6 +4,7 @@ import type { VAnimation, VAudioTrack, VLayer, VScene } from "@vastcr/engine/cor
 import { animationTracks, newId, sampleLayer, splitEnd, countUnits, layerTexts } from "@vastcr/engine/core";
 import { addKeyframeAt, moveKeyframeTime } from "./keyframes";
 import { useEditor, currentScene, selectedAnimationLayer } from "../store";
+import { confirmDialog } from "../ui/Confirm";
 import { layerIcon } from "./LeftPanel";
 import { pickMedia } from "../media";
 import { boot } from "../bootstrap";
@@ -82,8 +83,8 @@ export function Timeline() {
         </button>
         {/* Disabled buttons get no pointer events, so the tooltip lives on the wrapper. */}
         <span className="st-tipwrap" title={doc.scenes.length < 2 ? "A project needs at least one scene. Add another scene to delete this one." : "Delete scene"}>
-        <button className="st-btn st-btn--ghost st-icon-btn st-btn--danger" aria-label={doc.scenes.length < 2 ? "Delete scene (unavailable: a project needs at least one scene)" : "Delete scene"} disabled={doc.scenes.length < 2} onClick={() => {
-          if (!window.confirm(`Delete the scene “${scene.name}”? You can undo this with ⌘Z.`)) return;
+        <button className="st-btn st-btn--ghost st-icon-btn st-btn--danger" aria-label={doc.scenes.length < 2 ? "Delete scene (unavailable: a project needs at least one scene)" : "Delete scene"} disabled={doc.scenes.length < 2} onClick={async () => {
+          if (!(await confirmDialog({ title: "Delete this scene?", text: `“${scene.name}” and its layers will be deleted. You can undo this with ⌘Z.`, confirmLabel: "Delete scene", danger: true }))) return;
           const idx = doc.scenes.indexOf(scene);
           if (dispatch([{ op: "deleteScene", sceneId: scene.id }], "Delete scene")) setScene(doc.scenes[Math.max(0, idx - 1)].id === scene.id ? doc.scenes[idx + 1].id : doc.scenes[Math.max(0, idx - 1)].id);
         }}>
