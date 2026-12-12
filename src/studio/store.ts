@@ -71,6 +71,8 @@ type EditorState = {
 
 const COALESCE_MS = 800;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+/** The save request in flight. Kept apart from saveState, which an edit made meanwhile turns to "dirty". */
+let saving: Promise<void> | null = null;
 
 export const useEditor = create<EditorState>((set, get) => ({
   project: null,
@@ -178,23 +180,38 @@ export const useEditor = create<EditorState>((set, get) => ({
   setEditingText: (id) => set({ editingTextId: id }),
 
   save: async () => {
-    const { project, doc, revision, saveState } = get();
-    if (!project || !doc || saveState === "saving" || saveState === "conflict") return;
-    set({ saveState: "saving" });
-    const sent = doc;
-    try {
-      const res = await api.saveProject(project.id, sent, revision);
-      const stillSame = get().doc === sent;
-      set({ revision: res.revision, saveState: stillSame ? "saved" : "dirty", saveError: null, project: { ...project, revision: res.revision, hasUnpublished: project.publishedRevision !== null } });
-      if (!stillSame) scheduleSave(get);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 409) {
-        set({ saveState: "conflict", saveError: err.message });
-      } else {
-        set({ saveState: "error", saveError: err instanceof Error ? err.message : "Save failed" });
-        scheduleSave(get, 5000);
-      }
+    // One request at a time: each save needs the revision returned by the one before it.
+    if (saving) {
+      while (saving) await saving;
+      if (get().saveState !== "dirty") return;
     }
+    const { project, doc, revision, saveState } = get();
+    if (!project || !doc || saveState === "conflict") return;
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = null;
+    set({ saveState: "saving" });
+    const request = async () => {
+      try {
+        const res = await api.saveProject(project.id, doc, revision);
+        const now = get();
+        if (now.project?.id !== project.id) return; // Another project was opened meanwhile.
+        const stillSame = now.doc === doc;
+        set({ revision: res.revision, saveState: stillSame ? "saved" : "dirty", saveError: null, project: { ...now.project, revision: res.revision, hasUnpublished: now.project.publishedRevision !== null } });
+        if (!stillSame) scheduleSave(get);
+      } catch (err) {
+        if (get().project?.id !== project.id) return;
+        if (err instanceof ApiError && err.status === 409) {
+          set({ saveState: "conflict", saveError: err.message });
+        } else {
+          set({ saveState: "error", saveError: err instanceof Error ? err.message : "Save failed" });
+          scheduleSave(get, 5000);
+        }
+      }
+    };
+    saving = request().finally(() => {
+      saving = null;
+    });
+    await saving;
   },
 
   publish: async () => {

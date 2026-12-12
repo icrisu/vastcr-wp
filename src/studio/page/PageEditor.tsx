@@ -3,6 +3,7 @@ import type { VFlowNode } from "@vastcr/engine/core";
 import { findNode } from "@vastcr/engine/core";
 import { useEditor } from "../store";
 import { api } from "../api";
+import { hasHighlightedText } from "../editor/clipboard";
 import { TopBar } from "../editor/TopBar";
 import { FlowCanvas } from "./FlowCanvas";
 import { PageLeftPanel } from "./PageLeftPanel";
@@ -120,6 +121,7 @@ function usePageKeyboard(setDialog: (d: PageDialog) => void) {
         return;
       }
       if (mod && k === "c" && hit) {
+        if (hasHighlightedText()) return; // The browser copies the text.
         clipboard = JSON.parse(JSON.stringify(hit.node));
         s.notify("info", "Copied");
         return;

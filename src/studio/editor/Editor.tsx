@@ -9,6 +9,7 @@ import { Timeline } from "./Timeline";
 import { navigate } from "../App";
 import { PageEditor } from "../page/PageEditor";
 import type { VAsset, VLayer } from "@vastcr/engine/core";
+import { dropHighlightOnPress, hasHighlightedText, readLayers, writeLayers } from "./clipboard";
 import { groupSelection, ungroupSelection } from "./groupActions";
 import { newId } from "@vastcr/engine/core";
 import type { VOperation } from "@vastcr/engine/ops";
@@ -167,16 +168,17 @@ function useKeyboard(notify: (k: "info" | "error" | "success", t: string) => voi
         );
       }
     };
-    // Copy/paste go through the system clipboard (marked JSON with the layers' assets), so
+    // Copy/paste go through the system clipboard (the layers with their assets), so
     // layers paste between projects and tabs; the in-memory copy covers blocked clipboards.
     const onCopy = (e: ClipboardEvent) => {
       const s = useEditor.getState();
       if (!s.doc || isTyping(e) || (s.doc.type === "page" && !s.motionSceneId)) return;
+      if (hasHighlightedText()) return; // The browser copies the text.
       const sel = selectedLayers(s);
       if (!sel.length) return;
       clipboard = JSON.parse(JSON.stringify(sel));
       const assets = Object.fromEntries([...layerAssetIds(sel)].filter((id) => s.doc!.assets[id]).map((id) => [id, s.doc!.assets[id]]));
-      e.clipboardData?.setData("text/plain", JSON.stringify({ [CLIP_MARK]: 1, layers: sel, assets }));
+      if (e.clipboardData) writeLayers(e.clipboardData, sel, assets);
       e.preventDefault();
       notify("info", sel.length > 1 ? `${sel.length} layers copied` : "Layer copied");
     };
@@ -184,17 +186,8 @@ function useKeyboard(notify: (k: "info" | "error" | "success", t: string) => voi
       const s = useEditor.getState();
       const scene = currentScene(s);
       if (!s.doc || !scene || isTyping(e) || (s.doc.type === "page" && !s.motionSceneId)) return;
-      let layers: VLayer[] = clipboard;
-      let assets: Record<string, VAsset> = {};
-      try {
-        const data = JSON.parse(e.clipboardData?.getData("text/plain") ?? "");
-        if (data?.[CLIP_MARK] === 1 && Array.isArray(data.layers)) {
-          layers = data.layers;
-          assets = data.assets ?? {};
-        }
-      } catch {
-        // Not our data: fall back to the in-memory copy.
-      }
+      // Nothing of ours on the system clipboard: fall back to the in-memory copy.
+      const { layers, assets } = readLayers(e.clipboardData) ?? { layers: clipboard, assets: {} as Record<string, VAsset> };
       if (!layers.length) return;
       e.preventDefault();
       const pasted = layers.map((l) => reIdLayer(l));
@@ -205,15 +198,15 @@ function useKeyboard(notify: (k: "info" | "error" | "success", t: string) => voi
     window.addEventListener("keydown", onKey);
     document.addEventListener("copy", onCopy);
     document.addEventListener("paste", onPaste);
+    document.addEventListener("pointerdown", dropHighlightOnPress, true);
     return () => {
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("copy", onCopy);
       document.removeEventListener("paste", onPaste);
+      document.removeEventListener("pointerdown", dropHighlightOnPress, true);
     };
   }, [notify]);
 }
-
-const CLIP_MARK = "vastcr.layers/1";
 
 /** Every asset a set of layers references (any depth: groups, fills, galleries, effects). */
 function layerAssetIds(layers: VLayer[]): Set<string> {
